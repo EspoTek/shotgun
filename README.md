@@ -45,3 +45,8 @@ How it works inside is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Settings > What it may do lists it, and opens the right place for each: the microphone, notifications, notification access (to control players and stop alarms), display over
 other apps (to hear you while the phone is locked, and to open Maps, Waze and Gemini), and Shizuku (so that Gemini hears you). In AARE, choose Shotgun under Voice assistant > What the voice button opens.
+
+## Licence
+
+MIT; see [LICENSE](LICENSE). The fonts and icons that come with it are other people's and keep their own licences, which are beside them (`fonts/` in each theme and in `settings/`,
+and `sdk/icons-LICENSE.txt`). The app icons in `tools/preview/app-icons` belong to the makers of those apps.
