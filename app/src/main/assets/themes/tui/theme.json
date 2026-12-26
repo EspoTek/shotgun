@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "id": "tui",
+  "name": "Terminal",
+  "say": ["t3tui", "tui", "terminal", "shifty", "tapir", "hacker", "green"],
+  "about": "Green on black, and a tapir who holds his pose.",
+  "author": "Shotgun",
+  "background": "#000000",
+  "swatch": ["#000000", "#28fe14", "#ffa800", "#d77757", "#b1b9f9"],
+  "internet": [],
+  "knobs": [
+    { "id": "phosphor", "type": "choice", "label": "Phosphor", "default": "homebrew", "options": [
+      { "value": "homebrew", "label": "Homebrew green" },
+      { "value": "amber", "label": "Amber" },
+      { "value": "claude", "label": "Claude Code" },
+      { "value": "ice", "label": "Ice" },
+      { "value": "own", "label": "My own colour" }
+    ] },
+    { "id": "ink", "type": "color", "label": "My own colour", "default": "#ff6ad5" },
+    { "id": "day", "type": "choice", "label": "By day", "default": "glass", "options": [
+      { "value": "glass", "label": "Still dark, but brighter" },
+      { "value": "paper", "label": "A printout on striped paper" }
+    ] },
+    { "id": "font", "type": "choice", "label": "Letters", "default": "iosevka", "options": [
+      { "value": "iosevka", "label": "Iosevka, tall and clear" },
+      { "value": "jetbrains", "label": "JetBrains Mono, wide" },
+      { "value": "departure", "label": "Departure Mono, in pixels" }
+    ] },
+    { "id": "cells", "type": "range", "label": "Cell size", "default": 100, "min": 85, "max": 120, "step": 5, "unit": "%" },
+    { "id": "glow", "type": "range", "label": "Glow", "default": 45, "min": 0, "max": 100, "step": 5, "unit": "%" },
+    { "id": "scanlines", "type": "range", "label": "Scanlines", "default": 40, "min": 0, "max": 100, "step": 5, "unit": "%" },
+    { "id": "shifty", "type": "choice", "label": "Shifty the tapir", "default": "present", "options": [
+      { "value": "egg", "label": "Only if you find him" },
+      { "value": "present", "label": "Around" },
+      { "value": "everywhere", "label": "Everywhere" }
+    ] },
+    { "id": "lights", "type": "choice", "label": "How it went", "default": "shows", "options": [
+      { "value": "shows", "label": "In lights, over a picture" },
+      { "value": "words", "label": "In lights" },
+      { "value": "off", "label": "Only written" }
+    ] },
+    { "id": "verbs", "type": "switch", "label": "Tapir verbs (Foraging…)", "default": true }
+  ]
+}

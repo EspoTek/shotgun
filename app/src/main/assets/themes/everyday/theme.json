@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "id": "everyday",
+  "name": "Everyday",
+  "say": ["every day", "normal", "normie", "plain", "simple", "regular", "boring", "ordinary"],
+  "about": "A quiet view that changes with the hour. Tap the sun and talk.",
+  "author": "Shotgun",
+  "background": "#17294b",
+  "swatch": ["#8ccbea", "#ffb030", "#6fa768", "#1b5650"],
+  "internet": [],
+  "knobs": [
+    { "id": "name", "type": "text", "label": "Your name", "default": "", "max": 20 },
+    { "id": "view", "type": "choice", "label": "The view", "default": "country", "options": [
+      { "value": "country", "label": "Country" }, { "value": "seaside", "label": "Seaside" }, { "value": "mountains", "label": "Mountains" }, { "value": "town", "label": "Town" } ] },
+    { "id": "photo", "type": "image", "label": "Your own photo for the sky" },
+    { "id": "sun", "type": "color", "label": "Colour of the sun", "default": "#ffb030" },
+    { "id": "hour", "type": "choice", "label": "Time of day", "default": "auto", "options": [
+      { "value": "auto", "label": "As it is outside" }, { "value": "morning", "label": "Always morning (light)" }, { "value": "midday", "label": "Always midday (light)" }, { "value": "sunset", "label": "Always sunset (light)" }, { "value": "dusk", "label": "Always dusk (dark)" }, { "value": "night", "label": "Always night (dark)" } ] },
+    { "id": "size", "type": "range", "label": "Text size", "default": 100, "min": 85, "max": 130, "step": 5, "unit": "%" },
+    { "id": "font", "type": "choice", "label": "Lettering", "default": "warm", "options": [
+      { "value": "warm", "label": "Warm" }, { "value": "round", "label": "Round" }, { "value": "storybook", "label": "Storybook" }, { "value": "clear", "label": "Easiest to read" } ] },
+    { "id": "parts", "type": "choice", "label": "On the home screen", "default": "all", "options": [
+      { "value": "all", "label": "Everything" }, { "value": "music", "label": "What's playing" }, { "value": "buttons", "label": "My buttons" }, { "value": "view", "label": "Just the view" } ] },
+    { "id": "side", "type": "choice", "label": "The sun is on the", "default": "right", "options": [
+      { "value": "right", "label": "Right" }, { "value": "left", "label": "Left" } ] }
+  ]
+}

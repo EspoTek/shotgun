@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Headline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/type.css">
+<link rel="stylesheet" href="css/grid.css">
+<link rel="stylesheet" href="css/parts.css">
+<script src="/_sdk/shotgun.js"></script>
+<script type="module" src="js/main.js"></script>
+
+<body>
+  <!-- On the phone, the colour of the scene that is over, until the next one has spread from the dot. -->
+  <div id="flood" aria-hidden="true" hidden></div>
+
+  <!-- Every place marked "set" is filled with letters by js/poster.js. -->
+  <main id="poster">
+    <!-- What stands over the headline at home. -->
+    <header id="over">
+      <div id="top"><p id="today"></p><button class="word" id="settings" data-act="settings"><span class="set"></span></button></div>
+      <p id="notice"></p>
+      <div id="turn"><img alt=""><p class="set"></p><b class="set"></b></div>
+      <section id="song">
+        <img id="cover" alt="">
+        <div id="title"><b class="set"></b><span></span></div>
+        <button class="word" data-act="media" data-with="previous"><span class="set"></span></button>
+        <button class="word" data-act="media" data-with="toggle"><span class="set"></span></button>
+        <button class="word" data-act="media" data-with="next"><span class="set"></span></button>
+        <button class="word" data-page="buttons"><span class="set"></span></button>
+      </section>
+      <nav id="buttons"></nav>
+    </header>
+
+    <p id="who"><img alt=""><span></span></p>
+    <h1 id="headline" class="set"></h1>
+    <p id="reason"></p>
+    <button class="word" id="cancel" data-act="cancel"><span class="set"></span></button>
+
+    <!-- One dot listens, two speak, three are at work. The last is the button. -->
+    <i class="dot" id="third" aria-hidden="true"></i>
+    <i class="dot" id="second" aria-hidden="true"></i>
+    <button class="dot" id="dot" data-meter><span class="set"></span></button>
+  </main>
+
+  <nav id="answers"></nav>
+  <section id="more"></section>
+</body>
+</html>

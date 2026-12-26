@@ -1,0 +1,39 @@
+/* The brush, and every colour as a class for the drawings. The colours themselves are in flavours.css. */
+
+.line { fill: var(--ink); stroke: var(--ink); stroke-linejoin: round; transform: translate(1.5px, 2.5px); }
+.stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ink { fill: var(--ink); }          .stroke.ink { fill: none; stroke: var(--ink); }
+.shine { fill: var(--shine); }      .stroke.shine { fill: none; stroke: var(--shine); }
+.shade { fill: var(--shade); }      .stroke.shade { fill: none; stroke: var(--shade); }
+.icing { fill: var(--icing); }      .stroke.icing { fill: none; stroke: var(--icing); }
+.icing2 { fill: var(--icing2); }
+.dough { fill: var(--dough); }
+.dough2 { fill: var(--dough2); }    .stroke.dough2 { fill: none; stroke: var(--dough2); }
+.cream { fill: var(--cream); }      .stroke.cream { fill: none; stroke: var(--cream); }
+.eye { fill: var(--eye); }
+.pupil { fill: var(--pupil); }      .stroke.pupil { fill: none; stroke: var(--pupil); }
+.mouth { fill: var(--mouth); }
+.tongue { fill: var(--tongue); }
+.blush { fill: var(--blush); }
+.c1 { fill: var(--c1); } .stroke.c1 { fill: none; stroke: var(--c1); }
+.c2 { fill: var(--c2); } .stroke.c2 { fill: none; stroke: var(--c2); }
+.c3 { fill: var(--c3); } .stroke.c3 { fill: none; stroke: var(--c3); }
+.c4 { fill: var(--c4); } .stroke.c4 { fill: none; stroke: var(--c4); }
+.c5 { fill: var(--c5); } .stroke.c5 { fill: none; stroke: var(--c5); }
+.c6 { fill: var(--c6); } .stroke.c6 { fill: none; stroke: var(--c6); }
+:root[data-night=on] .gloss { opacity: .5; }
+.rod-line { fill: var(--rod-line); }
+svg { overflow: visible; display: block; }
+.bark { fill: var(--bark); }        .stroke.bark { fill: none; stroke: var(--bark); }
+.leaf { fill: var(--leaf); }
+.glove { fill: var(--glove); }      .stroke.glove { fill: none; stroke: var(--glove); }
+.ear-in { fill: var(--ear-in); }
+.lens { fill: var(--icing); }
+/* The stripes that are off are there all the same, in the microphone's own colour: were they gone, the browser would
+   lay out its sheets anew and draw the star again, a shade off at the edges. */
+.loud:not(.lit) { fill: var(--mesh); }
+.mesh { fill: var(--mesh); }        .stroke.mesh-line { fill: none; stroke: var(--mesh-line); }
+.scoop { fill: var(--scoop); }      .scoop2 { fill: var(--scoop2); }
+.jelly { fill: var(--jelly); }      .jelly2 { fill: var(--jelly2); }    .stroke.jelly2 { fill: none; stroke: var(--jelly2); }
+.whip { fill: var(--whip); }        .whip2 { fill: var(--whip2); }      .stroke.whip2 { fill: none; stroke: var(--whip2); }
+.red { fill: var(--red); }          .stroke.red { fill: none; stroke: var(--red); }

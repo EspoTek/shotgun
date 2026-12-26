@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blank</title>
+<script src="/_sdk/shotgun.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html { font-size: calc(var(--knob-size) * 1.6) }
+  [hidden] { display: none !important }
+  body { height: 100dvh; padding: max(20px, env(safe-area-inset-top)) 20px 20px; display: grid; grid-template-rows: auto 1fr auto; gap: 16px; background: #101418; color: #fff; font: 1rem/1.25 system-ui }
+  html[data-night=off] body { background: #f4f4f0; color: #111 }
+  svg { width: 1.4em; height: 1.4em; display: block }
+  button { min-width: 84px; min-height: 84px; border: 0; border-radius: 20px; background: #7774; color: inherit; font: inherit; padding: 0 20px; display: grid; place-items: center }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; overflow: hidden; max-height: 180px }
+  .say { font-size: 1.9em; font-weight: 700; align-self: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical }
+  .mic { background: var(--knob-accent); color: #000; transform: scale(calc(1 + var(--level) * .25)) }
+</style>
+<body>
+  <header class="row"><b data-time></b><span data-show="media" data-text="media.title"></span></header>
+  <main>
+    <p class="say" data-show="voice.phase=idle">Tap the mic.</p>
+    <p class="say" data-show="voice.phase=listening" data-text="voice.heard" data-or="Listening…"></p>
+    <p class="say" data-show="voice.phase=working,speaking,done,failed" data-text="voice.text"></p>
+  </main>
+  <footer class="row">
+    <button class="mic" data-meter data-do="listen" data-icon="mic"></button>
+    <template data-each="voice.options"><button data-do="answer" data-arg-from="." data-text="."></button></template>
+    <span class="row" data-show="voice.phase=idle"><template data-each="shortcuts"><button data-do="say" data-arg-from=".say" data-icon=".icon"></button></template></span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tape Deck</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/metal.css">
+  <link rel="stylesheet" href="css/tube.css">
+  <link rel="stylesheet" href="css/tape.css">
+  <link rel="stylesheet" href="css/keys.css">
+  <link rel="stylesheet" href="css/more.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <script src="/_sdk/shotgun.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- The front of the deck, from top to bottom. Every scene is these same parts, set out by css/layout.css. -->
+  <main id="front">
+
+    <!-- The display, behind black glass. Each canvas is one field of it: js/tube.js. -->
+    <section id="tube" aria-live="polite">
+      <div id="lamps" aria-hidden="true"></div>
+      <div id="side"><img id="source" alt="" hidden><span id="sign" aria-hidden="true"></span></div>
+      <canvas id="clock" role="img"></canvas>
+      <canvas id="turn" role="img"></canvas>
+      <canvas id="words" role="img"></canvas>
+      <canvas id="lights" aria-hidden="true"></canvas>
+      <canvas id="heard" role="img"></canvas>
+      <canvas id="small" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- The window with the cassette, the loudspeaker, or what is left of the cassette: js/tape.js. -->
+    <section id="well">
+      <div id="cover"></div>
+      <div id="tape"></div>
+      <div id="speaker" aria-hidden="true"></div>
+    </section>
+
+    <nav id="transport">
+      <button class="key" data-act="media" data-with="previous" aria-label="Back one"></button>
+      <button class="key" data-act="media" data-with="toggle" id="toggle"></button>
+      <button class="key" data-act="media" data-with="next" aria-label="Next"></button>
+    </nav>
+
+    <section id="earlier" class="inlay"></section>
+
+    <nav id="shortcuts"></nav>
+    <nav id="answers"></nav>
+    <section id="more"></section>
+    <nav id="tabs"></nav>
+
+    <!-- The tape that has come out of the cassette, when something went wrong: js/tangle.js. -->
+    <canvas id="tangle" aria-hidden="true"></canvas>
+
+    <button class="key" id="cancel" data-act="cancel"></button>
+    <button class="key" id="settings" data-act="settings" aria-label="Settings"></button>
+    <button class="key" id="talk"></button>
+  </main>
+</body>
+</html>

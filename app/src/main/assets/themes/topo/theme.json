@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "id": "topo",
+  "name": "Topo",
+  "say": ["topo", "map", "bush", "outback", "trail", "hiking", "camping"],
+  "about": "A bushwalking map of a place that doesn't exist, and a new one every day. Talk to the camp fire.",
+  "author": "Shotgun",
+  "background": "#26301f",
+  "swatch": ["#b7d69b", "#9c5a24", "#1779bd", "#e8431c", "#f9faf5"],
+  "internet": [],
+  "knobs": [
+    { "id": "country", "type": "choice", "label": "Country", "default": "high", "options": [
+      { "value": "high", "label": "High country" }, { "value": "coast", "label": "Coast" }, { "value": "red", "label": "Red centre" }, { "value": "rain", "label": "Rainforest" } ] },
+    { "id": "lines", "type": "range", "label": "Contour lines, from low to high", "default": 18, "min": 6, "max": 36, "step": 2 },
+    { "id": "shading", "type": "range", "label": "Hill shading", "default": 65, "min": 0, "max": 100, "step": 5, "unit": "%" },
+    { "id": "letters", "type": "choice", "label": "Lettering", "default": "routed", "options": [
+      { "value": "routed", "label": "Cut in wood, like a park sign" }, { "value": "survey", "label": "Plain and narrow" }, { "value": "engraved", "label": "Engraved, like an old map" } ] },
+    { "id": "paper", "type": "choice", "label": "Paper, by day", "default": "white", "options": [
+      { "value": "white", "label": "Fresh white" }, { "value": "buff", "label": "Old and brown" }, { "value": "blue", "label": "Pale blue" } ] },
+    { "id": "torch", "type": "choice", "label": "Light, by night", "default": "red", "options": [
+      { "value": "red", "label": "Red torch" }, { "value": "amber", "label": "Lantern" }, { "value": "moon", "label": "Moonlight" } ] },
+    { "id": "grid", "type": "switch", "label": "Grid", "default": true },
+    { "id": "talk", "type": "choice", "label": "Talk to the", "default": "fire", "options": [
+      { "value": "fire", "label": "Camp fire" }, { "value": "trig", "label": "Trig point" } ] }
+  ]
+}

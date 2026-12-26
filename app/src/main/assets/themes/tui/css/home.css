@@ -1,0 +1,128 @@
+/* The home screen. A page is a grid of cells, so each part is given a number of rows: 58 by 20 on the owner's car. */
+
+.home { grid-template-columns: 100%; }
+.home > div { min-width: 0; min-height: 0; }
+.home .hero { display: flex; align-items: end; gap: var(--cw); position: relative; }
+.home .shown { align-self: center; min-width: 0; }
+.home .facts { align-self: center; flex: 1; min-width: 0; overflow: hidden; }
+.home .perch { margin: 0 calc(var(--cw) * 1) calc(var(--ch) * -.5) 0; flex: none; }
+
+/* --- the prompt, which is the microphone */
+
+.home .prompt { display: grid; grid-template-columns: 1fr calc(var(--cw) * 8); }
+.composer { --edge: var(--ink); display: grid; grid-template-columns: calc(var(--cw) * var(--mic)) minmax(0, 1fr); align-items: center; height: calc(var(--ch) * 5); min-width: 0; }
+.composer .mic { position: relative; display: grid; place-items: center; align-self: stretch; margin: calc(var(--ch) / 2 - 1px) 0 calc(var(--ch) / 2 - 1px) calc(var(--cw) / 2 - 1px); background: var(--loud); color: var(--on-loud); border-radius: calc(var(--cw) * .6) 0 0 calc(var(--cw) * .6); }
+.composer .mic .icon { width: calc(var(--cw) * 6.667); height: calc(var(--cw) * 6.667); }
+.composer .text { display: block; min-width: 0; padding-left: calc(var(--cw) * 1); }
+.composer .asks { color: var(--bright); }
+.composer .hint { height: var(--ch); overflow: hidden; }
+.composer.hit .hint, .composer.hit .asks { color: inherit; }
+.key.slash { --edge: var(--ink); height: calc(var(--ch) * 5); }
+.key.slash::before { inset: calc(var(--ch) / 2 - 1px) calc(var(--cw) / 2 - 1px); }
+.key.slash b { font-size: calc(var(--ch) * 3); }
+
+/* --- what is playing */
+
+.home .media { display: grid; align-content: start; }
+.home .media.empty { display: block !important; padding-top: calc(var(--ch) * .5); }
+.home.quiet .media.empty { padding: 0; }
+.shown .lights { margin: 0; }
+.cover { position: relative; width: calc(var(--cells) * var(--cw)); height: calc(var(--cells) * var(--cw)); overflow: hidden; }
+.cover > * { position: absolute; inset: calc(var(--cw) / 2); width: calc(100% - var(--cw)); height: calc(100% - var(--cw)); object-fit: cover; }
+.cover .pattern { image-rendering: pixelated; }
+.media .title { overflow: hidden; }
+.media .track { position: relative; }
+.track .small { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; }
+.media .artist { font-weight: 700; }
+.meta { align-self: center; display: grid; row-gap: calc(var(--ch) * .5); }
+.media.paused .title { color: var(--ink); }
+.media.paused .cover { opacity: .55; }
+.transport { display: grid; grid-template-columns: repeat(3, 1fr); }
+.did { display: flex; gap: 0; height: var(--ch); }
+.did .when { margin-left: auto; }
+
+/* --- the owner's keys */
+
+.home .keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+.home .keys.row { display: flex; }
+.home .keys.row .key { flex: calc(var(--letters) + 4) 1 0; min-width: calc(max(var(--letters) + 2, var(--thumb)) * var(--cw)); }
+.keys .label { display: none; }
+.keys.named .label { display: block; }
+.shortcut .label { font-size: calc(1em * var(--small, 1)); line-height: var(--ch); }
+.keys.named .icon, .body .shortcut .icon { width: var(--icon); height: var(--icon); }
+
+/* With him out of sight there is room for the day. */
+[data-knob-shifty=egg] .facts p:first-child { font-size: calc(var(--ch) * 2); }
+
+/* --- directions, and something wrong */
+
+.nav { display: grid; grid-template-columns: calc(var(--cw) * var(--left)) 1fr; column-gap: var(--cw); align-items: center; }
+.nav .far { display: flex; align-items: center; gap: var(--cw); }
+.warning { display: flex; align-items: center; gap: var(--cw); }
+.warning .icon { flex: none; }
+.nav .how { color: var(--ink); }
+.home.driving .shown { flex: 1; }
+
+/* --- lying down: the car, 58 × 20, and wider ones, up to 68 across */
+
+[data-orient=landscape] .home { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) calc(var(--ch) * (2 + var(--key))) calc(var(--ch) * var(--key)); }
+[data-orient=landscape] .home .media { grid-template: calc(var(--ch) * 2) calc(var(--ch) * var(--key)) / auto minmax(0, 1fr) calc(var(--cw) * 3 * var(--thumb)); column-gap: var(--cw); }
+[data-orient=landscape] .home .media .cover { grid-row: 1 / 3; }
+[data-orient=landscape] .home .media .title { grid-column: 2 / 4; }
+[data-shape=car] .home.driving .facts, [data-orient=landscape] .home.driving .perch { display: none; }
+
+
+/* Nothing on at all: he has the place to himself, and says so in lights. */
+[data-orient=landscape] .home.quiet { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) 0 calc(var(--ch) * var(--key)); }
+[data-orient=landscape] .quiet .hero { display: grid; grid-template: 1fr auto / minmax(0, 1fr) auto; }
+[data-orient=landscape] .quiet .shown { align-self: center; }
+[data-orient=landscape] .quiet .word { margin: 0 0 var(--ch); }
+[data-orient=landscape] .quiet .perch { --pixel: 1; grid-area: 1 / 2 / 3 / 3; }
+[data-orient=landscape] .quiet .word { grid-area: 2 / 1; }
+[data-shape=car] .quiet .facts { display: none; }
+
+/* No keys: their rows go to him. */
+[data-orient=landscape] .home.bare { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) calc(var(--ch) * (2 + var(--key))) 0; }
+[data-shape=car] .home.bare:not(.driving, .warned) .hero { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; align-content: end; row-gap: calc(var(--ch) * .5); }
+[data-shape=car] .home.bare:not(.driving, .warned) .perch { --pixel: 1; grid-area: 1 / 2 / 3 / 3; }
+[data-shape=car] .home.bare .facts { align-self: end; margin-bottom: calc(var(--ch) * .5); }
+
+/* A low screen, such as one with the car's own bar along the foot of it: the time goes in the prompt, and what is wrong or
+   where to turn takes the place of the keys. */
+[data-low] .home:not(.driving, .warned, .quiet) .hero > *, [data-low] .quiet .word { display: none; }
+[data-low] .home:is(.driving, .warned) :is(.perch, .keys) { display: none; }
+[data-low][data-orient=landscape] .quiet .perch { --pixel: .6667; }
+[data-low][data-orient=landscape] .home:is(.driving, .warned) { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) calc(var(--ch) * (2 + var(--key))); }
+
+/* --- upright: the phone, about 38 × 41, and half of the car's screen, 28 × 20 */
+
+[data-shape=tall] .home { grid-template-rows: auto calc(var(--ch) * 5) auto auto minmax(0, 1fr); row-gap: calc(var(--ch) * .5); }
+[data-shape=tall] .home .hero { display: grid; grid-template: auto auto / auto minmax(0, 1fr); row-gap: 0; }
+[data-shape=tall] .home .perch { --pixel: 1; grid-area: 2 / 1 / 3 / 3; margin: 0 var(--cw) calc(var(--ch) * -1) 0; }
+[data-shape=tall] .home .prompt { grid-template-columns: minmax(0, 1fr) max(64px, calc(var(--cw) * 7)); }
+[data-shape=tall] .home .media { grid-template: auto auto auto / auto minmax(0, 1fr); column-gap: var(--cw); align-items: center; }
+[data-shape=tall] .home .title { grid-area: 1 / 1 / 2 / 3; }
+[data-shape=tall] .home .transport { grid-column: 1 / 3; margin-top: calc(var(--ch) * .5); }
+[data-shape=tall] .home .lately { overflow: hidden; }
+[data-shape=tall] .home.driving .hero, [data-shape=tall] .home.warned .hero { grid-template-columns: 100%; }
+[data-shape=tall] .home:is(.driving, .warned) .facts { display: none; }
+[data-shape=tall] .home.quiet { row-gap: calc(var(--ch) * 1.5); }
+[data-shape=tall] .quiet .word { grid-area: 2 / 1 / 3 / 3; align-self: start; justify-self: center; margin-top: var(--ch); }
+[data-shape=tall] .home.quiet .perch { grid-area: 3 / 1 / 4 / 3; margin-top: var(--ch); }
+
+[data-shape=split] .home { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) calc(var(--ch) * (2 + var(--key))) calc(var(--ch) * var(--key)); }
+[data-shape=split] .home .hero { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; align-content: end; }
+[data-shape=split] .home .shown { font-size: calc(var(--ch) * 2); font-weight: 700; color: var(--bright); }
+[data-shape=split] .home .facts { padding: 0; margin-bottom: calc(var(--ch) * .5); }
+[data-shape=split] .home .facts :is(p:nth-child(n + 2)) { display: none; }
+[data-shape=split] .home .perch { grid-area: 1 / 2 / 3 / 3; margin-right: 0; }
+[data-shape=split] .home .word { place-self: center; grid-area: 1 / 1 / 3 / 2; }
+[data-shape=split] .home .prompt { grid-template-columns: minmax(0, 1fr) calc(var(--cw) * 7); }
+[data-shape=split] .composer .mic .icon { width: calc(var(--cw) * 5.333); height: calc(var(--cw) * 5.333); }
+[data-shape=split] .composer .hint { display: none; }
+[data-shape=split] .home .media { grid-template: calc(var(--ch) * 2) calc(var(--ch) * var(--key)) / 100%; }
+[data-shape=split] .home .meta { display: none; }
+[data-shape=split] .home:is(.driving, .warned) .hero { grid-template: auto / 100%; }
+[data-shape=split] .home:is(.driving, .warned) :is(.facts, .perch) { display: none; }
+[data-shape=split] .home:is(.driving, .warned) .shown { font-size: var(--ch); font-weight: 500; }
+[data-orient=portrait] .nav { grid-template-columns: 100%; row-gap: calc(var(--ch) * .25); }

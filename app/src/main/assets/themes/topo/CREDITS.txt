@@ -1,0 +1,20 @@
+Where the parts of this theme that weren't made for it come from.
+
+Fonts (all under the SIL Open Font License 1.1; the licences are in fonts/), from github.com/google/fonts
+  fonts/national-park.woff2              National Park, by The National Park Project Authors. ofl/nationalpark
+  fonts/sofia-sans-semi-condensed.woff2  Sofia Sans Semi Condensed, by The Sofia Sans Project Authors. ofl/sofiasanssemicondensed
+  fonts/libre-caslon-condensed.woff2     Libre Caslon Condensed, by The Libre Caslon Condensed Project Authors. ofl/librecasloncondensed
+  fonts/edu-nsw-act-foundation.woff2     Edu NSW ACT Foundation, the handwriting that is taught in schools in New South Wales,
+                                         by The Edu NSW ACT Foundation Project Authors. ofl/edunswactfoundation
+
+  Each keeps only the weights in use, and Latin letters:
+    uvx --from fonttools --with brotli fonttools varLib.instancer <font>.ttf wght=600:800 -o cut.ttf      (Sofia Sans 600:900, the hand 700)
+    uvx --from fonttools --with brotli pyftsubset cut.ttf --flavor=woff2 --layout-features=kern --output-file=<name>.woff2 \
+      --unicodes=U+0020-007E,U+00A0-017F,U+0192,U+0218-021B,U+1E80-1E85,U+1E9E,U+2010-2015,U+2018-201E,U+2020-2022,U+2026,\
+      U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2212,U+FFFD
+
+Icons
+  Phosphor Icons, from the app (/_sdk/icons.js, MIT). Apps' own icons are shown as they are.
+
+The maps
+  Made by js/land.js, js/map.js and js/model.js, from the day's date. No such places exist, and no real map was copied.

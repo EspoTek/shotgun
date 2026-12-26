@@ -1,0 +1,13 @@
+Where the parts of this theme that weren't made for it come from.
+
+Fonts (SIL Open Font License 1.1, fonts/OFL-Jersey.txt)
+  fonts/jersey-10.woff2, -15, -20, -25    Jersey 10, 15, 20 and 25, by Sarah Cadigan-Fried, The Soft Type Project.
+                                          github.com/google/fonts, ofl/jersey10, jersey15, jersey20 and jersey25
+  They are cut down to Latin:
+    uvx --from fonttools --with brotli pyftsubset <font> --flavor=woff2 --layout-features='' --output-file=<name>.woff2 \
+      --unicodes=U+0020-007E,U+00A0-017F,U+0192,U+0218-021B,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2010-2015,U+2018-201E,\
+      U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FFFD
+
+Pictures
+  All drawn for this theme, by the code in js/. The party, the bard, the troll and the alarm are nobody's from any game.
+  Apps' own icons are shown as they are. Song covers are painted again in twelve colours by js/cover.js.

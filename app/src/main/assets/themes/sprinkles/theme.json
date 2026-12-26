@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "id": "sprinkles",
+  "name": "Sprinkle Party",
+  "say": ["party", "sprinkle", "sprinkles", "party mode", "kids", "birthday"],
+  "about": "A doughnut, a cupcake DJ and more sprinkles than anyone needs. For the back seat. In the car it is all still pictures.",
+  "author": "Shotgun",
+  "background": "#d9508f",
+  "swatch": ["#ff86bd", "#ffd43b", "#4fd1ea", "#7ddc5c", "#3b1249"],
+  "internet": [],
+  "knobs": [
+    { "id": "party", "type": "choice", "label": "How many sprinkles and guests", "default": "party", "options": [
+      { "value": "tea", "label": "Tea party" }, { "value": "party", "label": "Party" }, { "value": "big", "label": "Big party" }, { "value": "chaos", "label": "Total chaos" } ] },
+    { "id": "flavour", "type": "choice", "label": "Flavour", "default": "rainbow", "options": [
+      { "value": "rainbow", "label": "Rainbow" }, { "value": "bubblegum", "label": "Bubblegum" }, { "value": "ocean", "label": "Ocean" }, { "value": "dinosaurs", "label": "Dinosaurs" }, { "value": "space", "label": "Space" } ] },
+    { "id": "star", "type": "choice", "label": "The star", "default": "doughnut", "options": [
+      { "value": "doughnut", "label": "Dot the doughnut" }, { "value": "icecream", "label": "Coney the ice cream" }, { "value": "jelly", "label": "Wobble the jelly" } ] },
+    { "id": "child", "type": "text", "label": "Whose party (one name, or several with commas)", "default": "", "max": 40 },
+    { "id": "birthday", "type": "switch", "label": "It's their birthday", "default": false },
+    { "id": "icing", "type": "choice", "label": "Icing", "default": "flavour", "options": [
+      { "value": "flavour", "label": "To suit the flavour" }, { "value": "strawberry", "label": "Strawberry" }, { "value": "lemon", "label": "Lemon" }, { "value": "mint", "label": "Mint" }, { "value": "blueberry", "label": "Blueberry" }, { "value": "chocolate", "label": "Chocolate" } ] },
+    { "id": "sounds", "type": "range", "label": "Sounds (0 is off)", "default": 45, "min": 0, "max": 100, "step": 5, "unit": "%" },
+    { "id": "size", "type": "range", "label": "Text size", "default": 100, "min": 85, "max": 130, "step": 5, "unit": "%" },
+    { "id": "photo", "type": "image", "label": "A face for the balloon" }
+  ]
+}

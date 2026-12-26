@@ -1,0 +1,93 @@
+/* What the deck is made of, by day and by night.
+
+   Only the light is different at night: by day the metal has it, by night there is nothing but the lamps and the display.
+   js/brushed.js makes the streaks of the brushing once, as --brushed. */
+
+@font-face { font-family: Legend; src: url(../fonts/saira.woff2) format('woff2'); font-weight: 500 800; font-stretch: 50% 100%; }
+@font-face { font-family: Felt; src: url(../fonts/covered-by-your-grace.woff2) format('woff2'); }
+@font-face { font-family: Marker; src: url(../fonts/permanent-marker.woff2) format('woff2'); size-adjust: 80%; }
+@font-face { font-family: Biro; src: url(../fonts/reenie-beanie.woff2) format('woff2'); size-adjust: 112%; }
+@font-face { font-family: Best; src: url(../fonts/damion.woff2) format('woff2'); size-adjust: 98%; }
+
+/* The app keeps these two going on <html>, and nothing here is drawn by them. Not handed down, they leave the page as it was
+   drawn; otherwise all of it is worked out again each time, and a few edges come out a little different. */
+@property --progress { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --level { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+
+html {
+  /* Light on the metal: where it is brightest, plain, and in shade. Then the caps of the keys, and what is printed on them. */
+  --brushed: var(--brushed-day, linear-gradient(#0000, #0000));
+  --metal-light: #f6f7f5; --metal: #cdd0cf; --metal-dark: #9da1a1;
+  --cap-light: #fbfcfa; --cap: #dcdedc; --cap-dark: #a8acab; --print: #16191a;
+  --hand: Felt;
+  --bulb: #ffb35c;                  /* the little lamps in the keys */
+  --rec: #ff3322;
+  --dim: calc(var(--knob-dimmer) / 100%);
+  --brushed-cap: var(--brushed);
+}
+/* The sun outshines a lamp that is turned down. */
+html[data-night=off] { --dim: calc(.75 + .25 * var(--knob-dimmer) / 100%); --bulb: #ff8a00; }
+html[data-knob-metal=champagne] {
+  --metal-light: #fdf6e6; --metal: #dccba6; --metal-dark: #a8946b;
+  --cap-light: #fffaee; --cap: #e9dcbe; --cap-dark: #b5a379; --print: #221a0d;
+}
+html[data-knob-metal=copper] {
+  --metal-light: #f3c3a2; --metal: #bf7f5c; --metal-dark: #80492f;
+  --cap-light: #4b4340; --cap: #332c2a; --cap-dark: #1a1615; --print: #ffe9da; --brushed-cap: var(--brushed-night);
+}
+html[data-knob-metal=black] {
+  --metal-light: #55595b; --metal: #313436; --metal-dark: #1a1c1d;
+  --cap-light: #4a4e50; --cap: #2c2f31; --cap-dark: #131516; --print: #f2f4f3; --brushed-cap: var(--brushed-night);
+}
+html[data-knob-hand=marker] { --hand: Marker; }
+html[data-knob-hand=biro] { --hand: Biro; }
+html[data-knob-hand=best] { --hand: Best; }
+
+/* By night the metal is nearly gone, and what is printed on the keys is lit from behind. */
+html[data-night=on] {
+  --brushed: var(--brushed-night, linear-gradient(#0000, #0000));
+  --metal-light: #3b4042; --metal: #212426; --metal-dark: #101213;
+  --cap-light: #3a3e40; --cap: #232628; --cap-dark: #0e1011; --print: #ffd9a3;
+}
+html[data-night=on][data-knob-metal=champagne] {
+  --metal-light: #4a412f; --metal: #2c261a; --metal-dark: #15120b;
+  --cap-light: #494131; --cap: #2d271c; --cap-dark: #12100a;
+}
+html[data-night=on][data-knob-metal=copper] {
+  --metal-light: #5e3420; --metal: #331b10; --metal-dark: #170b06;
+  --cap-light: #35302e; --cap: #1f1b1a; --cap-dark: #0c0a09;
+}
+html[data-night=on][data-knob-metal=black] {
+  --metal-light: #26292b; --metal: #131516; --metal-dark: #080909;
+  --cap-light: #2b2f31; --cap: #1a1c1e; --cap-dark: #090a0a;
+}
+
+body {
+  height: 100dvh; overflow: hidden; user-select: none;
+  font: 600 22px/1.05 Legend, system-ui, sans-serif; font-stretch: 75%;
+  color: var(--print); background: var(--metal);
+}
+
+/* The front: light lies across brushed metal in broad upright bands. */
+#front {
+  position: relative; height: 100%;
+  background:
+    var(--brushed),
+    linear-gradient(180deg, #fff3, #fff0 12%, #0000 70%, #0003),
+    linear-gradient(97deg, var(--metal-dark) -6%, var(--metal) 9%, var(--metal-light) 26%, var(--metal) 43%, var(--metal-dark) 60%, var(--metal) 74%, var(--metal-light) 88%, var(--metal) 104%);
+}
+html[data-night=on] #front {
+  background:
+    var(--brushed),
+    linear-gradient(180deg, #0000 40%, #0006),
+    linear-gradient(97deg, var(--metal-dark) -6%, var(--metal) 12%, var(--metal-light) 30%, var(--metal) 48%, var(--metal-dark) 66%, var(--metal) 84%, var(--metal-dark) 104%);
+}
+
+/* Black glass let into the metal: the display and the window of the deck. */
+#tube, #well {
+  position: relative; border-radius: 7px; background: #060909; overflow: hidden;
+  box-shadow: 0 0 0 2px #0a0b0b, 0 0 0 3px var(--metal-dark), 0 2px 0 3px var(--metal-light);
+}

@@ -1,0 +1,68 @@
+/* What each phosphor glows like. Every other file uses only these names. */
+
+:root {
+  /* The green of t3tui's own window (Terminal.app's Homebrew), with Claude Code's colours for what has a meaning. */
+  --ground: #000000;
+  --ink: #28fe14;
+  --bright: #e2ffdc;
+  --dim: #8fa38c;
+  --faint: #3c4a3a;
+  --band: #14260f;      /* behind what you said */
+  --loud: #28fe14;      /* the microphone */
+  --on-loud: #000000;
+  --ask: #b1b9f9;       /* a question to you */
+  --work: #e5835f;
+ 
+  --good: #4eda70;
+  --bad: #ff5c6f;
+  --warn: #ffc107;
+  --glow: var(--knob-glow);
+  --lines: var(--knob-scanlines);
+  --weight: 500;
+}
+
+[data-knob-phosphor=amber] {
+  --ink: #ffb000; --bright: #ffeab8; --dim: #b08d4f; --faint: #4f3c17; --band: #2c1d03; --loud: #ffb000;
+  --ask: #ffe08a; --work: #ff7f2a; --good: #ffd454; --bad: #ff5a36; --warn: #fff0b8;
+}
+[data-knob-phosphor=claude] {
+  --ink: #f4f1ea; --bright: #ffffff; --dim: #9b9a96; --faint: #4a4947; --band: #2f2e2c; --loud: #d97757; --on-loud: #140a06;
+  --ask: #b1b9f9; --work: #d97757; --good: #4eba65; --bad: #ff6b80;
+}
+[data-knob-phosphor=ice] {
+  --ink: #7fe3ff; --bright: #eefbff; --dim: #7a9dad; --faint: #2b4754; --band: #0b2532; --loud: #7fe3ff;
+  --ask: #cfc4ff; --work: #5aa9ff; --good: #6ff0c4; --bad: #ff7d92; --warn: #ffe08a;
+}
+[data-knob-phosphor=own] {
+  --ink: var(--knob-ink); --loud: var(--knob-ink);
+  --bright: color-mix(in oklab, var(--knob-ink) 25%, white);
+  --dim: color-mix(in oklab, var(--knob-ink) 45%, #8a8a8a);
+  --faint: color-mix(in oklab, var(--knob-ink) 26%, #1c1c1c);
+  --band: color-mix(in oklab, var(--knob-ink) 16%, black);
+}
+
+/* By day the glass stays dark, and everything on it is turned up: no glow, no lines, heavier strokes. */
+[data-night=off] {
+  --glow: 0%;
+  --lines: 0%;
+  --weight: 700;
+  --dim: color-mix(in oklab, var(--ink) 30%, #d0d0d0);
+  --faint: color-mix(in oklab, var(--ink) 35%, #4c4c4c);
+}
+
+/* Or it comes out of a line printer, on the striped paper they used. */
+[data-night=off][data-knob-day=paper] {
+  --ground: #f3f6ea;
+  --stripe: #cfe6c8;
+  --ink: #11240f; --bright: #000000; --dim: #48594a; --faint: #8fa78c; --band: #11240f22;
+  --loud: #0e6b1c; --on-loud: #f7fbef;
+  --ask: #3a2fb0; --work: #b0440f; --good: #0f7328; --bad: #b4112a; --warn: #8a5200;
+}
+[data-night=off][data-knob-day=paper][data-knob-phosphor=amber] { --stripe: #f3dfb0; --loud: #a35a00; --faint: #b39b63; }
+[data-night=off][data-knob-day=paper][data-knob-phosphor=claude] { --stripe: #eadfd3; --ground: #faf7f1; --loud: #c05f3f; --faint: #b0a497; }
+[data-night=off][data-knob-day=paper][data-knob-phosphor=ice] { --stripe: #cbe3ee; --loud: #0b5f86; --faint: #86a5b3; }
+[data-night=off][data-knob-day=paper][data-knob-phosphor=own] {
+  --stripe: color-mix(in oklab, var(--knob-ink) 22%, #f3f6ea);
+  --loud: color-mix(in oklab, var(--knob-ink) 55%, black);
+  --faint: color-mix(in oklab, var(--knob-ink) 45%, #8a8a8a);
+}

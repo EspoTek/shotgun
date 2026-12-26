@@ -1,0 +1,248 @@
+/* Where everything is, counted in pixels of the picture: 0.1rem each. The boxes and keys themselves are drawn by js/boxes.js.
+   First the car's screen, lying down. What is different upright and beside a map is at the end. */
+
+/* No transitions: js/fit.js measures right after a change, and in the middle of one, however short, everything still has its old size. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; transition: none }
+[hidden] { display: none !important }
+html, body { height: 100%; overflow: hidden; background: var(--ground, #18285a) }
+body { color: var(--text); -webkit-tap-highlight-color: transparent; user-select: none }
+button { border: 0; background: none; color: inherit; font: inherit; text-align: left }
+img { display: block; object-fit: contain }
+
+#picture { position: absolute; left: 0; top: 0; image-rendering: pixelated }
+#screen { position: absolute; left: 0; top: 0; padding-top: round(up, env(safe-area-inset-top), .1rem) }
+#screen > main { position: relative; height: 100%; padding: .6rem; display: flex; flex-direction: column; gap: .6rem }
+
+/* The part of the picture that is left free. js/scenes.js draws the party in it. */
+.room { flex: 1; min-width: 0; min-height: 0 }
+/* Words have a room too. What doesn't fit in it isn't shown, but the tail of a g may stick out. */
+[data-room] { min-width: 0; min-height: 0; overflow: clip; overflow-clip-margin: .3rem; text-wrap: balance }
+/* But a word that has been heard stays where it is when the next one comes. */
+#fact.heard { text-wrap: wrap }
+
+[data-box], :is(div, section)[data-room] > * { flex: none }
+[data-box=main], [data-box=board], [data-box=name], [data-box=yes], [data-box=no] { color: var(--on-own) }
+[data-box=stop] { color: var(--line) }
+i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
+
+
+/* --- home: the clock and the button to talk over the scene, the song, the bag */
+
+#home header { position: absolute; left: .6rem; right: .6rem; top: .6rem; display: flex; gap: .6rem }
+#clock { display: flex; align-items: center; justify-content: space-between; width: 10.4rem; height: 3.8rem; padding: 0 .6rem .3rem .8rem }
+#clock b { font: 3.4rem/2.8rem "Jersey 20" }
+#settings { width: 4.2rem; height: 3.8rem; padding-bottom: .3rem }
+#settings:not([hidden]) { display: grid; place-items: center }
+#talk { flex: 0 1 auto; margin-left: auto; display: flex; align-items: center; gap: .7rem; height: 3.8rem; padding: 0 1.1rem .3rem .9rem; white-space: nowrap }
+
+/* A sign takes the middle, and the button to talk is then only a microphone at the end of the row. */
+#signs { display: contents }
+#signs article { flex: 1; min-width: 0; display: flex; gap: .6rem; height: 7rem; padding: .7rem }
+#signs [data-room] { flex: 1; display: flex; flex-direction: column; justify-content: safe center }
+#way img { width: 2.4rem; height: 2.4rem; margin-top: .2rem }
+.signed #talk { width: 6.4rem; height: 7rem; flex-direction: column; justify-content: center; gap: .3rem; padding: 0 0 .3rem }
+.signed #clock { width: 7.2rem; height: 7rem; flex-direction: column; justify-content: center; gap: .2rem; padding: 0 0 .3rem }
+/* With both up, the warning has the place of the party. */
+.both #notice { position: absolute; left: 0; right: 0; top: 7.6rem; height: 4rem; padding: .6rem .8rem }
+
+/* The song: its cover, its name and the keys. Under those who sings it, and how far it is, as hit points. */
+#song { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: .2rem .6rem; height: 6.7rem; padding: 0 .7rem }
+#cover { width: 4.2rem; height: 4.2rem; padding: .1rem }
+#cover canvas { display: block; width: 4rem; height: 4rem; image-rendering: pixelated }
+#title { flex: 1; height: 4.2rem; display: flex; flex-direction: column; justify-content: safe center }
+#song .keys { display: flex; gap: .6rem }
+#song .keys button { width: 3.8rem; height: 4.2rem }
+#status { display: flex; align-items: center; gap: .3rem; width: 100%; height: 1.4rem; color: var(--quiet) }
+#status img { width: 1.2rem; height: 1.2rem }
+#status span { flex: 0 1 auto; max-width: 16rem; margin-right: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#status i[data-item] { width: 1.1rem; height: 1rem }
+/* --all is how many fit in the bar (js/main.js), and --progress is how far the song is, so they are always whole ones. */
+#bar { flex: 1; height: .8rem }
+#bar i { display: block; margin: .1rem; height: .6rem; width: round(calc(var(--progress) * var(--all) * .1rem), .1rem); background: var(--life); border: solid var(--life-lit); border-width: .1rem 0; border-bottom-color: var(--life-low) }
+/* Under a sign the road needs the room, and so do two rows of shortcuts. Then only the name and the keys are left. */
+:is(.signed, .full) #song { height: 5.2rem }
+:is(.signed, .full) #status { display: none }
+
+#bag { display: flex; flex-direction: column; gap: .6rem }
+#bag:empty { display: none }
+#bag div { display: flex; gap: .6rem }
+#bag button { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 3.8rem; height: 4.5rem; padding: 0 .2rem .3rem }
+#bag span { max-width: 100%; white-space: nowrap; overflow: clip; overflow-clip-margin: .3rem; text-overflow: ellipsis }
+.full #bag button { height: 4.3rem }
+/* One, two or three: the word is beside its picture. */
+#bag.few button { flex-direction: row; gap: .7rem; height: 4rem }
+
+
+/* --- the tale: something is asked, under way, told or done. The scene above, what is said below. */
+
+#tale .top { position: relative; flex: 1; min-height: 0; display: flex; gap: .6rem }
+#tale .bottom { display: flex; gap: .6rem; height: 9.2rem }
+#cancel { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .4rem; height: 3.8rem; padding: 0 1rem .3rem .7rem }
+
+#say { position: relative; flex: 1; min-width: 0; display: flex; gap: .8rem; padding: .8rem .9rem .5rem }
+#say > [data-room] { flex: 1; display: flex; flex-direction: column; justify-content: safe center }
+#asked, #wit { flex: none; color: var(--quiet) }
+#wit { margin-top: .2rem }
+#asked:empty, #wit:empty, #tag:empty, #wild:empty { display: none }
+/* Who or what it is about, on the edge of the box. */
+#tag { position: absolute; left: .8rem; top: -.9rem; max-width: calc(100% - 1.6rem); height: 1.6rem; padding: .1rem .7rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+/* How well the driver is heard, at the other end of that edge. */
+#meter { position: absolute; right: .9rem; top: -.8rem; display: none; gap: .1rem; width: 3.7rem; height: 1.3rem; padding: .2rem }
+[data-phase=listening] #meter { display: flex }
+[data-phase=listening] #tag { max-width: calc(100% - 5.6rem) }
+#meter i { flex: 1; background: var(--off) }
+:is([data-level="1"] :nth-child(1), [data-level="2"] :nth-child(-n+2), [data-level="3"] :nth-child(-n+3), [data-level="4"] i):is(#meter i) { background: var(--life-lit) }
+#who { flex: none; align-self: center }
+#who img, #who i { display: block; width: 3rem; height: 3rem }
+
+#choices { flex: none; display: grid; gap: .6rem; width: 11.4rem }
+#choices:empty { display: none }
+#choices button { display: grid; place-items: center; min-height: 3.8rem; padding: 0 .2rem .3rem; text-align: center }
+#choices:has(> :nth-child(3)) { width: 16.4rem }
+#choices.many { width: 22rem; grid-template-columns: 1fr 1fr }
+#next { width: 9.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; padding: 0 .4rem .3rem; text-align: center }
+
+/* A long note needs the room more than the scene does, and so do more than six answers. Then Cancel is one of them. */
+.long .bottom { height: 12rem !important }
+.crowded .bottom { height: 5.2rem !important }
+.crowded .room { display: none }
+.crowded #choices.many { width: 100%; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 3.8rem; align-content: start }
+.crowded #choices > :first-child { grid-column-start: 2 }
+.crowded #cancel { width: calc((100% - 1.2rem) / 3); justify-content: center }
+
+/* The knob for text size also decides who gets the room: the picture or the words. */
+[data-knob-size=small] #tale .bottom { height: 7.8rem }
+[data-knob-size=large] #tale .bottom { height: 11.4rem }
+
+
+/* --- the alarm */
+
+#screen > #ringing:not([hidden]) { display: grid; grid-template: "room say" 1fr "room stop" 1fr / 1fr 17.6rem }
+#ringing .room { grid-area: room }
+#ringing section { grid-area: say; display: flex; flex-direction: column; justify-content: safe center; padding: .8rem 1rem }
+#ringing section p { color: var(--quiet) }
+#ringing section p.time { color: var(--text) }
+#ringing .time { margin-bottom: .4rem; font: 2.7rem/2.1rem "Jersey 15" }
+#ringing button { grid-area: stop; display: grid; place-items: center; padding-bottom: .3rem; font: 4.1rem/3.3rem "Jersey 25" }
+
+
+/* --- the book: the quest log, and the themes */
+
+#book header { display: flex; gap: .6rem }
+#book header button { display: flex; align-items: center; gap: .5rem; height: 3.8rem; padding: 0 1.2rem .3rem .8rem; font: 2.7rem/2.1rem "Jersey 15" }
+#book header button:last-child { margin-left: auto; width: 4.6rem; padding: 0 0 .3rem; justify-content: center }
+#book section { flex: 1; min-height: 0; padding: .4rem .9rem; display: flex; flex-direction: column; justify-content: space-evenly; overflow: hidden }
+#book .none { height: 100%; display: grid; place-items: center; text-align: center }
+.did { flex: none; display: flex; align-items: center; gap: .8rem }
+.did div { flex: 1; height: 3.5rem; display: flex; flex-direction: column; justify-content: safe center }
+.did span { color: var(--quiet); white-space: nowrap; overflow: clip; overflow-clip-margin: .3rem; text-overflow: ellipsis }
+#book.themes section { padding: .9rem; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(3.8rem, 1fr); gap: .6rem }
+.theme { min-width: 0; display: flex; flex-direction: column; gap: .2rem; padding: .5rem .4rem .4rem; text-align: center }
+.theme p { flex: 1; min-height: .8rem; display: flex; border: .1rem solid var(--line) }
+.theme p i { flex: 1 }
+.theme div { max-height: 4.2rem; display: flex; flex-direction: column; justify-content: safe center }
+
+
+/* --- narrow: upright on the phone, or beside a map in the car. The rows are taken apart, and all goes under each other. */
+
+[data-shape=phone], [data-shape=split] {
+  & #home header, & #tale .top, & #tale .bottom { display: contents }
+  & #clock, & #settings, & #signs, & #cancel { position: absolute; left: .6rem; top: .6rem }
+
+  & #talk { order: 1; margin: 0 }
+  & #song { order: 2; row-gap: .3rem; height: 11.2rem }
+  & #song .keys { order: 1; width: 100%; margin-top: .1rem }
+  & #song .keys button { flex: 1; height: 3.8rem }
+  & #bag { order: 3 }
+
+  & #say { order: 1; flex: none }
+  & #meter { right: .5rem; width: 2.9rem }
+  &[data-phase=listening] #tag { max-width: calc(100% - 4.4rem) }
+  & #choices, & #choices:has(> :nth-child(3)) { order: 2; width: 100%; grid-template-columns: 1fr 1fr }
+  & :is(#choices, #book.themes section) > :last-child:nth-child(odd) { grid-column: span 2 }
+  & #next { order: 3; width: 100%; flex-direction: row; gap: .8rem }
+
+  & #book header button { font: inherit; padding: 0 .9rem .3rem }
+  & #book header button:last-child { width: 4rem; padding: 0 0 .3rem }
+  & #book.themes section { grid-template-columns: 1fr 1fr; padding: .6rem }
+  & .theme { padding: .5rem 0 .4rem } & .theme p { margin: 0 .4rem }
+  & .did div { height: 4.4rem }
+}
+
+[data-shape=phone] {
+  & #settings { left: auto; right: .6rem; height: 4rem }
+  & #clock { flex-direction: row; justify-content: space-between; width: 9.8rem; height: 4rem; padding: 0 .5rem .3rem .7rem }
+  & #signs { display: flex; flex-direction: column; gap: .6rem; top: 5.2rem; right: .6rem }
+  & #signs article { position: static; flex: none; height: 6.4rem; padding: .7rem }
+  & #signs #notice { height: 7.2rem }
+  & .signed #talk { height: 4.4rem }
+  & .signed #song { height: 9.5rem } & .signed #status { display: none }
+  & .both #bag { display: none }
+  & .full #song { height: 9.5rem } & .full #talk { height: 4.4rem } & .full #bag button { height: 4.2rem }
+  & #talk { flex-direction: row; justify-content: center; gap: .7rem; width: 100%; height: 5.2rem; padding: 0 1rem .3rem; white-space: normal; text-wrap: balance }
+  & #bag, & #bag div { gap: .4rem }
+  & #bag button { height: 4.4rem }
+
+  & #cancel { height: 4rem }
+  /* The app's picture is over the words, so that these have the whole width. */
+  & #say { flex-direction: column; gap: .5rem; height: 14rem; padding: 1.2rem 1rem .7rem }
+  & #say > [data-room] { justify-content: flex-start }
+  & #who { align-self: flex-start }
+  & .long #say { height: 26rem }
+  & #book.themes section { gap: .4rem }
+  & .did div { height: 5.8rem }
+  & .did span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+  & .crowded .room { display: block }
+  & .crowded #cancel { width: auto }
+  & .crowded #say { height: 9.2rem } & .crowded #who { display: none }
+  & .crowded #choices > :first-child { grid-column-start: auto }
+  & #choices { grid-auto-rows: 5rem }
+  & #next { height: 5rem }
+
+  & #screen > #ringing:not([hidden]) { grid-template: "room" 1fr "say" 9.4rem "stop" 9rem / 1fr }
+  & #book header i { display: none } & #book header button:last-child i { display: block }
+}
+
+/* On a short phone a sign has the place of the buttons. */
+@media (max-height: 740px) {
+  [data-shape=phone] .signed #bag { display: none }
+}
+
+/* Beside a map there is room for one thing at a time. */
+[data-shape=split] {
+  & #screen > main { padding: .3rem; gap: .6rem }
+  & #clock, & #cancel { left: .3rem; top: .3rem }
+
+  & #clock { flex-direction: row; justify-content: center; width: 6.4rem; height: 4.4rem; padding: 0 0 .3rem }
+  & #clock b { font: 2.7rem/2.1rem "Jersey 15" }
+  & #clock i { display: none }
+  & #talk { position: absolute; right: .3rem; top: .3rem; flex-direction: row; justify-content: center; gap: .4rem; width: 9.4rem; height: 4.4rem; padding: 0 0 .3rem }
+  & #signs { display: flex; left: .3rem; right: .3rem; top: 5.1rem }
+  & #signs article { height: 8.6rem }
+  & #way:not([hidden]) + #notice { display: none }
+  & .signed #song { display: none }
+  & #song { height: 9.3rem }
+  & #cover, & #status { display: none }
+  & #bag button { height: 4.1rem; padding: 0 0 .3rem }
+
+  & #cancel { padding: 0 .7rem .3rem }
+  & #meter { width: 2.4rem; right: .3rem }
+  & #tag { left: .4rem; padding: .1rem .5rem 0 }
+  &[data-phase=listening] #tag { max-width: calc(100% - 3.3rem) }
+  & #cancel span, & #who { display: none }
+  & #say { height: 8.8rem; padding: .9rem .7rem .6rem }
+  & #tale:has(#choices > :nth-child(3)) #say { height: 6.4rem }
+  & #tale:has(#choices > :nth-child(5)) #say { height: 4.9rem }
+  & #tale:has(#choices > *):has(#next:not([hidden])) #say { height: 7.2rem }
+  /* What is long gets all there is, but for the row with Cancel. */
+  & .long .room { flex: none; height: 4.6rem }
+  & #tale.long #say { flex: 1; min-height: 0; height: auto !important }
+  & #choices { grid-auto-rows: minmax(3.8rem, 1fr) }
+  & #choices:has(> :nth-child(2):last-child) { height: 5.4rem }
+  & #next { height: 4.4rem }
+
+  & #screen > #ringing:not([hidden]) { grid-template: "room" 1fr "say" 7.4rem "stop" 6.4rem / 1fr }
+  & #wild { display: none }
+  & #book header span, & .did > i:last-child { display: none }
+  & #book header button { width: 4rem; padding: 0 .8rem .3rem }
+}

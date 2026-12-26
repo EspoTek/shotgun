@@ -1,0 +1,79 @@
+/* What the parts look like: words, lines and dots, in two inks. */
+button { font: inherit; font-stretch: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer }
+img { display: block; object-fit: contain }
+
+/* The dot. */
+.dot { border-radius: 50%; background: var(--ink); color: var(--ground); display: grid; place-items: center }
+html[data-knob-dot=square] .dot { border-radius: 0 }
+#dot .set { width: 76%; height: 34% }
+[data-phase=listening] #dot .set { width: 58% }
+#dot:active { background: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 .6rem var(--ink) }
+[data-scene=home] #dot { background: var(--talk); color: var(--on-talk) }
+/* While it listens it fills up with the voice, in four steps. */
+[data-phase=listening] #dot { background: none; box-shadow: inset 0 0 0 .5rem var(--ink); z-index: 0 }
+[data-phase=listening] #dot::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ink); transform: scale(calc(.76 + .24 * var(--level))) }
+
+/* A word that does something has a thick line over it. The place for a finger goes on for a while under it. */
+.word { --line: .5rem; --tall: 2.6rem; display: grid; align-content: start; min-width: 0; height: 7.6rem; border-top: var(--line) solid; padding-top: calc(1.7rem - var(--line)) }
+.word .set { height: var(--tall) }
+.word:active { background: var(--ink); color: var(--ground) }
+.word[aria-pressed=true] { --line: 1.3rem }
+
+/* The colon of a time is two dots, as the button is one. At home they are as bright. */
+.colon { font-style: normal; position: relative }
+[data-scene=home] .colon { color: var(--talk) }
+html[data-knob-dot=round] .colon { -webkit-text-fill-color: transparent }
+html[data-knob-dot=round] .colon::before, html[data-knob-dot=round] .colon::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: currentColor }
+html[data-knob-dot=round] .colon::before { bottom: auto; top: 17% }
+
+/* Struck out: it didn't happen. The stroke is cut free of the letters by a little of the ground on both sides. */
+.bar { position: absolute; height: var(--thick); translate: calc((var(--wide) - 100%) / 2) -50%; rotate: var(--turn); background: var(--ink); box-shadow: 0 0 0 calc(var(--thick) * .32) var(--ground) }
+
+/* Whose work it is, and why it went wrong. */
+#who { display: grid; gap: 1.2rem; justify-items: start }
+#who img { width: 7.2rem; height: 7.2rem }
+#who span { overflow-wrap: anywhere }
+[data-scene=done] #who, [data-orient=portrait] #who { grid-template-columns: auto 1fr; align-items: center }
+[data-scene=done] #who:has(img[hidden]), [data-orient=portrait] #who:has(img[hidden]) { grid-template-columns: 1fr }
+#reason { font-size: 4rem; font-weight: 700; font-stretch: 78%; text-wrap: balance }
+[data-orient=portrait] #reason { font-size: 3.2rem }
+
+/* At home. */
+#today { line-height: 1; padding-top: 1.7rem }
+[data-surface=car] #today { padding: 0 }
+#notice { background: var(--ink); color: var(--ground); padding: 1.2rem 1.4rem 1.3rem; text-wrap: balance }
+/* The turn to take is a sign: letters on a plate of ink. */
+#turn { --edge: 1.2rem; background: var(--ink); color: var(--ground) }
+#turn .colon { color: inherit }
+#turn img { height: calc(100% - 2 * var(--edge)); max-height: 7.2rem; aspect-ratio: 1; align-self: center; margin-left: var(--edge) }
+#turn p { margin: var(--edge) var(--edge) var(--edge) 0 }
+#turn b { height: 2.6rem; margin: var(--edge) var(--edge) 0 0 }
+[data-orient=portrait] #turn b { display: none }
+#cover { width: 100%; aspect-ratio: 1 }
+#title { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1rem; min-width: 0 }
+#title:has(b[hidden]) { grid-template-rows: auto; align-content: end }
+#title > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.2; margin-bottom: -.2em }
+
+/* The answers: the first is printed in one ink, the second in the other, and so on. A theme's is in its own colours. */
+.half:first-child, .row, .stop { background: var(--ink); color: var(--ground) }
+.half:last-child, .row:nth-child(even) { background: var(--ground); color: var(--ink) }
+/* No is on the ground the question is on, and has a line over it, as every word that does something. */
+[data-orient=landscape] .half:last-child { border-top: .8rem solid }
+.half:active { outline: 1rem solid var(--ink); outline-offset: -1rem }
+.row { padding: 1.8rem var(--margin); min-height: 0; min-width: 0 }
+.row .set, .stop .set { height: 100% }
+.page.themes .row, .row.close { padding: 1.2rem }
+
+/* The rest. */
+.page.buttons .word { height: auto; min-height: 7.6rem; padding-top: 1.2rem; align-content: stretch; --tall: auto }
+.page > p { grid-column: 1 / -1 }
+.page.earlier p { border-top: .5rem solid; height: 8.8rem; padding-top: .8rem; overflow: hidden }
+.page.earlier :is(b, span) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25 }
+.page.earlier b { font-size: 3.2rem; font-weight: 750 }
+.page.earlier .lost span { text-decoration: line-through; text-decoration-thickness: .3rem }
+html[data-surface=phone] .page.earlier b { font-size: 2.6rem }
+html[data-surface=phone] .page.earlier p { height: 7.4rem }
+
+/* The phone's change of colour. */
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px }
+#flood { position: absolute; inset: 0; mask-image: radial-gradient(circle at var(--at), transparent var(--hole), #000 calc(var(--hole) + 1px)) }

@@ -1,0 +1,224 @@
+# Making a theme
+
+A theme is a web page. The app keeps no look of its own: everything you see in the car and on the
+phone, apart from the settings, is drawn by the theme with HTML, CSS and JavaScript. The app tells
+the page what is going on (`car.state`), and the page tells the app what was tapped (`car.do`).
+
+## The folder
+
+```
+my-theme/
+  theme.json      what it is called, what it can be set to
+  index.html      the page
+  …               any css, js, fonts, pictures and sounds it uses, by relative address
+```
+
+A theme for the phone is that folder as a `.zip` (Settings > Themes > Add). In this repo the
+built-in ones are in `app/src/main/assets/themes/`.
+
+### theme.json
+
+```json
+{
+  "api": 1,
+  "id": "my-theme",
+  "name": "My Theme",
+  "say": ["mine", "the good one"],
+  "about": "One line about it.",
+  "author": "You",
+  "background": "#101418",
+  "swatch": ["#101418", "#ff8800", "#ffffff"],
+  "internet": [],
+  "knobs": []
+}
+```
+
+| Key | |
+|---|---|
+| `api` | `1`. Needed. |
+| `id` | The folder's name: `a-z`, `0-9` and single `-`, but not `settings` or `blank`. Needed. |
+| `name` | What the app calls it, and what is said to choose it: "set theme my theme". No other theme on the phone can have the same. Needed. |
+| `say` | Other names it answers to when spoken. |
+| `about`, `author` | For the list of themes. |
+| `background` | A colour, `#rgb` or `#rrggbb`, shown for the instant before the page has drawn. Needed. |
+| `swatch` | Two to five colours that stand for it in a list. Needed. |
+| `internet` | Hosts the page may load from. Without any, all its files have to be in its own folder. It is no wall: see below. |
+| `knobs` | What the owner can set without touching the code. See below. |
+
+A theme is told what the driver says, their messages, where they go and what plays. The app can't stop one from sending that out:
+`internet` limits what a page loads, not all that it can reach. So add a theme only from someone you trust.
+
+### Knobs
+
+Each knob gets a control in the app's settings, and reaches the page three ways: `car.state.theme.knobs.<id>`,
+the CSS variable `--knob-<id>` on `<html>`, and (for `choice` and `switch`) the attribute `data-knob-<id>`
+on `<html>`, so that CSS alone can act on it.
+
+```json
+"knobs": [
+  { "id": "accent", "type": "color",  "label": "Accent", "default": "#ff8800" },
+  { "id": "size",   "type": "range",  "label": "Text size", "default": 100, "min": 80, "max": 140, "step": 5, "unit": "%" },
+  { "id": "font",   "type": "choice", "label": "Font", "default": "round", "options": [ {"value": "round", "label": "Round"}, {"value": "serif", "label": "Serif"} ] },
+  { "id": "clock",  "type": "switch", "label": "Show the clock", "default": true },
+  { "id": "motto",  "type": "text",   "label": "Motto", "default": "Drive safe", "max": 40 },
+  { "id": "photo",  "type": "image",  "label": "Background photo" }
+]
+```
+
+A `range`'s CSS variable carries its unit (`100%`). A `text`'s is a quoted CSS string. An `image` has
+no default: until the owner picks one from the phone its value is `null` and its variable `none`; then
+the value is an address in the page and the variable is `url(…)`. A `switch` is `"on"` or `"off"` in CSS and in the attribute.
+
+## The page
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script src="/_sdk/shotgun.js"></script>
+```
+
+That script gives the page `car`:
+
+| | |
+|---|---|
+| `car.state` | Everything there is to show, now. Never changed in place: a new object each time. |
+| `car.on('state', (state, before) => …)` | Called at once with the state there is, then on every change. |
+| `car.on('level', level => …)` | How loud the driver is, 0 to 1, about 20 times a second while listening. In the car, see below. |
+| `car.still` | Whether this is the car, where nothing moves. |
+| `car.on('leaving', ms => …)` | Another theme is about to take over: `ms` to make an exit, on the phone. |
+| `car.on('touch', ({x, y, kind}) => …)` | A touch anywhere, in page pixels: `tap` or `drag`. |
+| `car.do(name, arg)` | Do one of the things below. Returns a promise; it rejects with the reason if it can't be done. |
+| `car.icon(name)` | An icon as SVG text, in `currentColor`. |
+| `car.time()`, `car.date()` | "7:05", "Saturday 26 December", as the phone is set to write them. |
+
+### The state
+
+```js
+{
+  surface: 'car',              // or 'phone'
+  night: true,                 // the car's (or phone's) dark mode
+  voice: {
+    phase: 'listening',        // idle | listening | working | speaking | done | failed
+    heard: 'play sultans of',  // the driver's words so far; '' until there are any
+    prompt: null,              // the question they are answering; null for a fresh command
+    text: '',                  // what there is to tell them: progress, the question, the outcome
+    options: [],               // answers that can be tapped while a question is open: ['Yes', 'No']
+    command: {                 // what was asked for, once it is understood; else null
+      kind: 'music',           // music | bible | message | navigate | thread | note | alarm | gemini | theme
+      label: 'Music',
+      app: 'NewPipe', appIcon: '/_app/org.schabi.newpipe.debug.png',   // each can be null
+      subject: 'Sultans of Swing'                                       // can be ''
+    }
+  },
+  media: {                     // what is playing, or was; null when there is nothing
+    app: 'NewPipe', appIcon: '/_app/….png', title: 'Sultans of Swing', artist: 'Dire Straits',
+    art: '/_art/12.png',       // can be null
+    playing: true,
+    position: 61000, duration: 348000, at: 1798272000000   // ms; it was at `position` at the time `at`. duration can be null
+  },
+  nav: { app: 'Google Maps', appIcon: '…', title: '400 m', text: 'Turn right onto Smith St' },  // or null
+  alarm: { label: 'Alarm' },   // one is ringing; else null
+  phone: { battery: 81, charging: true, clock24: false },
+  warnings: ['Shizuku is off, so there is no sound in the car.'],     // usually []
+  theme: { id: 'my-theme', name: 'My Theme', knobs: { accent: '#ff8800' } },
+  themes: [ { id: 'tui', name: 'Terminal', about: '…', swatch: ['#000', '#28fe14'] }, … ],
+  shortcuts: [ { id: 'music', icon: 'music', label: 'Music', say: 'play' }, … ],   // the owner's buttons, 0 to 12
+  recent: [ { kind: 'music', label: 'Music', subject: 'Sultans of Swing', text: 'Sultans of Swing', ok: true, at: 1798272000000 }, … ]  // newest first, at most 20
+}
+```
+
+How a command goes: `listening` (words arrive in `heard`) → `working` (`command` is known, `text` says what is
+happening) → `done` or `failed` for a few seconds → `idle`. When something is missing or has to be agreed to:
+`speaking` (the question is read out, `text` and `prompt` are the question) → `listening` with `prompt` set → on.
+Outcomes that are read out are `speaking` first too, with `command` set and `prompt` null.
+From one phase to the next can take a tenth of a second or half a minute.
+
+`command.app` and its icon are null for alarms, notes and themes, which no other app does. In `recent`, `text` is what it was about (a message's own
+words, the note, the song), not "Sent."; for what failed it is the reason. `subject` can be `''` there too, so have something else to show.
+After a change of theme the car stays on the page, so that it can be seen.
+
+### What can be done
+
+| `car.do(…)` | |
+|---|---|
+| `'listen'` | Listen for a command, dropping one that is under way. |
+| `'finish'` | That was all: stop listening and act on it. |
+| `'cancel'` | Drop it. |
+| `'answer', 'Yes'` | Answer the question, as though it was said. |
+| `'say', 'play'` | Do a command as though it was said. What a shortcut's button does with its `say`. |
+| `'theme', 'party'` | Change to a theme, by id. |
+| `'media', 'toggle'` | Or `'next'`, `'previous'`. |
+| `'stopAlarm'` | Stop the alarm that is ringing. |
+| `'leave'` | Off the car's screen. Nothing on the phone. |
+| `'settings'` | Open the app's settings. On the phone only. |
+
+`listen`, `say` and `answer` work only for someone who touches the page: ask for them when it is tapped, and not from a timer or
+when the state changes. Without a touch in the last few seconds they are refused. An `answer` counts only for the question that was open as the
+finger came down; for any other it does nothing.
+
+### Without JavaScript
+
+The script also fills in ordinary HTML, so a theme can be only a page and a stylesheet.
+
+| Attribute | |
+|---|---|
+| `data-text="media.title"` | The element's text. `data-or="Nothing"` gives the text for when there is none. |
+| `data-show="media"` | Hidden (`hidden`) unless that is something: not null, `''`, `false`, `0` or empty. `!media` turns it round; `voice.phase=listening,working` asks for one of those. |
+| `data-src="media.art"` | The element's `src`; hidden while there is none. |
+| `data-icon="mic"` | An icon inside the element. A path works too: `data-icon="voice.command.kind"`. |
+| `data-do="media" data-arg="toggle"` | A tap does it. With `data-arg-from=".say"`, what to do it with is looked up. |
+| `<template data-each="shortcuts">` | Its content once for each one, after it. Inside, a path that starts with a dot is that one's: `data-text=".label"`. |
+| `data-time`, `data-date` | The clock, the date. |
+
+`<html>` carries `data-motion` (`on`/`off`), `data-phase`, `data-surface`, `data-night` (`on`/`off`), `data-orient` (`landscape`/`portrait`),
+`data-command` (its kind, or `none`) and `data-media` (`playing`/`paused`/`none`), and the variables `--level` and
+`--progress` (0 to 1, how far the media is). So
+`html[data-phase=listening] .ring { border-color: red }` is all it takes.
+
+### Icons
+
+`mic music message navigate bible note thread gemini alarm theme play pause next previous close check
+warning home settings heart star phone car battery charging search clock sun moon party map photo video
+people coffee` and every `kind` a command has. An unknown name gives `star`.
+
+An app's own icon (`appIcon`) is its real one, taken from the phone. Show it unaltered, never a drawing of it.
+
+## Nothing moves in the car
+
+Whoever drives must have nothing to watch. In the car (`car.still`, or `html[data-motion=off]`) a page is a still picture that changes only when there is something new to say:
+another phase, another word heard, another song. It goes from one picture to the next in one step. No loops, no spinners, no blinking, nothing that slides, bounces, grows, types
+itself out, falls, walks or celebrates. Liveliness comes from the pictures: a character that is all ears when it listens and cheers when it's done is as good standing still.
+
+- CSS animations and transitions and `element.animate()` are at their end at once there, whatever a theme asks for. What a script moves is up to the theme: draw how it ends, and don't start a loop.
+- One mark, no larger than the microphone's button, may show that the driver is heard, by `level`, which comes in quarters and at most four times a second there. Put `data-meter` on it.
+- `--progress` moves on every ten seconds.
+- An entrance or an exit is for the phone. In the car the new theme is simply there.
+- On the phone things may move, for a reason and briefly: in answer to a touch, or from one phase to the next. Not all the time, and nothing for its own sake.
+
+`tools/shoot.py` looks at every scene in the car for three seconds and says what `MOVES`. That has to be nothing.
+
+## What it has to cope with
+
+- **The car.** 704 × 480 at one pixel to a CSS pixel on the owner's Pioneer: a small, coarse screen at arm's length.
+  Nothing that matters under 22 px, what matters most over 40 px. Buttons at least 76 × 76 px with 12 px between them.
+  Other cars are wider and finer: 1184 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
+- **The phone.** Upright, about 393 × 851, with a status bar over the top: keep clear with `env(safe-area-inset-top)`.
+- **Tall and narrow in the car too**: AARE can split the screen with a map, about 340 × 480.
+- **Someone is driving.** One glance has to say what is going on, so each phase looks different from across the
+  room, not only in its words. Nothing to read that isn't needed. No scrolling for anything that matters.
+- **Only taps are certain.** Drags arrive a little late in the car. No hover, no long press, no double tap, no keyboard.
+- **Sun and night.** `night` changes while driving. High contrast in both; no large white areas at night.
+- **It is filmed.** Every frame that changes is encoded and sent to the car. Keep canvases small, and once idle for 20 seconds settle to at most one small change a second.
+- **Words of any length.** A song title of 90 letters and a note of 300 both happen. Cut or shrink, never overflow.
+- **Sound** (Web Audio) works, but not while `phase` is `listening` or `speaking`: the microphone would hear it. Keep it short, and
+  only when something happens.
+- **`appIcon`, `art`, `media`, `nav`** can be missing at any time.
+
+## Trying it on a computer
+
+`uv run tools/preview.py` opens the themes in a browser, with a made-up car behind them: buttons for every phase,
+day and night, the car's size and the phone's. `uv run tools/shoot.py my-theme` takes pictures of every scene.
+A page opened that way finds no app, so `shotgun.js` loads `mock.js` instead. `?scene=listening` starts in one.
+The made-up car does `listen`, `say` and `answer` without a tap too.

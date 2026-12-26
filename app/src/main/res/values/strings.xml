@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Shotgun</string>
+    <string name="settings">Shotgun settings</string>
+    <string name="share_theme">Share %1$s</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="shizuku_stopped">Start Shizuku before you drive</string>
+    <string name="shizuku_stopped_text">It stopped, so the car has no sound and Gemini can\'t hear you. Plug this phone into a computer, then tap here for how to start it.</string>
+</resources>

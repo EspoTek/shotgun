@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Terminal</title>
+  <link rel="stylesheet" href="css/colours.css">
+  <link rel="stylesheet" href="css/cells.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/talk.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <script src="/_sdk/shotgun.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- A whole number of cells. js/main.js puts one page at a time in it: home, talk, menu, alarm or party. -->
+  <main id="screen"></main>
+  <!-- There is one Shifty, over whatever page is up. On the phone he walks from one to the next. -->
+  <div id="yard" aria-hidden="true"><canvas id="shifty"></canvas></div>
+  <p id="notice" role="alert" hidden></p>
+  <div id="glass" aria-hidden="true"></div>
+</body>
+</html>

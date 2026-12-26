@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shotgun: the themes</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font: 16px/1.4 system-ui; background: #17181b; color: #e9e9ea; padding: 14px; display: grid; gap: 14px; justify-items: center }
+  nav, .scenes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 1180px }
+  button { font: inherit; color: inherit; background: #2b2d33; border: 1px solid #3d4048; border-radius: 9px; padding: 9px 14px; min-height: 42px; cursor: pointer }
+  button[aria-pressed=true] { background: #e9e9ea; color: #17181b; border-color: #e9e9ea }
+  .scenes button { padding: 5px 11px; min-height: 34px; font-size: 14px }
+  .views { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start }
+  figure { display: grid; gap: 6px; justify-items: center }
+  figcaption { font-size: 13px; color: #a5a7ad; text-align: center }
+  .box { overflow: hidden; background: #000; box-shadow: 0 0 0 1px #3d4048, 0 18px 50px #0009 }
+  .car { border-radius: 8px } .phone { border-radius: 26px }
+  iframe { border: 0; display: block; transform-origin: 0 0 }
+  p { max-width: 70ch; text-align: center; color: #a5a7ad; font-size: 14px }
+</style>
+<nav id="themes"></nav>
+<nav><button id="night" aria-pressed="true">Night</button><button id="listen">Say something</button></nav>
+<div class="views">
+  <figure><div class="box car"><iframe id="car" title="The car's screen" allow="autoplay"></iframe></div><figcaption>The car's screen, as the Pioneer has it (704 × 480 of its 800 × 480)</figcaption></figure>
+  <figure><div class="box phone"><iframe id="phone" title="The phone" allow="autoplay"></iframe></div><figcaption>The phone</figcaption></figure>
+</div>
+<div class="scenes" id="scenes"></div>
+<p>Everything in the pictures works: tap the microphone, a button, the music. The car, the phone and the words are made up here; in the app they are real.</p>
+<script>
+  const $ = id => document.getElementById(id), views = { car: [704, 480], phone: [393, 851] };
+  const scenes = 'idle listening working question asking done failed alarm nav warning themes gemini thread long fresh paused hearing where sent unheard bible'.split(' ');
+  let theme = location.hash.slice(1) || 'tui', night = true;
+  const both = m => Object.keys(views).forEach(v => $(v).contentWindow.postMessage(m, '*'));
+  const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-pressed', b === on));
+  const size = () => { for (const [v, [w, h]] of Object.entries(views)) { const k = Math.min(1.35, (innerWidth - 28) / w), f = $(v); f.width = w; f.height = h; f.style.transform = `scale(${k})`; f.parentElement.style.width = w * k + 'px'; f.parentElement.style.height = h * k + 'px'; } };
+  const open = id => { theme = id; location.replace('#' + id); for (const v in views) $(v).src = `/t/${id}/index.html?surface=${v}&night=${night ? 'on' : 'off'}`; press($('themes'), $('themes').querySelector(`[data-id="${id}"]`)); press($('scenes'), null); };
+  const button = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => f(b); return b; };
+  fetch('/themes.json').then(r => r.json()).then(all => {
+    for (const t of all) { const b = button(t.name, () => open(t.id)); b.dataset.id = t.id; $('themes').append(b); }
+    open(all.some(t => t.id === theme) ? theme : all[0].id);
+  });
+  for (const s of scenes) $('scenes').append(button(s, b => { both({ scene: s }); press($('scenes'), b); }));
+  $('night').onclick = () => { night = !night; $('night').setAttribute('aria-pressed', night); both({ night }); };
+  $('listen').onclick = () => both({ do: 'listen' });
+  addEventListener('message', e => { if (e.data.theme) open(e.data.theme); });
+  addEventListener('resize', size); size();
+</script>
+</html>

@@ -1,0 +1,127 @@
+/* The home screen: what stands in the view when nobody is talking. */
+
+#home {
+  position: absolute; inset: 0; display: grid; pointer-events: none;
+  grid-template: "hello" var(--horizon) "playing" 1fr "fields" 23.5vh / minmax(0, 1fr);
+}
+#home > * { pointer-events: auto; }
+html:is([data-knob-parts=buttons], [data-knob-parts=view]) #home { grid-template-rows: var(--horizon) 0 1fr; }
+html:not([data-scene=home]) #home { opacity: 0; visibility: hidden; }
+
+/* max-height: how far down its words may go. js/home.js fits them to it. */
+#hello { grid-area: hello; padding: 3.8vh 0 0 4vw; width: 60vw; max-height: calc(var(--horizon) - 5.4vh); pointer-events: none; }
+/* Every minute is as wide as the last, so that the day beside it stays where it is. */
+.now { font-size: 1.75rem; font-feature-settings: "lnum", "tnum"; } .now b { font-size: 1.15em; }
+#day { opacity: .82; margin-left: .3em; }
+.room { height: 23vh; margin-top: 1vh; width: 46vw; } html[data-notice] .room { height: min(3.4rem, 11vh); }
+#greeting { line-height: .88; letter-spacing: -.018em; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .1em; }
+
+/* The next turn: a road sign, on two posts in the nearest land. */
+#turn { position: relative; display: flex; align-items: center; gap: 1rem; width: fit-content; max-width: 100%; margin: min(.8rem, 2.6vh) 0 0 -.4rem; padding: min(.7rem, 2.4vh) 1.3rem min(.8rem, 2.6vh) .9rem; background: #0c6a4b; color: #fff; border-radius: 12px; outline: 3px solid #fff; outline-offset: -7px; }
+#turn::before, #turn::after { content: ""; position: absolute; top: 100%; width: 7px; height: 11vh; background: var(--near); left: 16%; } #turn::after { left: auto; right: 16%; }
+#turn img { width: 68px; height: 68px; }
+/* min(…, vh): the biggest text size must not push it off its place in the sky. */
+#turn b { display: block; font-size: min(3.4rem, 11.5vh); line-height: .86; } #turn span { font-size: min(1.7rem, 5.8vh); line-height: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html[data-turn] .room, html[data-notice][data-crowded] .room { display: none; }
+html[data-turn][data-notice] .now { display: none; } html[data-turn][data-notice] #turn { margin-top: 0; } html[data-turn][data-notice] #turn span { -webkit-line-clamp: 1; }
+html[data-turn][data-notice] #notice { margin-top: .6rem; } html[data-turn][data-notice] #turn::after, html[data-turn][data-notice] #turn::before { display: none; }
+
+#notice { margin-top: min(.8rem, 2.2vh); background: var(--cloud); padding: min(.6rem, 1.8vh) 1.2rem min(.7rem, 2vh); border-radius: 1.6rem 1.9rem 1.7rem .5rem; width: fit-content; }
+#notice span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+/* Over a photo, the greeting is on a corner of plain sky. */
+html[data-photo] #hello { width: fit-content; height: fit-content; background: var(--sky); padding-right: 4vw; padding-bottom: 2vh; border-radius: 0 0 3.4rem 0; }
+html[data-knob-side=left] #hello { justify-self: end; width: 60vw; }
+html[data-knob-side=left][data-photo] #hello { width: fit-content; padding-right: 4vw; border-radius: 0 0 0 3.4rem; }
+#settings { display: none; }
+
+/* --- what is playing */
+
+#playing { grid-area: playing; display: flex; align-items: center; gap: 1.2rem; padding: 0 2.4vw 0 4vw; color: var(--paper); }
+#cover { width: 29vh; height: 29vh; flex: none; margin-top: -6vh; }
+#cover img, #cover.none { box-shadow: 0 .5vh 1.4vh rgb(0 0 0 / .28); } #cover.app img { box-shadow: none; }
+#cover.art { rotate: -2.5deg; } #cover.none { rotate: -2.5deg; border-radius: 5px; background: var(--crop-2); color: var(--ink); display: grid; place-items: center; } #cover.none svg { width: 52%; }
+#cover img { width: 100%; height: 100%; display: block; object-fit: contain; } #cover.art img { object-fit: cover; border-radius: 5px; }
+.song { flex: 1; min-width: 0; } .song b { display: -webkit-box; -webkit-box-orient: vertical; } .song b, .song > span { overflow: hidden; }
+.title { height: 17vh; display: flex; align-items: flex-end; } .title b { line-height: .98; width: 100%; padding-bottom: .06em; } .song > span { display: block; font-size: max(1.5rem, 22px); line-height: 1.15; opacity: .85; margin-top: .1rem; white-space: nowrap; text-overflow: ellipsis; }
+.controls { display: flex; align-items: center; gap: 12px; }
+.controls button { width: max(76px, 13vh); height: max(84px, 14vh); display: grid; place-items: center; }
+.controls svg { width: max(44px, 7.5vh); height: max(44px, 7.5vh); }
+#toggle { width: max(92px, 16vh); height: max(92px, 16vh); border-radius: 50%; background: var(--paper); color: var(--near); }
+
+/* What was asked for before, or a hint on the very first day, where the music would be. */
+#earlier { grid-area: playing; display: none; align-content: center; padding: 1vh 4vw 0; color: var(--paper); }
+html[data-media=none]:is([data-knob-parts=all], [data-knob-parts=music]) #earlier { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px 1rem; }
+#earlier .past { min-height: 84px; } @media (max-width: 1000px) { #earlier .past:nth-child(3) { display: none; } }
+.hint { font-size: 2.1rem; font-weight: 800; line-height: 1.05; } .hint span { display: block; font-size: 1.6rem; font-weight: 700; opacity: .85; margin-top: .4rem; }
+html:is([data-knob-parts=buttons], [data-knob-parts=view]) #playing { display: none; }
+#unfold { display: none; }
+
+/* --- the fields: the owner's buttons. js/fields.js cuts their shapes. */
+
+#fields { grid-area: fields; position: relative; }
+.field { position: absolute; inset: 0; color: var(--ink); } .field.plain { --crop: color-mix(in oklab, var(--near), var(--paper) 17%); color: var(--paper); }
+/* With no buttons of her own on it, the land is left to what is playing, and "More" is a plain button in the corner. */
+html[data-bare] #fields { display: none; } html[data-bare] #unfold { display: flex; grid-area: fields; place-self: end; margin: 0 4vw 4vh; } html[data-bare][data-knob-side=left] #unfold { justify-self: start; }
+.field .shape { position: absolute; inset: 0; width: 100%; height: 100%; }
+.field .shape path { fill: var(--crop); }
+.field .shape .lit { fill: none; stroke: #fff; stroke-opacity: .3; stroke-width: 4; } html[data-light=dark] .field .shape .lit { stroke-opacity: .13; }
+.field .label { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: .35rem; font-size: max(calc(1.55rem * var(--fit, 1)), 18px); text-align: center; line-height: .95; }
+.field .label b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; padding-bottom: .1em; }
+.tight .label svg { display: none; }
+.field .label svg { width: 2.1rem; height: 2.1rem; }
+
+/* --- upright */
+
+@media (max-aspect-ratio: 1/1) {
+  #home { grid-template: "hello" var(--horizon) "playing" 1fr "fields" 25vh / minmax(0, 1fr); }
+  html[data-turn][data-notice] #turn { max-width: 74vw; }
+  #hello { padding: calc(env(safe-area-inset-top) + 2vh) 0 0 6vw; width: 100%; max-height: calc(28vh + var(--safe) * .7); }
+  .room { height: 13.5vh; width: 74vw; } html[data-photo] .room { width: 58vw; } html[data-photo] #hello { padding-right: 5vw; }
+  #turn { max-width: 90vw; } #turn b { font-size: min(2.8rem, 12vw); } #turn span { font-size: min(1.7rem, 7vw); } #turn img { width: 60px; height: 60px; }
+  #turn::after { display: none; } #turn::before { height: 24vh; left: 9%; }
+  #notice { max-width: 88vw; margin-top: .5rem; } html[data-notice] .room { height: min(3.6rem, 6.8vh); }
+  #playing { flex-wrap: wrap; align-content: center; gap: .6rem 1.1rem; padding: 0 6vw; }
+  #cover { width: 27vw; height: 27vw; margin-top: -5vh; }
+  .title { height: min(5.2rem, 8.6vh); }
+  .controls { width: 100%; justify-content: center; gap: 24px; } .controls button { width: 76px; height: 84px; } .controls svg { width: 44px; height: 44px; } #toggle { width: 88px; height: 88px; }
+  html[data-photo] #settings { background: var(--sky); border-radius: 50%; }
+  html[data-surface=phone] #settings { display: grid; place-items: center; position: absolute; right: 3vw; top: calc(env(safe-area-inset-top) + 1vh); width: 64px; height: 64px; } #settings svg { width: 30px; height: 30px; }
+  html[data-media=none]:is([data-knob-parts=all], [data-knob-parts=music]) #earlier { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); padding: 0 6vw; }
+  html[data-bare]:is([data-knob-parts=all], [data-knob-parts=music]) #home { grid-template-rows: var(--horizon) 1fr max(100px, 13vh); }
+  html[data-bare] #cover { width: 36vw; height: 36vw; } html[data-bare] .title { height: 12vh; } html[data-bare] .song > span { font-size: 1.8rem; } html[data-bare] #playing { gap: 2.4vh 1.2rem; } html[data-bare] #unfold { margin: 0 6vw 3vh; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  #home { grid-template: "hello" var(--horizon) "playing" 1fr "fields" 26vh / minmax(0, 1fr); }
+  #hello { max-height: calc(var(--horizon) - 4vh); }
+  html[data-bare] #cover { width: 104px; height: 104px; } html[data-bare] .title { height: 5rem; } html[data-bare] .song > span { font-size: 1.4rem; }
+  #day, .room, #turn img { display: none; }
+  html[data-turn][data-notice] #turn { display: none; }
+  #turn, #notice { max-width: 52vw; } #turn { padding: .7rem 1rem .8rem; } #turn b { font-size: min(2.4rem, 12vw); } #turn span { font-size: min(1.4rem, 7vw); -webkit-line-clamp: 3; } #turn::before { height: 12vh; }
+  #notice { padding: .5rem .8rem .6rem; margin-top: .3rem; } .hint { font-size: 1.8rem; } .hint span { display: none; }
+  #playing { flex-wrap: nowrap; gap: .8rem; padding: 0 4vw; }
+  #cover { width: 80px; height: 80px; margin-top: -3vh; }
+  .title { height: 3.4rem; } .song span { font-size: 1.3rem; }
+  .controls { width: auto; } .controls button:not(#toggle) { display: none; } button#toggle { width: 80px; height: 80px; }
+  #earlier .past:nth-child(n+2) { display: none; }
+}
+
+/* --- the sun on the left */
+
+@media (min-aspect-ratio: 1/1) { html[data-knob-side=left] #playing { flex-direction: row-reverse; padding: 0 4vw 0 3vw; } }
+@media (max-aspect-ratio: 1/1) { html[data-knob-side=left]:not([data-photo]) #hello { width: 100%; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) { html[data-knob-side=left] #hello { padding-right: 6vw; } html[data-knob-side=left] .now { text-align: right; } html[data-knob-side=left] :is(#turn, #notice) { margin-left: auto; } }
+
+/* --- with none of her buttons under it, what is playing gets their room */
+
+@media (min-aspect-ratio: 1/1) {
+  html[data-bare]:is([data-knob-parts=all], [data-knob-parts=music]) #home { grid-template-rows: var(--horizon) 1fr 0; }
+  html[data-bare]:is([data-knob-parts=all], [data-knob-parts=music]) #playing { display: grid; grid-template: 1fr auto / auto 1fr; gap: 1vh 4vw; padding: 0 4vw 4vh; align-items: center; }
+  html[data-bare] #cover { width: 46vh; height: 46vh; margin-top: -9vh; grid-row: 1 / 3; }
+  html[data-bare] .title { height: 18vh; } html[data-bare] .song { align-self: end; } html[data-bare] .song > span { font-size: 1.8rem; }
+  html[data-bare] .controls { justify-content: flex-start; margin-left: -1.4rem; }
+  html[data-bare][data-knob-side=left] #playing { grid-template-columns: 1fr auto; } html[data-bare][data-knob-side=left] #cover { grid-column: 2; } html[data-bare][data-knob-side=left] :is(.song, .controls) { grid-column: 1; } html[data-bare][data-knob-side=left] .song { grid-row: 1; }
+  html[data-bare][data-knob-side=left]:not([data-media=none]) #unfold { justify-self: end; margin-right: calc(46vh + 8vw); }
+  /* Three of what was asked for before, and "More" where a fourth would be. */
+  html[data-bare][data-media=none]:is([data-knob-parts=all], [data-knob-parts=music]) #earlier { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: end; padding-bottom: 4vh; } html[data-bare] #earlier .past:nth-child(3) { display: flex; }
+  html[data-bare] #earlier .hint { grid-column: 1 / 3; align-self: start; height: 34vh; } html[data-bare][data-media=none][data-knob-side=left] #unfold { justify-self: end; }
+}

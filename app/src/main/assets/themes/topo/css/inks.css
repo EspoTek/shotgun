@@ -1,0 +1,101 @@
+/* The inks. Every colour of the theme is here, by what it prints: css and js/map.js both use them by name.
+
+   A real map is printed one ink at a time: brown for the shape of the land, blue for water, green for woods, black for what people made
+   and red for what matters to walkers. Each phase of a talk is the sheet with one of those inks on the roller, so that it has a colour of its own. */
+
+/* --- by day: fresh paper */
+html {
+  --paper: #f9faf5;        /* the sheet, and its margin */
+  --ink: #17211d;          /* words */
+  --soft: #46534c;         /* words that matter less */
+  --rule: #17211d;         /* frames and lines in the margin */
+  --press: #17211d;        /* a button that is filled in */
+  --on-press: #f9faf5;
+  --fire: #e8431c;         /* the camp fire, and what the eye should go to */
+  --flame: #ffb52e;
+  --coal: #2a0f06;         /* on the fire */
+  --log: #5a2c14;
+  --yes: #17733c;
+  --on-yes: #ffffff;
+  --stripe: #d8261c;       /* a barrier */
+  --halo: #f9faf5;         /* round words that stand on the map */
+
+  --relief: #9c5a24;       /* contour lines */
+  --water: #1779bd;
+  --grid: #3f7ea6;
+  --wood: #3f7a43;         /* trees */
+  --road: #17211d;
+  --surface: #ffb52e;      /* what a road is made of */
+  --track: #d3281a;
+  --shade: #4b4a7a;        /* the side of a hill that is away from the light */
+  --shine: #fffef2;        /* and the side that is in it */
+  --card: #35523a;         /* done: the cut edge of the model's sheets, the shadow under each, and stars */
+  --dusk: #1b2b3a40;
+  --star: #ffffff;
+  --band: #f9faf5;         /* the pale stripes of a barrier */
+  --bezel: #0c2a42;        /* the compass: its rim, its floor, what is painted on it, and the needle */
+  --floor: #f2f9fd;
+  --lume: #ffffff;
+  --glint: #ffffff66;
+  --south: #ffffff;
+  color-scheme: light;
+}
+
+/* The country: from the lowest ground to the highest, the woods, and the sea from the shore out. */
+html, html[data-knob-country=high] { --low: #b7d69b; --mid: #dfe7b2; --high: #f1deb0; --top: #fdfaf0; --woods: #9cca86; --sea: #a9dcec; --deep: #6bb5da }
+html[data-knob-country=coast] { --low: #f4e9c0; --mid: #cfe2a8; --high: #b5d391; --top: #e8e2b2; --woods: #9ac888 }
+html[data-knob-country=red] { --low: #f8d6a4; --mid: #f2b071; --high: #e27f48; --top: #c9562f; --woods: #dcc27c; --relief: #8d3315; --shade: #5a2b63; --surface: #c9562f; --wood: #6d7a35; --shine: #ffe9bd }
+html[data-knob-country=rain] { --low: #83c48a; --mid: #6cb473; --high: #93c67c; --top: #d8e3a4; --woods: #57a468; --relief: #6d4a1c; --wood: #22603a; --shade: #1f3f66; --grid: #2b6d83 }
+
+/* Other paper. */
+html[data-knob-paper=buff] { --paper: #f0e2bf; --halo: #f0e2bf; --on-press: #f0e2bf; --shine: #fff3cf; --ink: #33241a; --rule: #33241a; --press: #33241a; --soft: #5f4a37; --water: #2a7190; --grid: #7c6a4c }
+html[data-knob-paper=blue] { --paper: #dcebf5; --halo: #dcebf5; --on-press: #ffffff; --shine: #f3faff; --ink: #12283f; --rule: #12283f; --press: #12283f; --soft: #3d5468; --grid: #2c5f9a }
+
+/* --- by night: a dark sheet and a torch. --lit is the paper in the middle of the light, --dark what it doesn't reach, --bright is for words, --glow for what should be seen and --dim for what matters less. */
+html[data-night=on] {
+  --lit: #7e1f10; --dark: #130403; --bright: #ffe6da; --glow: #ff7147; --dim: #dc8b70;
+  color-scheme: dark;
+}
+html[data-night=on][data-knob-torch=amber] { --lit: #6b430a; --dark: #120a02; --bright: #fff0d2; --glow: #ffb43c; --dim: #d3a864 }
+html[data-night=on][data-knob-torch=moon] { --lit: #2a486a; --dark: #050a12; --bright: #eaf2fc; --glow: #a9cdf5; --dim: #92aac4 }
+
+html[data-night=on][data-night] {
+  --paper: color-mix(in oklab, var(--dark) 86%, var(--lit)); --halo: color-mix(in oklab, var(--dark) 70%, var(--lit));
+  --ink: var(--bright); --soft: var(--dim); --rule: color-mix(in oklab, var(--glow) 62%, var(--dark));
+  --press: color-mix(in oklab, var(--glow) 88%, var(--dark)); --on-press: var(--dark);
+  --yes: var(--glow); --on-yes: var(--dark); --stripe: var(--glow);
+  --fire: #f0521f; --flame: #ffb23a; --coal: #210803; --log: color-mix(in oklab, var(--glow) 50%, var(--dark));
+  --relief: color-mix(in oklab, var(--glow) 78%, var(--lit)); --water: color-mix(in oklab, var(--bright) 48%, var(--lit)); --grid: color-mix(in oklab, var(--glow) 55%, var(--lit));
+  --wood: color-mix(in oklab, var(--dark) 65%, var(--lit)); --road: color-mix(in oklab, var(--glow) 45%, var(--dark)); --surface: color-mix(in oklab, var(--lit) 70%, var(--dark)); --track: var(--bright);
+  --shade: var(--dark); --shine: color-mix(in oklab, var(--glow) 45%, var(--lit));
+  --low: color-mix(in oklab, var(--lit) 62%, var(--dark)); --mid: color-mix(in oklab, var(--lit) 80%, var(--dark)); --high: var(--lit); --top: color-mix(in oklab, var(--lit) 82%, var(--glow));
+  --woods: color-mix(in oklab, var(--lit) 48%, var(--dark)); --sea: color-mix(in oklab, var(--lit) 34%, var(--dark)); --deep: color-mix(in oklab, var(--lit) 14%, var(--dark));
+}
+
+/* --- by day: one ink for each phase */
+
+/* Listening: the shape of the land alone, brown on orange, up to the fire. */
+html[data-scene=listening] { --low: #fdf5e4; --mid: #fbdfae; --high: #f8b663; --top: #ef7f33; --relief: #a03d12; --shade: #8a3410 }
+/* Working: water. */
+html[data-scene=working] { --paper: #e6f3fa; --halo: #e6f3fa; --ink: #0c2a42; --rule: #0c2a42; --press: #0c2a42; --soft: #35566f; --low: #c4e2f2; --mid: #d6ecf7; --high: #e6f4fb; --top: #ffffff; --woods: #b5d9ec; --wood: #7fb4d3; --relief: #5f9fc6; --road: #0c2a42; --shade: #2f6c9a; --sea: #9ccde8; --deep: #6cb0d6 }
+/* Done: woods and pasture, in the open air. */
+html[data-scene=done] { --paper: #eef8e2; --halo: #fffdf2; --sky: #cbe8f5; --dawn: #fbf6e3; --haze: #86b3cc; --low: #4f9f58; --mid: #86bf66; --high: #cfdc8e; --top: #fffdf2; --relief: #1c5a33; --wood: #1f6b3b; --sea: #6bb8dc }
+html[data-scene=done]:is([data-knob-country=coast], [data-knob-country=rain]) { --top: #e6e7a2 }     /* no snow there */
+html[data-scene=done][data-knob-country=red] { --low: #dd8a50; --mid: #d8733c; --high: #e58a4d; --top: #f7c488; --relief: #7a2a12; --card: #6b210d; --sky: #c4e4f4; --dawn: #fdeed6; --haze: #b98a8c }
+/* Failed: what is closed. */
+html[data-scene=failed] { --low: #ecdcca; --mid: #f1e4d4; --high: #f6ecdf; --top: #fcf6ec; --woods: #e5d1bb; --wood: #cbaa8c; --relief: #c4694f; --water: #b98a78; --grid: #c9a18c; --shade: #7d5a48; --sea: #dfcbb8; --deep: #ceb39c }
+/* An alarm: a hazard. */
+html[data-scene=alarm] { --paper: #ffc71c; --halo: #ffc71c; --ink: #150f00; --rule: #150f00; --press: #150f00; --on-press: #ffc71c; --low: #ffbe0b; --mid: #ffc71c; --high: #ffd040; --top: #ffdb66; --woods: #f7b500; --wood: #b98500; --relief: #a87600; --water: #a87600; --shade: #a35f00; --sea: #f0ab00; --deep: #dd9a00; --stripe: #150f00 }
+
+/* Every phase of a talk has a light of its own by night. Listening: the fire's. */
+html[data-night=on][data-night][data-scene=listening] { --lit: #952c06; --dark: #140403; --bright: #ffefdf; --glow: #ff953a; --dim: #e0a075 }
+html[data-night=on][data-scene=listening] { --low: var(--dark); --mid: color-mix(in oklab, var(--lit) 55%, var(--dark)); --high: var(--lit); --top: color-mix(in oklab, var(--glow) 62%, var(--lit)); --relief: color-mix(in oklab, var(--glow) 90%, var(--lit)) }
+/* Working: the torch is off, and the paint on the compass shines by itself. */
+html[data-night=on][data-night][data-scene=working] { --paper: #0a120c; --halo: #0a120c; --ink: #f0f5e2; --soft: #a5b98d; --rule: #6d8a58; --press: #c3df90; --on-press: #0a120c; --low: #09110c; --mid: #0d1811; --high: #112016; --top: #18301f; --woods: #070d09; --relief: #2f4c36; --water: #4b7a5c; --grid: #2b4634; --shade: #020403; --shine: #2f4c36; --bezel: #18241a; --floor: #0c160f; --lume: #cfe89c; --glint: #cfe89c; --south: #55704a }
+/* Done: out under the stars. */
+html[data-night=on][data-night][data-scene=done] { --paper: #0b1226; --halo: #0b1226; --sky: #090f21; --dawn: #1f2f55; --haze: #0d1730; --ink: #f4f1e8; --soft: #a9b4cc; --low: #18243d; --mid: #26385a; --high: #4d668c; --top: #e4ecf6; --card: #060b18; --dusk: #02050c70; --relief: #060b18; --wood: #0c1528; --track: #ff8b52; --sea: #0f1c3b; --star: #fff4d6 }
+html[data-night=on][data-night][data-scene=done]:not([data-knob-country=high]) { --top: #9db3cf }
+html[data-night=on][data-night][data-scene=done][data-knob-country=red] { --low: #2a1d33; --mid: #46304a; --high: #7c525a; --top: #d3a28e }
+html[data-night=on][data-night][data-scene=failed] { --stripe: #e2401d; --on-stripe: #fff3ea; --band: #f3dccf }     /* a barrier throws the light back */
+html[data-night=on][data-scene=failed] { --low: color-mix(in oklab, var(--lit) 16%, var(--dark)); --mid: color-mix(in oklab, var(--lit) 22%, var(--dark)); --high: color-mix(in oklab, var(--lit) 28%, var(--dark)); --top: color-mix(in oklab, var(--lit) 34%, var(--dark)); --relief: color-mix(in oklab, var(--lit) 90%, var(--dark)); --water: color-mix(in oklab, var(--lit) 90%, var(--dark)) }
+html[data-night=on][data-scene=alarm] { --paper: #1b1100; --halo: #1b1100; --ink: #ffd35a; --rule: #ffc021; --press: #ffc021; --on-press: #1b1100; --low: #150d00; --mid: #1f1400; --high: #2a1b00; --top: #3a2600; --woods: #150d00; --relief: #6b4b00; --water: #6b4b00; --stripe: #ffc021; --sea: #120b00; --deep: #0c0700 }

@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "id": "tapedeck",
+  "name": "Tape Deck",
+  "say": ["tape deck", "cassette", "hi-fi", "hifi", "stereo", "eighties", "retro"],
+  "about": "A big metal hi-fi. Press the red key and talk.",
+  "author": "Shotgun",
+  "background": "#17191a",
+  "swatch": ["#c9cccb", "#0b1211", "#6ffbe0", "#d3231c", "#e9b81f"],
+  "internet": [],
+  "knobs": [
+    { "id": "display", "type": "color", "label": "Display colour", "default": "#4df5d6" },
+    { "id": "metal", "type": "choice", "label": "Metal", "default": "silver", "options": [
+      { "value": "silver", "label": "Silver" },
+      { "value": "champagne", "label": "Champagne" },
+      { "value": "copper", "label": "Copper" },
+      { "value": "black", "label": "Black" }
+    ] },
+    { "id": "tape", "type": "color", "label": "Tape colour", "default": "#e9b81f" },
+    { "id": "hand", "type": "choice", "label": "Handwriting", "default": "felt", "options": [
+      { "value": "felt", "label": "Felt pen" },
+      { "value": "marker", "label": "Fat marker" },
+      { "value": "biro", "label": "Biro" },
+      { "value": "best", "label": "Best writing" }
+    ] },
+    { "id": "keys", "type": "choice", "label": "Keys", "default": "piano", "options": [
+      { "value": "piano", "label": "Piano keys" },
+      { "value": "square", "label": "Square buttons" },
+      { "value": "round", "label": "Round buttons" }
+    ] },
+    { "id": "dimmer", "type": "range", "label": "Brightness of the lights", "default": 100, "min": 50, "max": 100, "step": 5, "unit": "%" },
+    { "id": "unlit", "type": "range", "label": "Unlit parts of the display", "default": 50, "min": 0, "max": 100, "step": 10, "unit": "%" },
+    { "id": "hello", "type": "text", "label": "What it says when nothing plays", "default": "Press the red key", "max": 40 }
+  ]
+}

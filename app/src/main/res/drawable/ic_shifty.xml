@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Shifty, the t3tui tapir, in his own pixels: t3tui's src/ui/tapir-pixels.ts. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M15.33,3.33H18V4.67H15.33zM15.33,4.67V7.33H18V4.67H19.33V7.33H20.67V6H23.33V20.67H12.67V19.33H6V18H4.67V19.33H3.33V20.67H2V19.33H0.67V16.67H2V15.33H0.67V14H2V11.33H3.33V10H4.67V8.67H8.67V6H10V7.33H11.33V6H12.67V7.33H14V4.67zM10,4.67H11.33V6H10zM8.67,12.67V14H11.33V12.67z" />
+</vector>

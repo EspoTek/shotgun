@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quest</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/type.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/motion.css">
+<script src="/_sdk/shotgun.js"></script>
+<script type="module" src="js/main.js"></script>
+
+<!--
+  The canvas has everything that is drawn: the scene, the boxes, the keys and the items. The page over it has the words, and says
+  where things are: js/picture.js draws a box behind what has data-box, and an item where there is data-item.
+  data-hangs is on what hangs over the scene: the party stands under it. data-fit is how large words may be, and how small,
+  in pixels of the picture (js/fit.js).
+-->
+<body>
+  <canvas id="picture" aria-hidden="true"></canvas>
+  <div id="screen">
+
+    <main id="home" hidden>
+      <div class="room"></div>
+      <header>
+        <button id="clock" data-hangs data-box="plain" data-turn="log" aria-label="The quest log"><b data-time></b><i data-item="log"></i></button>
+        <button id="settings" data-box="plain" data-do="settings" data-show="surface=phone" aria-label="Settings"><i data-item="settings"></i></button>
+        <div id="signs">
+          <article id="way" data-hangs data-box="board" data-show="nav"><img data-src="nav.appIcon" alt=""><div data-room><b data-text="nav.title" data-fit="25 10"></b><span data-text="nav.text" data-fit="20 10"></span></div></article>
+          <article id="notice" data-hangs data-box="tape" data-show="warnings"><i data-item="warning"></i><div data-room><span data-text="warnings.0" data-fit="15 10"></span></div></article>
+        </div>
+        <button id="talk" data-hangs data-box="main" data-do="listen" aria-label="Talk" data-room><i data-item="mic"></i><b data-fit="15 10"></b></button>
+      </header>
+      <section id="song" data-box="box" data-show="media">
+        <div id="cover" data-box="hole" data-item="bard"><canvas width="40" height="40"></canvas></div>
+        <div id="title" data-room><b data-text="media.title" data-fit="20 10"></b></div>
+        <div class="keys">
+          <button data-box="plain" data-do="media" data-arg="previous" data-item="previous" aria-label="Back one"></button>
+          <button data-box="plain" data-do="media" data-arg="toggle" id="toggle" aria-label="Play or pause"></button>
+          <button data-box="plain" data-do="media" data-arg="next" data-item="next" aria-label="Next"></button>
+        </div>
+        <div id="status">
+          <img data-src="media.appIcon" alt=""><span data-text="media.artist"></span>
+          <i data-item="life"></i><div id="bar" data-box="hole"><i></i></div>
+        </div>
+      </section>
+      <nav id="bag" data-room></nav>
+    </main>
+
+    <main id="tale" hidden>
+      <div class="top">
+        <button id="cancel" data-box="plain" data-do="cancel" aria-label="Cancel"><i data-item="close"></i><span>Cancel</span></button>
+        <div class="room"></div>
+        <nav id="choices" data-alike></nav>
+      </div>
+      <div class="bottom">
+        <section id="say" data-box="box">
+          <p id="tag" data-box="name"></p>
+          <div id="meter" data-meter data-box="hole" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <figure id="who"><img alt=""><i></i></figure>
+          <div data-room><p id="asked" class="quiet"></p><p id="fact" data-fit="25 10"></p><p id="wit" data-spare></p></div>
+        </section>
+        <button id="next" data-box="main" data-room><i></i><b data-fit="15 10"></b></button>
+      </div>
+    </main>
+
+    <main id="ringing" hidden>
+      <div class="room"></div>
+      <section data-box="box" data-room><b data-text="alarm.label" data-or="Alarm" data-fit="25 10"></b><p class="time" data-time></p><p id="wild"></p></section>
+      <button data-box="stop" data-do="stopAlarm"><b>STOP</b></button>
+    </main>
+
+    <main id="book" hidden>
+      <header>
+        <button data-turn="log" aria-label="Quest log"><i data-item="log"></i><span>Log</span></button>
+        <button data-turn="themes" aria-label="Themes"><i data-item="theme"></i><span>Themes</span></button>
+        <button data-turn="home" data-box="plain" aria-label="Back"><i data-item="close"></i></button>
+      </header>
+      <section data-box="box"></section>
+    </main>
+  </div>
+</body>
+</html>

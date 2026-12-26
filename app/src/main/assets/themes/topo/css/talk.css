@@ -1,0 +1,216 @@
+/* A talk: one picture for each phase. Where things are in the car comes first, then beside a map, then on the phone. */
+
+html:is([data-scene=home], [data-scene=more]) #talk { display: none }
+html[data-scene=more] #spot { display: none }
+#sheet, #picture { position: absolute; inset: 0 }
+#talk > :is(#picture, #board, #answers, #ways) { position: absolute }
+#board { left: 2.6rem; top: 2.4rem; width: 38rem; height: 34rem; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .8rem }
+#who { grid-row: 1; display: flex; align-items: center; gap: 1.2rem; font-size: 2.7rem; min-height: 5.6rem }
+#who span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.08; padding-bottom: .1em }
+#who img, #who svg { width: 5.6rem; height: 5.6rem; object-fit: contain; flex: none }
+#asked { grid-row: 2; font-size: 2.6rem; color: var(--soft) }
+#words { grid-row: 3; display: grid; align-content: center; min-height: 0; overflow: hidden }
+#words p { font-weight: var(--heavy); line-height: var(--lead); overflow-wrap: break-word; text-wrap: balance; padding-bottom: .08em }
+#heard { grid-row: 4; font-family: Pencil, sans-serif; word-spacing: .16em; font-size: 2.6rem; line-height: 1.15; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .3em; margin-bottom: -.3em }
+#ways { left: 2.6rem; bottom: 2.2rem; display: flex; gap: 1.2rem }
+#closed { display: none }
+
+/* --- listening: rings of contour lines round the fire, and the words as they come */
+html[data-scene=listening] #spot { --size: 19rem; --x: calc(100vw - 16rem); --y: 20rem }
+html[data-scene=listening] #board { width: calc(100vw - 34.4rem) }
+
+/* --- working: finding the way with a compass */
+html[data-scene=working] #spot { --size: 34rem; --x: calc(100vw - 18rem); --y: 21rem }
+html[data-scene=working] #board { width: calc(100vw - 38.9rem); height: 32rem }
+#spot .bezel { fill: var(--bezel) }
+#spot .floor { fill: var(--floor) }
+#spot :is(.tick, .point) { stroke: var(--lume); stroke-width: 4 }
+#spot .tick.big { stroke-width: 8 }
+#spot .point { fill: var(--lume); stroke: none; font-size: 42px; font-weight: 800; text-anchor: middle }
+#spot .meridian { stroke: var(--water); stroke-width: 3; opacity: .45 }
+#spot .shed { fill: none; stroke: var(--water); stroke-width: 7; stroke-linejoin: round }
+#spot .north { fill: var(--fire); stroke: var(--floor); stroke-width: 6; stroke-linejoin: round; paint-order: stroke }
+#spot .south { fill: var(--south); stroke: var(--bezel); stroke-width: 6; stroke-linejoin: round; paint-order: stroke }
+#spot .needle .lume { fill: var(--glint) }
+#spot .hub { fill: var(--bezel); stroke: var(--lume); stroke-width: 6 }
+
+/* --- speaking: a remark in the margin, in pencil */
+html[data-scene=speaking] #sheet { left: auto; right: 0; width: 21.4rem }
+html[data-scene=speaking] #spot { --size: 13rem; --x: calc(100vw - 12rem); --y: 13.5rem; z-index: 1 }
+html[data-scene=speaking] #board { width: calc(100vw - 26rem) }
+html[data-scene=speaking] #words p { font-family: Pencil, sans-serif; word-spacing: .1em; line-height: 1.14; padding-bottom: .12em; -webkit-text-stroke: .025em }     /* pressed hard: it has to be read from the driver's seat */
+#picture .pencil { position: absolute; width: 40rem; height: 5.6rem; transform-origin: 0 50%; left: calc(100vw - 17.4rem); top: 13.9rem; rotate: 56deg }
+#picture .underline { display: none; position: absolute; left: 2.6rem; width: calc(100vw - 17.4rem); top: 21.9rem; height: 1.6rem }
+#picture .underline path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .85 }
+#picture .side { fill: var(--fire) } #picture .lit { fill: color-mix(in oklab, var(--fire), var(--flame) 45%) } #picture .shaded { fill: color-mix(in oklab, var(--fire), var(--coal) 38%) }
+#picture .bare { fill: #e8c08a } #picture .lead { fill: #22262b }
+html[data-night=on] #picture .bare { fill: var(--dim) } html[data-night=on] #picture .lead { fill: var(--dark) }
+#spot .drawn { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; opacity: .85 }
+
+/* --- done: the mountain from the side, and a flag on the top */
+html[data-scene=done] #spot { --size: 18rem; --x: calc(100vw - 17rem); --y: 21.6rem }
+html[data-scene=done] #board { width: calc(100vw - 27.4rem); height: 25rem }
+html[data-scene=done] #words { align-content: start }
+#spot .pole { fill: var(--ink) }
+#spot .cloth { fill: var(--fire) }
+#spot .fold { fill: var(--coal); opacity: .28 }
+#spot .tickmark { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: square; stroke-linejoin: miter }
+
+/* --- failed: road closed */
+html[data-scene=failed] #spot { display: none }
+html[data-scene=failed] #board { left: 5rem; right: 5rem; width: auto; top: 3.4rem; height: 24.4rem; background: var(--paper); border: .9rem solid var(--stripe); outline: .3rem solid var(--paper); padding: 2.8rem 2.6rem 1.2rem; z-index: 2; gap: .4rem }
+html[data-scene=failed] #board { grid-template: 'who heard' auto 'who words' minmax(0, 1fr) / auto 1fr; column-gap: 2rem }
+html[data-scene=failed] #who { grid-area: who }
+html[data-scene=failed] #who :is(img, svg) { width: 9rem; height: 9rem }
+html[data-scene=failed] #who span { display: none }
+html[data-scene=failed] #words { grid-area: words }
+html[data-scene=failed] #words p { text-align: center }
+html[data-scene=failed] #heard { grid-area: heard; text-align: center }
+html[data-scene=failed] #closed { display: block; position: absolute; left: 50%; top: 0; translate: -50% -58%; background: var(--stripe); color: var(--on-stripe, #fff); font-size: 3rem; font-weight: var(--heavy); padding: .8rem 2.2rem .5rem; white-space: nowrap; line-height: 1 }
+
+#picture .post { position: absolute; width: 2rem; background: var(--soft); top: 20rem; height: 12rem; left: 9rem }
+#picture .post + .post { left: auto; right: 9rem }
+#picture .bar { position: absolute; left: -1rem; right: -1rem; top: 29.4rem; height: 6.6rem; border: .3rem solid var(--ink); background: repeating-linear-gradient(-56deg, var(--stripe) 0 4.6rem, var(--band) 4.6rem 9.2rem) }
+html[data-scene=failed] #ways { bottom: 1.6rem }
+
+/* --- an alarm: a hazard mark */
+#talk .hazard { display: none }
+html[data-scene=alarm] #spot { --size: 36rem; --x: 22rem; --y: 24rem }
+#spot .sign { fill: var(--press); stroke: var(--paper); stroke-width: 8; stroke-linejoin: round }
+#spot .edge { fill: none; stroke: var(--paper); stroke-width: 5; stroke-linejoin: round }
+#spot .bell { color: var(--paper) }
+html[data-scene=alarm] #picture { --edge: 1.9rem; --far: calc(100% - var(--edge)); background: repeating-linear-gradient(-45deg, var(--stripe) 0 2.4rem, var(--paper) 2.4rem 4.8rem);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--edge) var(--edge), var(--far) var(--edge), var(--far) var(--far), var(--edge) var(--far), var(--edge) var(--edge)) }
+html[data-scene=alarm] #board { left: 41.4rem; width: 25rem; top: 4.4rem; height: 20rem }
+html[data-scene=alarm] #who { font-size: 4.4rem; font-weight: var(--heavy) }
+html[data-scene=alarm] #words { align-content: start }
+html[data-scene=alarm] #ways { left: 41.4rem; right: 4.2rem; bottom: 4.6rem }
+html[data-scene=alarm] #ways .plate { flex: 1; height: 16rem; font-size: 6.4rem; font-weight: var(--heavy) }
+
+/* --- a question: the track forks, and a sign says where each way goes */
+#answers { left: 0; right: 0; bottom: 0; height: 19.4rem; padding: 0 1.6rem 2.2rem; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.6rem }
+html:not([data-ask]) #answers { display: none }
+html[data-ask=fork] #answers::before { content: ''; position: absolute; left: calc(50% - 1.4rem); width: 2.8rem; top: -1.6rem; bottom: 0; background: linear-gradient(90deg, var(--soft), var(--ink) 40%, var(--ink)); border: solid var(--halo); border-width: .3rem .3rem 0 }
+.finger { position: relative; width: 100%; height: 100%; padding: 0 3rem 0 7rem; background: var(--halo); clip-path: polygon(0 50%, 6rem 0, 100% 0, 100% 100%, 6rem 100%); font-size: 7.6rem; font-weight: var(--heavy); display: flex; align-items: center; justify-content: center; gap: 1.6rem; isolation: isolate; line-height: 1 }
+.finger::before { content: ''; position: absolute; inset: .5rem .5rem .5rem .8rem; background: var(--no, #17211d); clip-path: inherit; z-index: -1 }
+.finger { color: var(--on-no, #fff) }
+.finger[data-with=Yes] { color: var(--on-yes) }
+.finger[data-with=Yes]::before { background: var(--yes) }
+.finger svg { width: 6.4rem; height: 6.4rem; flex: none; stroke: currentColor; stroke-width: 14 }
+.finger + .finger { padding: 0 7rem 0 3rem; clip-path: polygon(0 0, calc(100% - 6rem) 0, 100% 50%, calc(100% - 6rem) 100%, 0 100%) }
+.finger + .finger::before { inset: .5rem .8rem .5rem .5rem }
+html[data-night=on] { --no: var(--dark); --on-no: var(--bright) }
+html[data-night=on] .finger:not([data-with=Yes]) { background: var(--glow) }
+html[data-scene=speaking][data-ask] #sheet { width: 100%; top: 25.4rem; height: 22.6rem }
+html[data-scene=speaking][data-ask] #spot { display: none }
+html[data-ask] #board { width: calc(100vw - 19.4rem); height: 22rem }
+html[data-scene=speaking][data-ask] #picture .pencil { left: calc(100vw - 14.9rem); top: 19.6rem; rotate: -52deg }
+html[data-scene=speaking][data-ask] #picture .underline { display: block }
+@media (min-aspect-ratio: 1001/1000) {
+  /* The app's icon says who asks: the question has the rest. */
+  html[data-ask] #board { height: 19.6rem; grid-template: 'who words' minmax(0, 1fr) 'heard heard' auto / auto 1fr; column-gap: 1.8rem }
+  html[data-ask] #who { grid-area: who }
+  html[data-ask] #who span { display: none }
+  html[data-ask] #who :is(img, svg) { width: 7.2rem; height: 7.2rem }
+  html[data-ask] #words { grid-area: words }
+  html[data-ask] #heard { grid-area: heard }
+  /* With a button there the pencil stops above it, and the button above the map. */
+  html[data-scene=speaking][data-ask][data-ways] #picture .pencil { top: 12.2rem }
+  html[data-scene=speaking][data-ask][data-ways] #picture .underline { top: 14.5rem }
+  html[data-scene=speaking][data-ask][data-ways] #board { height: 12.2rem }
+  html[data-scene=speaking][data-ask] #ways { bottom: 23.6rem }
+}
+html[data-scene=listening][data-ask] #spot { --size: 13.6rem; --x: calc(100vw - 9rem); --y: 9.6rem }
+html[data-scene=listening][data-ask] #spot span { display: none }
+
+/* More than two answers, or a choice of themes: the plan of the sheets that lie next to this one. */
+html[data-ask=sheets] #answers { grid-auto-flow: row; grid-template-columns: repeat(var(--across), 1fr); grid-auto-rows: 1fr; gap: 1.2rem; padding: 0 1.6rem 1.6rem }
+.next { width: 100%; height: 100%; padding: 0; border: .3rem solid var(--rule); background: var(--paper); display: grid; grid-template: 1fr auto / minmax(0, 1fr); place-items: stretch; font-weight: var(--heavy); line-height: 1; overflow: hidden }
+.next i { background: radial-gradient(ellipse 90% 130% at 62% 78%, var(--three) 14%, var(--two) 14.8% 33%, var(--one) 33.8% 56%, var(--two) 56.8% 62%, var(--one) 62.8%); border-bottom: .3rem solid var(--rule); min-height: 0 }
+.next span { display: grid; place-items: center; padding: .8rem .6rem .6rem; font-size: calc(3rem * var(--fit, 1)); min-height: 5.4rem }
+.next.plain { grid-template-rows: 1fr }
+.next.plain span { font-size: calc(3.8rem * var(--fit, 1)); min-height: 0 }
+html[data-ask] #ways { left: auto; right: 1.6rem; bottom: 20.4rem }
+
+/* An alarm that rings while something else is going on. */
+#ways .stop { background: var(--flame); color: var(--coal); border-color: var(--coal) }
+
+/* --- beside a map in the car */
+@media (max-aspect-ratio: 1/1) {
+  #board, html[data-scene=listening] #board, html[data-scene=working] #board { left: 1.6rem; right: 1.6rem; width: auto; top: 21.4rem; height: 16rem; gap: .4rem }
+  #ways { left: 1.6rem; bottom: 1.6rem }
+  #words p { text-align: left }
+  #who { min-height: 4.4rem; font-size: 2.4rem }
+  #who img, #who svg { width: 4.4rem; height: 4.4rem }
+  html[data-scene=working] #heard { display: none }
+  html[data-scene=listening] #spot { --size: 13rem; --x: 17rem; --y: 10rem }
+  html[data-scene=working] #spot { --size: 18.6rem; --x: 17rem; --y: 11rem }
+  html[data-scene=speaking] #sheet { width: 100%; height: 11rem }
+  html[data-scene=speaking] #spot { --size: 8rem; --x: 12rem; --y: 5.4rem }
+  html[data-scene=speaking] #board { left: 1.6rem; right: 1.6rem; width: auto; top: 12.4rem; height: 25rem }
+
+  #picture .pencil { left: 8.6rem; top: 4.6rem; rotate: 8deg }
+  html[data-scene=done] #spot { --size: 11rem; --x: 22.4rem; --y: 34rem }
+  html[data-scene=done] #board { left: 1.6rem; right: 1.6rem; width: auto; top: 2rem; height: 19rem }
+  html[data-scene=failed] #board { left: 1.6rem; right: 1.6rem; width: auto; top: 3rem; height: 22.4rem; padding: 2.6rem 1.4rem 1rem }
+  html[data-scene=failed] #board { grid-template: 'heard' auto 'words' minmax(0, 1fr) / 100% }
+  html[data-scene=failed] #who { display: none }
+  #picture .bar { top: 27.8rem; height: 5.4rem }
+  html[data-scene=failed] #ways { flex-direction: row }
+  html[data-scene=failed] #ways .plate { padding: 0 1.2rem; font-size: 2.6rem }
+  html[data-scene=alarm] #spot { --size: 19rem; --x: 17rem; --y: 13rem }
+  html[data-scene=alarm] #board { left: 3.4rem; right: 3.4rem; width: auto; top: 23rem; height: 10.4rem }
+  html[data-scene=alarm] #who { min-height: 0; font-size: 3rem }
+  html[data-scene=alarm] #ways { left: 3.2rem; right: 3.2rem; bottom: 3.2rem }
+  html[data-scene=alarm] #ways .plate { height: 10.4rem; font-size: 5rem }
+  html[data-ask] #board { left: 1.6rem; right: 1.6rem; width: auto; top: 1.6rem; height: 24rem }
+  html[data-ask=fork] #answers { height: 21rem; grid-auto-flow: row; grid-auto-rows: 1fr; padding: 0 1.2rem 1.4rem; gap: 1.2rem }
+  .finger { font-size: 5rem }
+  .finger svg { width: 4.4rem; height: 4.4rem }
+  html[data-scene=speaking][data-ask] #picture { display: none }
+  html[data-scene=listening][data-ask] #spot { --size: 9rem; --x: 27.6rem; --y: 6.4rem }
+  html[data-scene=listening][data-ask] #board { width: 22rem; right: auto }
+  html[data-ask=sheets] #answers { height: 26rem }
+  html[data-ask=sheets] #board { height: 11rem }
+  html[data-ask] #ways { bottom: 27rem }
+  html[data-ask=fork] #ways { bottom: 22rem }
+  html[data-ask=sheets] #ways .plate { font-size: 2.4rem; padding: 0 1rem }
+}
+/* Beside a map a long remark has the room of the picture. */
+@media (min-aspect-ratio: 6/10) and (max-aspect-ratio: 1/1) {
+  html[data-scene=speaking][data-long]:not([data-ask]) :is(#sheet, #picture, #who, #spot) { display: none }
+  html[data-scene=speaking][data-long]:not([data-ask]) #board { top: 1.6rem; height: 36rem }
+}
+/* --- the phone */
+@media (max-aspect-ratio: 6/10) {
+  #board, html[data-scene=listening] #board, html[data-scene=working] #board { left: 2rem; right: 2rem; top: 39rem; height: 26rem; gap: 1rem }
+  #ways { left: 2rem; bottom: calc(2.6rem + env(safe-area-inset-bottom)) }
+  html[data-scene=listening] #spot { --size: 20rem; --x: 18rem; --y: 21rem }
+  html[data-scene=working] #spot { --size: 30rem; --x: 18rem; --y: 21.6rem }
+  html[data-scene=speaking] #sheet { height: 27rem }
+  html[data-scene=speaking] #spot { --size: 13rem; --x: 13rem; --y: 14rem }
+  #picture .pencil { left: 7.6rem; top: 14.4rem; rotate: 14deg }
+  html[data-scene=speaking] #board { left: 2rem; right: 2rem; top: 29rem; height: 37rem }
+
+  html[data-scene=working] #heard { display: -webkit-box }
+  html[data-scene=done] #spot { --size: 18rem; --x: 20rem; --y: 48rem }
+  html[data-scene=done] #board { left: 2rem; right: 2rem; top: calc(3rem + env(safe-area-inset-top)); height: 25rem }
+  html[data-scene=failed] #board { left: 2rem; right: 2rem; top: calc(7rem + env(safe-area-inset-top)); height: 32rem; padding: 3rem 1.8rem 1.4rem }
+  html[data-scene=failed] #board { grid-template: 'who' auto 'words' minmax(0, 1fr) 'heard' auto / 100% }
+  html[data-scene=failed] #who { grid-row: 1; display: flex; justify-content: center }
+  #picture .post { top: 38rem; height: 12rem }
+  #picture .bar { top: 45rem; height: 8rem }
+  html[data-scene=alarm] #spot { --size: 29rem; --x: 18rem; --y: 23rem }
+  html[data-scene=alarm] #board { left: 3.4rem; right: 3.4rem; top: 39.6rem; height: 14rem }
+  html[data-scene=alarm] #ways .plate { height: 16rem; font-size: 6rem }
+  html[data-ask] #board, html[data-scene=speaking][data-ask] #board, html[data-scene=listening][data-ask] #board { left: 2rem; right: 2rem; width: auto; top: calc(4rem + env(safe-area-inset-top)); height: 30rem }
+  html[data-ask=fork] #answers { height: 34rem; padding: 0 2rem 4rem; gap: 1.6rem }
+  html[data-scene=speaking][data-ask] #sheet { top: 38rem; height: auto; bottom: 0; height: calc(100dvh - 38rem) }
+  html[data-scene=listening][data-ask] #spot { --size: 13rem; --x: 28rem; --y: 11rem }
+  html[data-scene=listening][data-ask] #board { top: calc(4rem + env(safe-area-inset-top)); height: 34rem }
+  html[data-scene=listening][data-ask] #who { flex-direction: column; align-items: start; justify-content: center; width: 18rem; height: 14rem; line-height: 1 }
+  html[data-ask=sheets] #answers { height: 36rem; padding: 0 2rem 3rem }
+  html[data-scene=listening][data-ask=sheets] #board { height: 28rem }
+  html[data-ask] #ways { bottom: 37.4rem; right: 2rem }
+  .finger { font-size: 6.4rem }
+}

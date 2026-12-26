@@ -1,0 +1,41 @@
+/* The land comes up to the top of the screen, and what is on it fills it. */
+
+#more {
+  position: absolute; inset: 0; display: grid; grid-template: 21vh minmax(0, 1fr) / minmax(0, 1fr);
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+html[data-scene=more] #more { opacity: 1; visibility: visible; }
+#more > * { pointer-events: auto; }
+#more header { display: flex; align-items: center; gap: .6rem; padding: 0 0 2vh 2vw; pointer-events: none; } #more header * { pointer-events: auto; }
+#back { width: 76px; height: 76px; display: grid; place-items: center; } #back svg { width: 40px; height: 40px; }
+#more [role=tablist] { display: flex; gap: .3rem; }
+#more [data-page] { height: 76px; min-width: 76px; padding: 0 .9rem; font-size: 1.9rem; font-weight: 800; }
+#more [data-page]::after { content: ""; display: block; height: 6px; border-radius: 3px; margin-top: .3rem; background: var(--sun); visibility: hidden; }
+html[data-scene=more] #more [aria-selected=true]::after { visibility: visible; }
+.page { position: relative; }
+
+/* What was asked for earlier. The ones on a strip of their own can be tapped, and are done again. */
+.pasts { height: 100%; padding: 1vh 3vw 2vh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(76px, 5.6rem); gap: 12px; overflow: hidden; }
+.past { display: flex; align-items: center; gap: .9rem; padding: 0 1rem; text-align: left; min-width: 0; color: var(--paper); border-radius: 18px; }
+button.past { background: color-mix(in oklab, var(--near), var(--paper) 14%); }
+.past svg { width: 2.1rem; height: 2.1rem; flex: none; }
+.past p { min-width: 0; line-height: 1.05; } .past b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.65rem; padding-bottom: .05em; } .past span { font-size: max(1.4rem, 22px); opacity: .85; }
+.nothing { color: var(--paper); padding: 6vh 5vw; font-size: 2.2rem; } .nothing + .pill { margin: 0 5vw; }
+
+.looks { height: 100%; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); align-content: start; gap: 1.2rem 1rem; padding: 2vh 3vw; color: var(--paper); }
+.look { display: grid; gap: .5rem; justify-items: center; font-size: 1.6rem; }
+.look i { width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; position: relative; overflow: hidden; background: radial-gradient(circle at 70% 38%, var(--three) 19%, var(--one) 19.6%); }
+.look i::after { content: ""; position: absolute; left: -12%; right: -20%; top: 56%; height: 90%; border-radius: 50%; rotate: -4deg; background: var(--two); }
+.look[aria-pressed=true] i { outline: 5px solid var(--paper); outline-offset: 3px; }
+
+@media (max-aspect-ratio: 1/1) {
+  #more { grid-template-rows: calc(20.5vh + var(--safe)) minmax(0, 1fr); }
+  #more header { flex-wrap: wrap; align-content: flex-end; padding: 0 2vw 2vh; gap: 0; } #more [role=tablist] { width: 100%; } #more [data-page] { flex: 1; font-size: 1.8rem; height: 64px; padding: 0; }
+  #back { height: 64px; }
+  .pasts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  #more { grid-template-rows: 18.5vh minmax(0, 1fr); } #more header { flex-wrap: nowrap; align-content: center; align-items: center; padding: 0 2vw 1vh 0; } #more [data-page] { font-size: 1.5rem; } #back { width: 64px; }
+  .past:nth-child(n+5) { display: none; } .pasts { grid-auto-rows: 76px; }
+  .looks { grid-template-columns: 1fr 1fr; gap: .8rem; } .look { font-size: 1.4rem; }
+}

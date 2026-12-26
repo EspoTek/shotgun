@@ -1,0 +1,13 @@
+Sprinkle Party
+
+Every character, sweet, hill and sound is made for this theme, in code: js/figures.js, js/hats.js,
+js/puppet.js, js/land.js, js/gags.js, js/crew.js, js/sprinkles.js and js/sound.js.
+
+Fonts, both under the SIL Open Font License 1.1 (fonts/*-OFL.txt), cut down to Latin letters and saved
+as .woff2 with fonttools' pyftsubset, from the repo github.com/google/fonts:
+
+  Bagel Fat One    ofl/bagelfatone/BagelFatOne-Regular.ttf     The Bagel Fat Project Authors, 2022
+  Grandstander     ofl/grandstander/Grandstander[wght].ttf     The Grandstander Project Authors, 2020
+                   (weights 500 to 800 only)
+
+Icons come from the app (Phosphor Icons, MIT). Apps' own icons and cover art come from the phone.

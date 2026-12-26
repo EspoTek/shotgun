@@ -1,0 +1,6 @@
+/* On the phone a few things take a moment, in answer to a finger or from one scene to the next. In the car nothing does. */
+
+html[data-motion=on] .cap { transition: inset 70ms, filter 70ms, background-color 150ms; }
+html[data-motion=on] .lamp { transition: background 160ms, box-shadow 160ms; }
+/* Another theme is about to take over: the deck is switched off. */
+html[data-motion=on][data-leaving] #front { filter: brightness(.06); transition: filter var(--leaving) ease-in; }

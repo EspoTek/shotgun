@@ -1,0 +1,51 @@
+/* All that moves, and only the phone does (`data-motion` on <html>): from one scene to the next, or under a finger,
+   for a moment and once. The other files say how each scene looks; this one only how it gets there. Parts move with
+   `translate`, `rotate` and `scale`; `transform` is left for a press. */
+
+/* In the car the app gives every element a transition of 0.01 ms, of all there is. That holds each change back until
+   the next frame, and js/fit.js, which sets a size and measures it, would get the size there was before. */
+html[data-motion=off] *, html[data-motion=off] ::before, html[data-motion=off] ::after { transition-property: none !important; }
+
+/* --- home comes and goes, and the hills with it --- */
+
+html[data-motion=on] {
+  & #land { transition: translate .4s cubic-bezier(.3, 1, .5, 1), visibility 0s; }
+  & body:not([data-mode=home]) #land { translate: 0 75%; transition: translate .25s ease-in, visibility 0s .25s; }
+  & #home { transition: visibility 0s; }
+  & body:not([data-mode=home]) #home { transition: visibility 0s .25s; }
+  & #cards > * { transition: translate .36s cubic-bezier(.3, 1.15, .5, 1); }
+  & body:not([data-mode=home]) #cards > * { translate: 130% 0; transition: translate .22s ease-in; }
+  & #beans .bean { transition: translate .34s cubic-bezier(.3, 1.3, .5, 1) calc(var(--i, 0) * 18ms), transform .16s; }
+  & body:not([data-mode=home]) #beans .bean { translate: 0 240%; transition: translate .2s ease-in; }
+  & #buzzer { transition: translate .32s cubic-bezier(.3, 1.2, .5, 1); }
+  & body:not([data-mode=home]) #buzzer { translate: 0 calc(260 * var(--u)); transition: translate .2s ease-in; }
+  & #balloon { transition: translate .36s ease-out; }
+  & body:not([data-mode=home]) #balloon { translate: 0 -120vh; transition: translate .25s ease-in; }
+}
+
+/* --- talking, and the alarm --- */
+
+html[data-motion=on] {
+  & #answers .bean { animation: pop-in .32s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  & .puffs { transition: scale .3s .1s cubic-bezier(.3, 1.4, .5, 1); }
+  & .guest { translate: 0 115%; transition: translate .34s cubic-bezier(.3, 1.3, .5, 1) calc(var(--n) * 26ms), visibility 0s; }
+  & body[data-mode=talk] .guest { translate: 0 0; }
+  & #ringing { transition: translate .36s cubic-bezier(.3, 1.2, .5, 1), visibility 0s; }
+  & body:not([data-mode=alarm]) #ringing { translate: 0 110%; transition: translate .2s ease-in, visibility 0s .2s; }
+}
+@keyframes pop-in { from { scale: 0; } }
+
+/* --- under a finger --- */
+
+html[data-motion=on] {
+  & .bean { transition: transform .16s; }
+  & header .bean { transition: scale .24s cubic-bezier(.3, 1.4, .5, 1), transform .16s, visibility 0s; }
+  & header .gone { scale: 0; transition: scale .16s ease-in, visibility 0s .16s; }
+  & #buzzer .dome { transition: transform .14s; }
+  & #toybox { translate: 0 -104%; transition: translate .22s ease-in, visibility 0s .22s; }
+  & body[data-toybox] #toybox { translate: 0 0; transition: translate .36s cubic-bezier(.3, 1.1, .5, 1), visibility 0s; }
+}
+
+/* --- from hello to home: the star stays in front of the icing until that is out of its way --- */
+
+html[data-motion=on] body:not([data-mode=hello]) #star { transition: z-index 0s .5s; }

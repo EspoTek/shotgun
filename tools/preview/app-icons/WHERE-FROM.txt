@@ -1,0 +1,2 @@
+Each app's own launcher icon, as the owner's Pixel 5 draws it. Taken from the installed apps on 2026-12-26, for the preview only; the app itself asks the phone for them.
+Each belongs to the maker of its app.

@@ -1,0 +1,18 @@
+/* The lettering is Jersey, which was drawn at four sizes, 10, 15, 20 and 25 pixels high. So words get larger without their pixels getting larger.
+   1rem is ten pixels of the picture (js/picture.js sets it), so 0.1rem is one. */
+@font-face { font-family: "Jersey 10"; src: url(../fonts/jersey-10.woff2); ascent-override: 80.357%; descent-override: 26.786%; line-gap-override: 0% }
+@font-face { font-family: "Jersey 15"; src: url(../fonts/jersey-15.woff2); ascent-override: 77.778%; descent-override: 22.222%; line-gap-override: 0% }
+@font-face { font-family: "Jersey 20"; src: url(../fonts/jersey-20.woff2); ascent-override: 79.412%; descent-override: 20.588%; line-gap-override: 0% }
+@font-face { font-family: "Jersey 25"; src: url(../fonts/jersey-25.woff2); ascent-override: 80.488%; descent-override: 19.512%; line-gap-override: 0% }
+
+/* The size of the letters is that of the em they were drawn in: 18⅔, 27, 34 and 41 pixels. */
+body, [data-size="10"] { font: 1.86667rem/1.4rem "Jersey 10", sans-serif }
+[data-size="15"] { font: 2.7rem/2.1rem "Jersey 15", sans-serif }
+[data-size="20"] { font: 3.4rem/2.8rem "Jersey 20", sans-serif }
+[data-size="25"] { font: 4.1rem/3.3rem "Jersey 25", sans-serif }
+b, button { font-weight: 400 }
+
+/* Too long even at the smallest: js/fit.js counts how many lines there is room for. */
+.cut { display: -webkit-box !important; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; hyphens: auto }
+.line { white-space: nowrap; overflow: clip; overflow-clip-margin: .3rem; text-overflow: ellipsis }
+.quiet { color: var(--quiet) }

@@ -1,0 +1,4 @@
+<!-- What another app can be handed: a theme that is being shared. See phone/SettingsActivity.kt. -->
+<paths>
+    <cache-path name="themes" path="shared/" />
+</paths>

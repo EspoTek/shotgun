@@ -1,0 +1,24 @@
+Where the parts of this theme that weren't made for it come from.
+
+Fonts (all under the SIL Open Font License 1.1; the licences are in fonts/)
+  fonts/iosevka-*.woff2        Iosevka Charon Mono Medium and Bold, by Belleve Invis and others.
+                               github.com/google/fonts, ofl/iosevkacharonmono
+  fonts/jetbrains-mono.woff2   JetBrains Mono, by JetBrains. github.com/google/fonts, ofl/jetbrainsmono
+  fonts/departure-mono.woff2   Departure Mono 1.500, by Helena Zhang. github.com/rektdeckard/departure-mono
+  fonts/cells.woff2            Made for this theme by fonts/make-cells.py. Its lines, blocks, shades and braille are drawn there,
+                               to the edges of the cell; its symbols are from JuliaMono Bold 0.63.2, by cormullion.
+                               github.com/cormullion/juliamono
+
+  The first three are cut down to Latin, Greek and Cyrillic:
+    uvx --from fonttools --with brotli pyftsubset <font> --flavor=woff2 --layout-features='' --output-file=<name>.woff2 \
+      --unicodes=U+0020-007E,U+00A0-017F,U+0192,U+0218-021B,U+0386-03CE,U+0400-045F,U+0490-0491,U+1E80-1E85,U+1E9E,U+2010-2015,\
+      U+2018-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FFFD
+
+From t3tui, by the owner of this app
+  js/tapir-pixels.js           Shifty the tapir, pixel for pixel.
+  js/letters.js                The 5 x 7 letters in lights, and their colours.
+  js/posters.js                Pictures after its celebrations.
+  js/verbs.js                  What a tapir does.
+
+Icons
+  Phosphor Icons, from the app (/_sdk/icons.js, MIT), turned into pixels by js/icon.js. Apps' own icons are shown as they are.

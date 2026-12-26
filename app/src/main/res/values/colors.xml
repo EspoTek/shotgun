@@ -1,0 +1,4 @@
+<resources>
+    <!-- The same as "ground" in assets/settings/style.css, so that opening it doesn't flash. -->
+    <color name="settings_ground">#DAE3E0</color>
+</resources>

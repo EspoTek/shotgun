@@ -1,0 +1,516 @@
+package com.espotek.shotgun.voice
+
+import com.espotek.shotgun.CantDo
+import com.espotek.shotgun.live.Asked
+import com.espotek.shotgun.live.Did
+import com.espotek.shotgun.live.Kind
+import com.espotek.shotgun.live.Live
+import com.espotek.shotgun.live.Phase
+import com.espotek.shotgun.live.Voice
+import com.espotek.shotgun.router.Command
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.OutputStream
+import java.util.concurrent.Executors
+import kotlin.coroutines.CoroutineContext
+
+class ConversationTest {
+
+    /** As Android's main thread is: what is started on it runs at once. */
+    private class MainThread : CoroutineDispatcher() {
+        lateinit var thread: Thread
+        val loop = Executors.newSingleThreadScheduledExecutor { Thread(it, "main").also { made -> thread = made } }
+        init { loop.submit {}.get() }
+        override fun isDispatchNeeded(context: CoroutineContext) = Thread.currentThread() !== thread
+        override fun dispatch(context: CoroutineContext, block: Runnable) = loop.execute(block)
+    }
+
+    /** A microphone for one stretch, whose words the test gives. */
+    private inner class FakeEars(val closesByItself: () -> Unit) : Ears {
+        val result = CompletableDeferred<String>()
+        var isOpen = true
+        var isFinished = false
+        val passedOn = ArrayList<Boolean>()
+        private lateinit var partial: (String) -> Unit
+        private lateinit var enough: (String, Boolean) -> Boolean
+
+        override suspend fun words(partial: (String) -> Unit, enough: (text: String, isAll: Boolean) -> Boolean): String {
+            this.partial = partial
+            this.enough = enough
+            return result.await().also { enough(it, true) }
+        }
+        fun hears(text: String) = if (enough(text, false)) result.complete(text) else partial(text).let { true }
+        override fun finish() { isFinished = true }
+        override fun passOn(to: OutputStream, all: Boolean) { passedOn += all }
+        override fun close() { isOpen = false }
+    }
+
+    private val main = MainThread()
+    private val scope = CoroutineScope(SupervisorJob() + main)
+    private val live = Live()
+    private val opened = ArrayList<FakeEars>()
+    private val said = ArrayList<String>()
+    private val cutOff = ArrayList<String>()
+    private val done = ArrayList<Did>()
+
+    /** Until it is completed, whatever is being said goes on. */
+    private var speech = CompletableDeferred(Unit)
+
+    /** Not during a call, for one. */
+    private var canSpeak = true
+    private var refusesMic: CantDo? = null
+    private var carryOut: suspend (Command, Talk) -> Outcome = { command, _ -> Outcome("$command") }
+    private val mic = Mic { error("never opened here") }
+    private val shown = ArrayList<Voice>()
+    private lateinit var watcher: Job
+
+    private val conversation = Conversation(
+        scope, live, themes = { emptyList() },
+        listenTo = { _, closed -> refusesMic?.let { throw it }; assertTrue("two microphones at once", opened.none { it.isOpen }); FakeEars(closed).also(opened::add) },
+        say = { text -> said += text; var over = false; try { speech.await(); delay(5); over = true } finally { if (!over) cutOff += text }; canSpeak },
+        carryOut = { command, talk -> carryOut(command, talk) },
+        remember = { done += it },
+    )
+
+    @After
+    fun stop() { main.loop.shutdownNow() }
+
+    private fun test(body: suspend () -> Unit) = runBlocking {
+        watcher = scope.launch { live.state.collect { if (shown.lastOrNull() != it.voice) shown += it.voice } }
+        withTimeout(20_000) { withContext(main) { body() } }
+        // MainActivity and CarSession take a prompt to mean that somebody has to be there.
+        assertTrue(shown.all { it.prompt == null || it.phase == Phase.SPEAKING || it.phase == Phase.LISTENING })
+    }
+
+    private suspend fun until(wanted: (Voice) -> Boolean): Voice = withTimeout(9_000) { live.state.first { wanted(it.voice) }.voice }
+    private suspend fun until(phase: Phase) = until { it.phase == phase }
+    private fun now() = live.state.value.voice
+    private suspend fun settle() = delay(30)
+
+    /** All that was open is closed, and nothing is shown. */
+    private fun assertLetGo() {
+        assertTrue(opened.none { it.isOpen })
+        assertEquals(Voice(), now())
+    }
+
+    private val music = Asked(Kind.MUSIC, "Music", "NewPipe", null, "jazz")
+    private val toMum = Asked(Kind.MESSAGE, "WhatsApp to Mum", "WhatsApp", null, "Mum")
+
+    @Test
+    fun aCommandFromStartToFinish() = test {
+        val finding = CompletableDeferred<Unit>()
+        carryOut = { command, talk ->
+            assertEquals(Command.Play("jazz"), command)
+            talk.asked = music
+            talk.working("Finding jazz…")
+            finding.await()
+            Outcome("Kind of Blue")
+        }
+        conversation.listen(mic)
+        assertEquals(Voice(Phase.LISTENING), now())
+        settle()
+        opened.single().hears("play")
+        assertEquals(Voice(Phase.LISTENING, heard = "play"), now())
+        opened.single().result.complete("play jazz")
+        assertEquals(Voice(Phase.WORKING, heard = "play jazz", text = "Finding jazz…", command = music), until(Phase.WORKING))
+        assertFalse(opened.single().isOpen)
+        finding.complete(Unit)
+        assertEquals(Voice(Phase.DONE, heard = "play jazz", text = "Kind of Blue", command = music), until(Phase.DONE))
+        assertEquals(listOf(Triple("jazz", "Kind of Blue", true)), done.map { Triple(it.subject, it.text, it.ok) })
+        val from = System.nanoTime()
+        until(Phase.IDLE)
+        assertTrue((System.nanoTime() - from) / 1_000_000 in 2_200..3_500)
+        assertLetGo()
+        assertEquals(emptyList<String>(), said)
+    }
+
+    @Test
+    fun aFailureIsSaidThenShown() = test {
+        carryOut = { _, talk -> talk.asked = music; throw CantDo("NewPipe didn't play jazz.") }
+        conversation.say("play jazz", mic)
+        until(Phase.FAILED)
+        assertEquals(listOf("NewPipe didn't play jazz."), said)
+        assertEquals(listOf(Phase.SPEAKING, Phase.FAILED), shown.map { it.phase }.takeLast(2))
+        assertEquals(false, done.single().ok)
+        conversation.cancel()
+        assertLetGo()
+    }
+
+    @Test
+    fun aMistakeInTheAppIsSaidTooAndEnds() = test {
+        carryOut = { _, _ -> error("boom") }
+        conversation.say("play jazz", mic)
+        val failed = until(Phase.FAILED)
+        assertFalse("boom" in failed.text)
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    @Test
+    fun aMicrophoneThatWontOpen() = test {
+        refusesMic = CantDo("Something else is using it.")
+        conversation.listen(mic)
+        assertEquals("Something else is using it.", until(Phase.FAILED).text)
+        assertEquals(emptyList<Did>(), done)
+        until(Phase.IDLE)
+    }
+
+    private fun asksToSend() {
+        carryOut = { _, talk -> talk.asked = toMum; Outcome(if (talk.agreed("Send it?")) "Sent." else "Not sent.") }
+    }
+
+    @Test
+    fun aYesBySpeaking() = test {
+        asksToSend()
+        conversation.say("tell Mum hi", mic)
+        val asking = until { it.phase == Phase.LISTENING }
+        assertEquals(Voice(Phase.LISTENING, "", "Send it?", "Send it?", listOf("Yes", "No"), toMum), asking)
+        assertTrue(shown.any { it.phase == Phase.SPEAKING && it.prompt == "Send it?" && it.options == listOf("Yes", "No") && it.heard == "tell Mum hi" })
+        settle()
+        opened.single().result.complete("yes please")
+        val sent = until(Phase.DONE)
+        assertEquals("Sent.", sent.text)
+        assertNull(sent.prompt)
+        assertEquals(emptyList<String>(), sent.options)
+    }
+
+    @Test
+    fun aTapWhileTheQuestionIsReadOutStopsIt() = test {
+        asksToSend()
+        speech = CompletableDeferred()
+        conversation.say("tell Mum hi", mic)
+        until(Phase.SPEAKING)
+        settle()
+        conversation.answer("Yes")
+        assertEquals("Sent.", until(Phase.DONE).text)
+        assertEquals(listOf("Send it?"), cutOff)
+        assertEquals(0, opened.size)
+    }
+
+    @Test
+    fun aTapWhileListeningClosesTheMicrophone() = test {
+        asksToSend()
+        conversation.say("tell Mum hi", mic)
+        until(Phase.LISTENING)
+        settle()
+        conversation.answer("No")
+        assertEquals("Not sent.", until(Phase.DONE).text)
+        assertFalse(opened.single().isOpen)
+        // Answered already: a second tap does nothing.
+        conversation.answer("Yes")
+        settle()
+        assertEquals("Not sent.", now().text)
+    }
+
+    @Test
+    fun silenceIsAskedAboutOnceAndIsThenANo() = test {
+        asksToSend()
+        conversation.say("tell Mum hi", mic)
+        until(Phase.LISTENING)
+        settle()
+        opened[0].result.completeExceptionally(CantDo("I didn't catch that."))
+        until { it.phase == Phase.LISTENING && it.prompt == "Was that a yes or a no?" }
+        settle()
+        opened[1].result.complete("send it")
+        assertEquals("Not sent.", until(Phase.DONE).text)
+        assertEquals(listOf("Send it?", "Was that a yes or a no?"), said)
+    }
+
+    @Test
+    fun nobodyAgreesToWhatWasntReadOut() = test {
+        asksToSend()
+        canSpeak = false
+        conversation.say("tell Mum hi", mic)
+        assertEquals("Not sent.", until(Phase.DONE).text)
+        assertEquals(listOf("Send it?"), said)
+        assertEquals("listened for an answer", 0, opened.size)
+
+        // Nor when it is the second question that can't be.
+        canSpeak = true
+        conversation.say("tell Mum hi", mic)
+        until(Phase.LISTENING)
+        settle()
+        canSpeak = false
+        opened.single().result.complete("what")
+        assertEquals("Not sent.", until(Phase.DONE).text)
+        assertEquals(1, opened.size)
+
+        // What can't do harm is asked all the same: it is on the screen.
+        carryOut = { _, talk -> Outcome(talk.ask("What should I play?")) }
+        conversation.say("play", mic)
+        until(Phase.LISTENING)
+        settle()
+        opened.last().result.complete("jazz")
+        assertEquals("jazz", until(Phase.DONE).text)
+    }
+
+    @Test
+    fun listeningAnewDropsWhatWasUnderWayAndIsNeverIdleInBetween() = test {
+        val phases = ArrayList<Phase>()
+        carryOut = { _, talk -> talk.asked = music; talk.working("Finding…"); awaitCancellation() }
+        conversation.listen(mic)
+        settle()
+        opened[0].result.complete("play jazz")
+        until(Phase.WORKING)
+        val watching = scope.launch { live.state.collect { phases += it.voice.phase } }
+        conversation.listen(mic)
+        assertEquals(Voice(Phase.LISTENING), now())
+        settle()
+        conversation.listen(mic)
+        settle()
+        assertEquals(3, opened.size)
+        assertEquals(listOf(false, false, true), opened.map { it.isOpen })
+        assertFalse(Phase.IDLE in phases)
+        assertEquals(Voice(Phase.LISTENING), now())
+        watching.cancel()
+        conversation.cancel()
+        settle()
+        assertLetGo()
+        assertEquals(emptyList<Did>(), done)
+    }
+
+    @Test
+    fun cancelledAtAnyMomentItLetsGo() = test {
+        // While the question is read out, while it listens for the answer, and while the outcome is up.
+        for (moment in 0..3) {
+            asksToSend()
+            speech = if (moment == 0) CompletableDeferred() else CompletableDeferred(Unit)
+            conversation.say("tell Mum hi", mic)
+            settle()
+            if (moment >= 2) opened.last().result.complete("yes")
+            if (moment == 3) until(Phase.DONE)
+            conversation.cancel()
+            assertEquals(Voice(), now())
+            settle()
+            assertLetGo()
+        }
+    }
+
+    @Test
+    fun whatCantBeTakenBackIsDoneAndRememberedAnyway() = test {
+        val sending = CompletableDeferred<Unit>()
+        carryOut = { _, talk -> talk.asked = toMum; talk.surely { sending.await(); Outcome("Sent.", isSaid = true, record = "hi") } }
+        conversation.say("tell Mum hi", mic)
+        settle()
+        conversation.listen(mic)
+        settle()
+        sending.complete(Unit)
+        settle()
+        assertEquals(listOf(Triple("Mum", "hi", true)), done.map { Triple(it.subject, it.text, it.ok) })
+        assertEquals(Voice(Phase.LISTENING), now())
+        assertEquals(emptyList<String>(), said)
+        conversation.cancel()
+        settle()
+        assertLetGo()
+    }
+
+    @Test
+    fun whatCantBeTakenBackIsRememberedOnceWhenAllGoesWell() = test {
+        carryOut = { _, talk -> talk.asked = toMum; talk.surely { throw CantDo("I can't reach your messages.") } }
+        conversation.say("tell Mum hi", mic)
+        assertEquals("I can't reach your messages.", until(Phase.FAILED).text)
+        assertEquals(listOf("I can't reach your messages." to false), done.map { it.text to it.ok })
+    }
+
+    @Test
+    fun geminiGetsTheRestOfTheRecording() = test {
+        val talking = CompletableDeferred<Unit>()
+        carryOut = { command, talk ->
+            talk.asked = Asked(Kind.GEMINI, "Gemini")
+            talk.passOn(OutputStream.nullOutputStream(), all = !(command as Command.Gemini).alone)
+            talking.await()
+            Outcome("")
+        }
+        conversation.listen(mic)
+        settle()
+        opened.single().hears("Gemini")
+        assertEquals("Gemini", now().heard)
+        opened.single().hears("Gemini turn")
+        settle()
+        assertEquals(listOf(true), opened.single().passedOn)
+        assertTrue(opened.single().isOpen)
+        talking.complete(Unit)
+        until(Phase.DONE)
+        assertFalse(opened.single().isOpen)
+
+        // From a button there is no recording yet, and one is opened.
+        conversation.say("Gemini", mic)
+        until(Phase.DONE)
+        assertEquals(listOf(false), opened[1].passedOn)
+        assertFalse(opened[1].isOpen)
+    }
+
+    private fun talksToGemini(connected: CompletableDeferred<Unit>) {
+        carryOut = { command, talk ->
+            talk.asked = Asked(Kind.GEMINI, "Gemini")
+            talk.working("Opening…")
+            connected.await()
+            talk.passOn(OutputStream.nullOutputStream(), all = !(command as Command.Gemini).alone)
+            awaitCancellation()
+        }
+    }
+
+    @Test
+    fun theButtonEndsGemini() = test {
+        // While it hears the driver, and before it does.
+        for (isConnected in listOf(true, false)) {
+            talksToGemini(if (isConnected) CompletableDeferred(Unit) else CompletableDeferred())
+            conversation.listen(mic)
+            settle()
+            opened.last().hears("Gemini turn")
+            settle()
+            assertEquals(if (isConnected) listOf(true) else emptyList(), opened.last().passedOn)
+            opened.last().closesByItself()
+            assertEquals(Voice(), now())
+            settle()
+            assertLetGo()
+        }
+        // Its own microphone, that is.
+        conversation.listen(mic)
+        settle()
+        opened.first().closesByItself()
+        assertEquals(Voice(Phase.LISTENING), now())
+        // From a button on the page it is the same.
+        talksToGemini(CompletableDeferred(Unit))
+        conversation.say("Gemini", mic)
+        settle()
+        assertEquals(listOf(false), opened.last().passedOn)
+        opened.last().closesByItself()
+        settle()
+        assertLetGo()
+    }
+
+    @Test
+    fun theButtonWhileItListensMeansThatWasAll() = test {
+        talksToGemini(CompletableDeferred(Unit))
+        conversation.listen(mic)
+        settle()
+        opened[0].closesByItself()
+        assertTrue(opened[0].isFinished)
+        opened[0].result.complete("Gemini turn on the lights")
+        settle()
+        assertEquals(listOf(true), opened[0].passedOn)
+        assertEquals(Phase.WORKING, now().phase)
+        assertEquals(1, opened.size)
+
+        // There is nothing more in that recording for it to hear, so it gets a new one.
+        conversation.listen(mic)
+        settle()
+        opened[1].closesByItself()
+        opened[1].result.complete("Gemini")
+        settle()
+        assertEquals(emptyList<Boolean>(), opened[1].passedOn)
+        assertEquals(listOf(false), opened[2].passedOn)
+        assertEquals(listOf(false, false, true), opened.map { it.isOpen })
+        conversation.cancel()
+        settle()
+        assertLetGo()
+    }
+
+    @Test
+    fun whatIsntUnderstoodIsAskedAboutOnce() = test {
+        conversation.listen(mic)
+        settle()
+        opened[0].result.complete("mumble")
+        assertTrue(until { it.phase == Phase.LISTENING && it.prompt != null }.prompt!!.contains("Which one?"))
+        settle()
+        opened[1].result.complete("mumble again")
+        assertEquals("Sorry, I can't do that.", until(Phase.FAILED).text)
+        assertNull(now().command)
+    }
+
+    @Test
+    fun stopEndsAQuestion() = test {
+        carryOut = { _, talk -> talk.asked = music; Outcome(talk.ask("What should I play?")) }
+        conversation.say("play", mic)
+        until(Phase.LISTENING)
+        settle()
+        opened.single().result.complete("never mind")
+        assertEquals("Okay, never mind.", until(Phase.FAILED).text)
+    }
+
+    @Test
+    fun finishReachesTheMicrophoneAndOtherwiseDoesNothing() = test {
+        conversation.finish()
+        conversation.answer("Yes")
+        conversation.cancel()
+        conversation.listen(mic)
+        settle()
+        conversation.finish()
+        assertTrue(opened.single().isFinished)
+        opened.single().result.complete("play jazz")
+        until(Phase.DONE)
+        conversation.finish()
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    /** Whoever shows the state may drop it the very moment it changes. */
+    @Test
+    fun cancelledAsSoonAsItShows() = test {
+        var isDropped = false
+        val dropping = scope.launch {
+            live.state.collect {
+                if (it.voice.phase == Phase.LISTENING && !isDropped) {
+                    isDropped = true
+                    conversation.cancel()
+                }
+            }
+        }
+        conversation.listen(mic)
+        settle()
+        dropping.cancel()
+        assertTrue(isDropped)
+        assertLetGo()
+    }
+
+    @Test
+    fun droppedFromWithinTheVeryFirstStep() = test {
+        carryOut = { _, talk -> talk.asked = music; conversation.cancel(); talk.working("Finding…"); awaitCancellation() }
+        conversation.say("play jazz", mic)
+        settle()
+        assertLetGo()
+        assertEquals("still running", 0, scope.coroutineContext[Job]!!.children.count { it !== watcher })
+    }
+
+    @Test
+    fun oneDroppedWhileItWaitsForTheLastOneNeverStarts() = test {
+        val started = ArrayList<Command>()
+        carryOut = { command, _ ->
+            started += command
+            try { awaitCancellation() } finally { withContext(NonCancellable) { delay(50) } }
+        }
+        conversation.say("play jazz", mic)
+        settle()
+        conversation.say("take me home", mic)
+        conversation.cancel()
+        delay(150)
+        assertEquals(listOf<Command>(Command.Play("jazz")), started)
+        assertLetGo()
+    }
+
+    @Test
+    fun longerWordsStayLonger() {
+        assertEquals(2_500L, Conversation.glance("Sent."))
+        assertTrue(Conversation.glance("x".repeat(80)) in 3_000L..5_000L)
+        assertEquals(6_000L, Conversation.glance("x".repeat(400)))
+    }
+}

@@ -1,0 +1,36 @@
+/* Lettering, sizes, and the few things every part shares. */
+
+@font-face { font-family: Warm; font-weight: 700; src: url(../fonts/alegreya-sans-700.woff2); font-display: block; }
+@font-face { font-family: Warm; font-weight: 800; src: url(../fonts/alegreya-sans-800.woff2); font-display: block; }
+/* size-adjust: each is brought to the width of the first, so that the same words fit in any of them. */
+@font-face { font-family: Round; font-weight: 600 800; src: url(../fonts/nunito.woff2); font-display: block; size-adjust: 88%; }
+@font-face { font-family: Storybook; font-weight: 400 800; src: url(../fonts/young-serif.woff2); font-display: block; size-adjust: 85%; }
+@font-face { font-family: Clear; font-weight: 600 800; src: url(../fonts/atkinson-hyperlegible-next.woff2); font-display: block; size-adjust: 87%; }
+
+html { --letters: Warm; height: 100%; font-size: calc(var(--knob-size, 100%) * var(--scale, 1)); }
+html[data-knob-font=round] { --letters: Round; }
+html[data-knob-font=storybook] { --letters: Storybook; }
+html[data-knob-font=clear] { --letters: Clear; }
+/* 1rem is 16 px on the owner's car screen at the size it comes with. */
+@media (min-aspect-ratio: 1/1) and (min-height: 600px) { html { --scale: 1.42; } }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent;
+  background: var(--sky); color: var(--ink);
+  font: 700 1.5rem/1.1 var(--letters), system-ui, sans-serif; font-feature-settings: "lnum"; text-wrap: balance;
+}
+b, h1 { font-weight: 800; }
+svg { display: block; overflow: visible; }
+button { border: 0; background: none; color: inherit; font: inherit; line-height: 1; touch-action: manipulation; }
+button.pressed { opacity: .75; }     /* for a moment: js/small.js */
+
+/* A plain round-ended button, for the few things that aren't part of the view. */
+.pill {
+  min-width: 5.5rem; min-height: max(76px, 4.4rem); padding: 0 1.7rem; border-radius: 3rem; font-weight: 800; font-size: 1.75rem;
+  display: flex; align-items: center; justify-content: center; gap: .6rem;
+  background: var(--paper); color: var(--near); 
+}
+.pill svg { width: 1.2em; height: 1.2em; }

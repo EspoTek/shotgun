@@ -1,0 +1,68 @@
+/* The conversation. The words are in the sky, opposite the sun; what can be tapped is on the land. */
+
+#talk {
+  position: absolute; left: 5vw; top: 6vh; width: 55vw; height: 52vh; display: flex; flex-direction: column; gap: .7rem;
+  pointer-events: none;
+}
+html:is([data-scene=home], [data-scene=more], [data-scene=alarm]) #talk { opacity: 0; visibility: hidden; }
+.who { display: flex; align-items: center; gap: .8rem; font-size: max(1.65rem, 22px); } html[data-out] .who { max-width: 46vw; min-height: 60px; }
+.who i { display: none; flex: none; } .who .app { display: block; } .who img { display: block; width: 60px; height: 60px; } .who span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .1em; }
+.asked { font-size: 1.9rem; opacity: .85; }
+.box { flex: 1; min-height: 0; display: flex; align-items: center; }
+.words { font-weight: 800; line-height: .98; letter-spacing: -.012em; width: 100%; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
+/* While the driver talks a word stays where it first stood. */
+#talk[data-live] .box { align-items: flex-start; } #talk[data-live] .words { text-wrap: wrap; }
+.heard { font-size: 1.6rem; opacity: .85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html[data-ask] #talk { height: 50vh; top: 5vh; width: 57vw; }
+
+/* --- the answers: hills, one for each */
+
+#answers { position: absolute; left: -3vw; right: -3vw; bottom: 0; height: 43vh; display: flex; align-items: flex-end; pointer-events: none; }
+.answer { flex: 1 1 0; min-width: 0; height: 100%; margin: 0 -2.5vw; padding: 1.5vh 4vw 0; font-weight: 800; font-size: calc(var(--big, 2.5rem) * var(--fit, 1)); line-height: .95; background: var(--crop); transform-origin: 50% 100%; border-radius: 50% 50% 0 0 / 62% 70% 0 0; pointer-events: auto; }
+.answer:first-child { padding-left: 7vw; } .answer:last-child { padding-right: 7vw; }
+.answer:first-child { border-radius: 38% 62% 0 0 / 60% 90% 0 0; } .answer:nth-child(2) { height: 88%; border-radius: 58% 42% 0 0 / 90% 64% 0 0; }
+.answer { position: relative; } .answer:nth-child(2):not(:last-child) { z-index: 1; }
+.answer::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 3px 0 rgb(255 255 255 / .26), 0 -.4vh 1.6vh rgb(0 0 0 / .14); } html[data-light=dark] .answer::before { box-shadow: inset 0 3px 0 rgb(255 255 255 / .13), 0 -.4vh 1.6vh rgb(0 0 0 / .3); }
+.answer[data-is=yes] { background: var(--sun); color: var(--on-sun); --big: 5.4rem; }
+.answer[data-is=no] { background: var(--near); color: var(--paper); --big: 5.4rem; }
+.answer span { display: block; } .measured .answer span { width: min-content; }     /* as wide as its longest word */
+.answer[data-is="0"] { --crop: var(--crop-0); } .answer[data-is="1"] { --crop: var(--crop-1); } .answer[data-is="2"] { --crop: var(--crop-2); } .answer[data-is="3"] { --crop: var(--crop-3); } .answer[data-is="4"] { --crop: var(--crop-4); }
+html:not([data-ask]) #answers, html:not([data-scene=listening], [data-scene=speaking]) #answers { visibility: hidden; }
+#answers.many { left: 0; right: 0; height: 44vh; display: block; } #answers.many .field { pointer-events: auto; } #answers.many .label { font-size: calc(1.9rem * var(--fit, 1)); }
+
+#ways { position: absolute; left: 5vw; bottom: 3vh; display: flex; gap: 12px; }
+html:is([data-scene=home], [data-scene=more], [data-scene=alarm]) #ways { opacity: 0; visibility: hidden; }
+.quiet { background: color-mix(in oklab, var(--near), var(--paper) 16%); color: var(--paper); }
+/* With a question open the land is full of answers, so the way out is up beside it. */
+html[data-ask] #ways { left: auto; right: 35vw; bottom: auto; top: 2vh; }
+.out { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--sky), var(--ink) 14%); } .out svg { width: 38px; height: 38px; }
+
+/* --- an alarm that is ringing: a sunrise, whatever the hour, and the sun is what stops it */
+
+#ringing { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 5vh 5vw; opacity: 0; visibility: hidden; pointer-events: none; }
+html[data-scene=alarm] #ringing { opacity: 1; visibility: visible; }
+#ringing .time { font-size: 4.6rem; font-weight: 800; line-height: .9; } #ringing .label { font-size: 2.4rem; font-weight: 800; }
+
+@media (min-aspect-ratio: 1/1) {
+  html[data-scene=done] #talk { height: 45vh; }     /* the car is up there */
+  #talk[data-live] .who[hidden] ~ .box { margin-top: 5vh; }
+  html[data-knob-side=left] #talk { left: auto; right: 4vw; } html[data-knob-side=left][data-ask] #talk { width: 59vw; } html[data-knob-side=left][data-scene=working] #talk { width: 51vw; }
+  html[data-knob-side=left] #ways { left: auto; right: 5vw; } html[data-knob-side=left][data-ask] #ways { right: 2vw; }
+}
+@media (max-aspect-ratio: 1/1) {
+  #talk { left: 6vw; right: 6vw; width: auto; top: calc(env(safe-area-inset-top) + 3vh); height: 34vh; }
+  html[data-ask] #talk { width: auto; height: 38vh; top: calc(env(safe-area-inset-top) + 3vh); }
+  .box { align-items: flex-start; }
+  html[data-ask=many] #face span { display: none; }
+  #answers { height: 29vh; } .answer span { margin: 0 -4vw; } .answer:first-child span { margin-left: 0; } .answer:last-child span { margin-right: 0; } 
+  /* The middle one of three stands before the others: their words keep to what is seen of them. */
+  #answers:has(:nth-child(3)) .answer:first-child span { margin: 0 5vw 0 2vw; } #answers:has(:nth-child(3)) .answer:last-child span { margin: 0 2vw 0 5vw; }
+  .answer { --big: 1.6rem; padding: 2vh 4vw 0; margin: 0 -4vw; border-radius: 50% 50% 0 0 / 42% 48% 0 0; } .answer:is([data-is=yes], [data-is=no]) { --big: 4.4rem; }
+  html[data-ask] #ways { left: auto; right: 1vw; top: calc(var(--safe) + 1.5vh); }
+  #ways { left: 6vw; right: 6vw; justify-content: center; } #ways .pill { flex: 1; padding: 0 .5rem; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  .who img { width: 48px; height: 48px; } #talk { gap: .4rem; }
+  .heard { display: none; } #ways .pill { font-size: 1.5rem; }
+  html[data-ask] #face span { display: none; }
+}

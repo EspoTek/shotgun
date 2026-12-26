@@ -1,0 +1,21 @@
+<resources>
+    <!-- The theme's page is all there is to see, so the window stays out of its way, under the bars and round the camera too. -->
+    <style name="Theme.Shotgun" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+
+    <!-- Light or dark with the phone: this is also how a WebView knows what prefers-color-scheme is. -->
+    <style name="Theme.Shotgun.Settings" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/settings_ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground">@color/settings_ground</item>
+    </style>
+</resources>

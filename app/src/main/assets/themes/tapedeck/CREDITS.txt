@@ -1,0 +1,14 @@
+Tape Deck, a theme for Shotgun.
+
+The lettering is open-licensed; each licence is in fonts/. All of it came from https://github.com/google/fonts on
+2026-12-27, and was cut down to the letters of European languages with fonttools' pyftsubset. Nothing in it was redrawn.
+
+  Saira                     Hector Gatti, Omnibus-Type     ofl/saira                 SIL Open Font License 1.1
+  Covered By Your Grace     Kimberly Geswein               ofl/coveredbyyourgrace    SIL Open Font License 1.1
+  Reenie Beanie             James Grieshaber, Typeco       ofl/reeniebeanie          SIL Open Font License 1.1
+  Damion                    Vernon Adams                   ofl/damion                SIL Open Font License 1.1
+  Permanent Marker          Font Diner                     apache/permanentmarker    Apache License 2.0
+
+The letters of the display are no font: they are bars, in js/segments.js. The deck, the cassette, the loudspeaker and
+the tangled tape were drawn for this theme, and are no maker's. Icons are the app's own (Phosphor, MIT licence).
+An app's icon and the cover of a song are served by the app, as they are.

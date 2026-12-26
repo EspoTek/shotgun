@@ -1,0 +1,23 @@
+/* The letters. Each file holds every weight and every width in between, so that a line can be set to any length.
+
+   `ascent-override` and `descent-override` make a line exactly as tall as its capitals. Then what is laid out as a box is the ink
+   itself, and one thing can stand just where another ends. The sizes in js/faces.js are the same. */
+@font-face { font-family: "Headline Elastic"; src: url(../fonts/elastic.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; ascent-override: 67.5%; descent-override: 0%; line-gap-override: 0% }
+@font-face { font-family: "Headline Plain"; src: url(../fonts/plain.woff2) format("woff2");   font-weight: 100 900; font-stretch: 62% 125%; ascent-override: 68.6%; descent-override: 0%; line-gap-override: 0% }
+@font-face { font-family: "Headline Wood"; src: url(../fonts/wood.woff2) format("woff2");    font-weight: 100 900; font-stretch: 50% 200%; ascent-override: 70%; descent-override: 0%; line-gap-override: 0% }
+@font-face { font-family: "Headline Serif"; src: url(../fonts/serif.woff2) format("woff2");   font-weight: 100 900; font-stretch: 50% 150%; ascent-override: 71%; descent-override: 0%; line-gap-override: 0% }
+
+html { font-family: "Headline Elastic"; font-size: min(calc(100vw / 70.4), calc(100vh / 48)) }     /* 1rem is 10 px on the car's 704 x 480 */
+html[data-orient=portrait] { font-size: calc(100vw / 39.3) }
+html[data-orient=portrait][data-surface=car] { font-size: min(calc(100vw / 34), calc(100vh / 48)) }
+html[data-knob-face=plain] { font-family: "Headline Plain" }
+html[data-knob-face=wood] { font-family: "Headline Wood" }
+html[data-knob-face=serif] { font-family: "Headline Serif" }
+
+/* There are two sizes: the headline, which js/poster.js works out, and this one. */
+body { --small: 2.6rem; font-size: var(--small); font-weight: 650; font-stretch: 85%; line-height: 1.12; text-rendering: geometricPrecision; font-kerning: normal }
+html[data-surface=phone] body { --small: 2rem }
+
+/* A line of a headline: as tall as its capitals, and put in its place by js/poster.js. */
+.set { position: relative; display: block }
+.line { position: absolute; white-space: pre }

@@ -1,0 +1,225 @@
+package com.espotek.shotgun.router
+
+import com.espotek.shotgun.router.Command.Bible
+import com.espotek.shotgun.router.Command.Gemini
+import com.espotek.shotgun.router.Command.Message
+import com.espotek.shotgun.router.Command.Navigate
+import com.espotek.shotgun.router.Command.Note
+import com.espotek.shotgun.router.Command.Play
+import com.espotek.shotgun.router.Command.StopAlarm
+import com.espotek.shotgun.router.Command.Unknown
+import com.espotek.shotgun.router.MapApp.GOOGLE_MAPS
+import com.espotek.shotgun.router.MapApp.WAZE
+import com.espotek.shotgun.router.Service.SMS
+import com.espotek.shotgun.router.Service.TELEGRAM
+import com.espotek.shotgun.router.Service.WHATSAPP
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CommandTest {
+
+    /** With themes installed, whose commands must take nothing from the others. */
+    private val themes = listOf(
+        ThemeName("tui", "Terminal", listOf("tui", "t3 tui", "t3")), ThemeName("sprinkles", "Sprinkle Party", listOf("party")),
+        ThemeName("everyday", "Everyday"), ThemeName("maps", "Road Maps", listOf("alarm", "note", "home")),
+    )
+
+    private fun parse(said: String): Command = Command.parse(said, emptyList()).also { assertEquals(said, it, Command.parse(said, themes)) }
+
+    private fun check(vararg cases: Pair<String, Command>) = cases.forEach { (said, wanted) -> assertEquals(said, wanted, parse(said)) }
+
+    @Test
+    fun play() = check(
+        "play Dire Straits" to Play("Dire Straits"),
+        "Play Sultans of Swing by Dire Straits on NewPipe" to Play("Sultans of Swing by Dire Straits"),
+        "please play the news on YouTube" to Play("the news"),
+        "play" to Play(""),
+        "put on some jazz" to Play("some jazz"),
+        "play Mark my words" to Play("Mark my words"),
+        "play Numbers by Kraftwerk" to Play("Numbers by Kraftwerk"),
+        "play Maps by the Yeah Yeah Yeahs" to Play("Maps by the Yeah Yeah Yeahs"),
+        "play take me to church" to Play("take me to church"),
+        // As the app itself offers it: nothing named yet.
+        "play something" to Play(""),
+        "Play me something." to Play(""),
+        "play something on NewPipe" to Play(""),
+        "play something by the Beatles" to Play("something by the Beatles"),
+    )
+
+    @Test
+    fun bible() {
+        fun john(chapter: Int, verses: IntRange? = null) = Bible(BibleReference("John", chapter, verses))
+        check(
+            "play John 3:16" to john(3, 16..16),
+            "play John 3 16" to john(3, 16..16),
+            // These are answers to "Which verse?" too.
+            "read John 3:16" to john(3, 16..16),
+            "John 3:16." to john(3, 16..16),
+            "play John 316" to john(3, 16..16),
+            "play John chapter 3 verse 16" to john(3, 16..16),
+            "read me John 3 verses 16 to 18 from the Bible" to john(3, 16..18),
+            "play the Bible verse John 3:16" to john(3, 16..16),
+            "play a Bible verse from John chapter 3" to john(3),
+            "play John 3:16 in the Bible app" to john(3, 16..16),
+            "Psalm 23" to Bible(BibleReference("Psalms", 23)),
+            "play song 23" to Bible(BibleReference("Psalms", 23)),
+            "play song 2" to Play("song 2"),
+            "play Psalm 119 verse 105" to Bible(BibleReference("Psalms", 119, 105..105)),
+            "play first Corinthians 13:4-7" to Bible(BibleReference("1 Corinthians", 13, 4..7)),
+            "play 1st John 4 8" to Bible(BibleReference("1 John", 4, 8..8)),
+            "play Song of Songs 2" to Bible(BibleReference("Song of Solomon", 2)),
+            "play a Bible verse" to Bible(null),
+            "play a Bible verse with the Bible app" to Bible(null),
+            "open the Bible" to Bible(null),
+        )
+        assertEquals("1 Corinthians 13:4-7", BibleReference("1 Corinthians", 13, 4..7).toString())
+        assertEquals("1CO.13", BibleReference("1 Corinthians", 13, 4..7).chapterCode)
+    }
+
+    @Test
+    fun navigate() = check(
+        "navigate to Melbourne Zoo" to Navigate("Melbourne Zoo", GOOGLE_MAPS),
+        "navigate to Melbourne Zoo with Waze" to Navigate("Melbourne Zoo", WAZE),
+        "take me to the airport using ways" to Navigate("the airport", WAZE),
+        "Navigate with Google Maps to 12 Smith Street Fitzroy" to Navigate("12 Smith Street Fitzroy", GOOGLE_MAPS),
+        "Waze to the airport" to Navigate("the airport", WAZE),
+        "open Waze and take me to work" to Navigate("work", WAZE),
+        "take me home" to Navigate("home", GOOGLE_MAPS),
+        "go home" to Navigate("home", GOOGLE_MAPS),
+        "head home" to Navigate("home", GOOGLE_MAPS),
+        "let's go back home" to Navigate("home", GOOGLE_MAPS),
+        "go home with Waze" to Navigate("home", WAZE),
+        "use Waze to go home" to Navigate("home", WAZE),
+        "use Waze to get home" to Navigate("home", WAZE),
+        "Waze to go home" to Navigate("home", WAZE),
+        "open Waze and go home" to Navigate("home", WAZE),
+        "get directions to Bunnings" to Navigate("Bunnings", GOOGLE_MAPS),
+        "navigate" to Navigate("", GOOGLE_MAPS),
+        "drive to Three Ways Roadhouse" to Navigate("Three Ways Roadhouse", GOOGLE_MAPS),
+    )
+
+    @Test
+    fun thread() = check(
+        "open a T3 thread about the login bug" to Command.Thread("the login bug"),
+        "open a thread in T3 to fix the login bug" to Command.Thread("fix the login bug"),
+        "start a new tea 3 thread, why is prod slow" to Command.Thread("why is prod slow"),
+        "ask T3 to check the backups" to Command.Thread("check the backups"),
+        "T3 check the backups" to Command.Thread("check the backups"),
+        "open a thread" to Command.Thread(""),
+        "open T3" to Command.Thread(""),
+    )
+
+    @Test
+    fun note() = check(
+        "take a note buy milk" to Note("buy milk"),
+        "Take a note: call the plumber." to Note("call the plumber"),
+        "take a note that says play rehearsal is Tuesday" to Note("play rehearsal is Tuesday"),
+        "note to self return the drill" to Note("return the drill"),
+        "make a note" to Note(""),
+    )
+
+    @Test
+    fun stopAlarm() = check(
+        "dismiss the alarm" to StopAlarm,
+        "Stop the alarm." to StopAlarm,
+        "hey, turn off my alarm please" to StopAlarm,
+        "please turn off my alarm" to StopAlarm,
+        "turn that alarm off" to StopAlarm,
+        "dismiss alarms" to StopAlarm,
+        "dismiss all my alarms" to StopAlarm,
+        "alarm off" to StopAlarm,
+        // One set for later is left alone.
+        "cancel my 6 am alarm" to Unknown,
+        "stop the alarm for tomorrow" to Unknown,
+        "set an alarm for 7" to Unknown,
+        "play Alarm by Anne-Marie" to Play("Alarm by Anne-Marie"),
+    )
+
+    @Test
+    fun gemini() = check(
+        "ask Gemini to turn on the lights" to Gemini(alone = false),
+        "Hey Gemini, what's the weather tomorrow?" to Gemini(alone = false),
+        "Gemini, message Mum I'm late" to Gemini(alone = false),
+        "Gemini turn" to Gemini(alone = false),
+        "Gemini" to Gemini(alone = true),
+        "Hey Gemini." to Gemini(alone = true),
+        "Gemini's" to Gemini(alone = true),
+        "open Gemini" to Gemini(alone = true),
+        "play Gemini by Alesso" to Play("Gemini by Alesso"),
+        "take a note ask Gemini about tyres" to Note("ask Gemini about tyres"),
+        // It is handed over at the first words, so these must not look like it yet.
+        "ask" to Unknown,
+        "Gem" to Unknown,
+    )
+
+    @Test
+    fun message() = check(
+        "message Mum I'm running late" to Message(null, "Mum I'm running late"),
+        "text Mum I'm running late" to Message(SMS, "Mum I'm running late"),
+        "WhatsApp Mum I'm running late" to Message(WHATSAPP, "Mum I'm running late"),
+        "message to Mum" to Message(null, "Mum"),
+        "text to Mum saying I'm late" to Message(SMS, "Mum saying I'm late"),
+        "message Tony I'm late" to Message(null, "Tony I'm late"),
+        "send a WhatsApp to Mum saying I'm late" to Message(WHATSAPP, "Mum saying I'm late"),
+        "send a WhatsApp message to Mum saying I'm late" to Message(WHATSAPP, "Mum saying I'm late"),
+        "send a message on Telegram to Mum saying I'm late" to Message(TELEGRAM, "Mum saying I'm late"),
+        "send a message to Mum" to Message(null, "Mum"),
+        "send Mum a Telegram saying I'm late" to Message(TELEGRAM, "Mum saying I'm late"),
+        "send Mum a message saying I'm late" to Message(null, "Mum saying I'm late"),
+        "tell Mum that I'm late" to Message(null, "Mum that I'm late"),
+        "send a message" to Message(null, ""),
+        "send a text message" to Message(SMS, ""),
+    )
+
+    @Test
+    fun anythingElseIsNotGuessedAt() = check(
+        "what's the weather" to Unknown,
+        "" to Unknown,
+        "player one" to Unknown,
+        "notable people" to Unknown,
+        "texture" to Unknown,
+    )
+
+    private val chats = listOf(
+        Chat("1", "Mum", WHATSAPP, 50), Chat("2", "Mum", SMS, 90), Chat("3", "Mum and Dad", WHATSAPP, 10),
+        Chat("4", "Chris O'Brien", TELEGRAM, 40), Chat("5", "Chris Smith 🏄", SMS, 60), Chat("6", "Diane", WHATSAPP, 5),
+        Chat("7", "Jo", SMS, 1), Chat("8", "Jo and the kids", SMS, 99),
+    )
+
+    private fun address(said: String) = (parse(said) as Message).address(chats).let { Triple(it.chat?.id, it.service, it.text) }
+
+    @Test
+    fun namesEndWhereAKnownNameEnds() {
+        // Same name on two services: the one used last, unless one was named.
+        assertEquals(Triple("2", null, "I'm running late"), address("message Mum I'm running late"))
+        assertEquals(Triple("1", WHATSAPP, "I'm running late"), address("message Mum on WhatsApp saying I'm running late"))
+        assertEquals(Triple("1", WHATSAPP, "I'm running late"), address("tell Mum I'm running late on WhatsApp"))
+        assertEquals(Triple("1", WHATSAPP, "I'm late"), address("WhatsApp Mum that I'm late"))
+        assertEquals(Triple("3", null, "see you soon"), address("message Mum and Dad see you soon"))
+        assertEquals(Triple("5", null, "hello"), address("message Chris hello"))
+        assertEquals(Triple("4", null, "hello"), address("message Chris O'Brien hello"))
+        assertEquals(Triple("4", TELEGRAM, ""), address("send Chris a Telegram"))
+        assertEquals(Triple("6", null, "on my way"), address("message Dianne on my way"))
+        // A busier chat whose name only starts the same doesn't take its place.
+        assertEquals(Triple("7", null, "are you up"), address("message Jo are you up"))
+    }
+
+    /** Answers to "Who to?". */
+    @Test
+    fun whoToCanBeAnsweredInManyWays() {
+        fun answered(answer: String, asked: String = "send a message") = (parse(asked) as Message).sentTo(answer).address(chats).let { Triple(it.chat?.id, it.service, it.text) }
+        for (answer in listOf("Mum", "to Mum", "To Mum.", "text Mum", "message to Mum")) assertEquals(answer, "2", answered(answer).first)
+        for (answer in listOf("Mum on WhatsApp", "to Mum on WhatsApp", "WhatsApp Mum")) assertEquals(answer, Triple("1", WHATSAPP, ""), answered(answer))
+        assertEquals(Triple("1", WHATSAPP, "I'm late"), answered("WhatsApp Mum that I'm late"))
+        // The one named first stays.
+        assertEquals(Triple("1", WHATSAPP, ""), answered("text Mum", asked = "send a WhatsApp"))
+        assertEquals(Triple(null, null, ""), answered("WhatsApp"))
+    }
+
+    @Test
+    fun anUnknownNameIsNeverSwappedForAnother() {
+        assertEquals(Addressed(null, "Joe", null, ""), (parse("message Joe saying hi") as Message).address(chats))
+        assertEquals(Addressed(null, "Diane", TELEGRAM, ""), (parse("message Diane on Telegram saying hi") as Message).address(chats))
+        assertEquals(null, address("message").first)
+    }
+}

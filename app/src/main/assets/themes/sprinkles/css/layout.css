@@ -1,0 +1,136 @@
+/* Where things go, on the four shapes of screen there are. One --u is one pixel of the design: 704 x 480 for
+   a screen that lies down, 393 x 851 for a phone, 340 x 480 for half a car's screen. */
+
+/* Bagel is one weight, said to be all of them so that none is made up. Its dots of … float: those are Grandstander's. */
+@font-face { font-family: Bagel; src: url(../fonts/BagelFatOne.woff2) format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0-2025, U+2027-FFFF; }
+@font-face { font-family: Grandstander; src: url(../fonts/Grandstander.woff2) format('woff2'); font-weight: 500 800; font-display: block; }
+
+/* shotgun.js sets these on <html> again and again. Were they passed down, every line of every drawing would be
+   styled again each time. Nothing here reads them: js/main.js hands them on. */
+@property --level { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --progress { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--icing); }
+body {
+  --u: clamp(0.9px, min(100vw / 704, 100vh / 480), 1.9px);
+  --top: env(safe-area-inset-top, 0px);
+  --ice: calc(56 * var(--u) + var(--top));       /* how deep the icing is */
+  --type: 1;                                      /* the text size knob, set in js/main.js */
+  position: relative; color: var(--text); font: 700 calc(22 * var(--u)) / 1.15 Grandstander, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+i { font-style: normal; display: block; }
+
+#sky, #land, #pile, #guests, #home, #talk, #ringing, #gag, #air, #toybox, #title, #bites, .sky { position: absolute; inset: 0; }
+#land, #pile, #guests, #icing, #gag, #air, #title, #bites { pointer-events: none; }
+#pile, #air { width: 100%; height: 100%; }
+:root[data-night=on] :is(#pile, #air) { opacity: .72; }     /* what lies about glows less than what matters */
+[data-star-place=home] { cursor: pointer; }
+#icing { position: absolute; inset: 0 0 auto; height: var(--ice); }
+/* In the car each on a sheet of its own, so that when one changes the others aren't drawn again. */
+html[data-motion=off] :is(#icing, #star, [data-meter]) { will-change: transform; }
+
+header { position: absolute; inset: 0 0 auto; padding: calc(var(--top) + 4 * var(--u)) calc(10 * var(--u)) 0 calc(20 * var(--u)); display: flex; align-items: flex-start; gap: calc(12 * var(--u)); pointer-events: none; }
+header .bean { pointer-events: auto; width: calc(76 * var(--u)); height: calc(76 * var(--u)); flex: none; }
+#clock { font: 800 calc(48 * var(--u)) / 1 Bagel, Grandstander, sans-serif; color: var(--piped); -webkit-text-stroke: calc(7 * var(--u)) var(--piped-line); paint-order: stroke fill; margin-top: calc(1 * var(--u)); margin-right: auto; font-variant-numeric: tabular-nums; }
+
+/* --- which scene it is: js/main.js puts `data-mode` (home, talk, alarm or hello) and `data-scene` on the body */
+
+body:not([data-mode=home]) :is(#home, #land), body:not([data-mode=talk]) :is(#answers, .guest), body:not([data-mode=alarm]) #ringing, body[data-mode=hello] header { visibility: hidden; }
+/* The guests have come to look, so they stay out of the way of the answers, of what is under the bubble when
+   something is done, and of a lot to read. */
+body:is([data-stage], :has(#answers > .bean:not([hidden])), :has(#talk[data-wordy])) .guest { visibility: hidden; }
+/* Dressing up covers all of home. */
+#toybox { visibility: hidden; }
+body[data-toybox] #toybox { visibility: visible; }
+body[data-toybox] :is(#home, #star) { visibility: hidden !important; }
+/* Hello: the star is in front of the icing, and its name in front of that. */
+body[data-mode=hello] :is(#star, #title) { z-index: 2; }
+
+/* What is behind it all: a colour for each, which is what the driver learns, and a pattern so faint that it is
+   gone at a glance. js/sky.js says where the star is. */
+.sky { --x: 50%; --y: 50%; background: var(--home); }
+.sky[data-is=listening] { background: repeating-radial-gradient(circle at var(--x) var(--y), var(--listening) 0 calc(78 * var(--u)), var(--listening2) calc(79 * var(--u)) calc(156 * var(--u)), var(--listening) calc(157 * var(--u))); }
+.sky[data-is=working] { background: repeating-linear-gradient(118deg, var(--working) 0 calc(90 * var(--u)), var(--working2) calc(91 * var(--u)) calc(180 * var(--u)), var(--working) calc(181 * var(--u))); }
+.sky[data-is=speaking] { background: conic-gradient(from 90deg at 50% 50%, var(--speaking) 25%, var(--speaking2) 0 50%, var(--speaking) 0 75%, var(--speaking2) 0) 0 0 / calc(176 * var(--u)) calc(176 * var(--u)); }
+.sky[data-is=done] { background: repeating-conic-gradient(from 6deg at var(--x) var(--y), var(--done) 0 18deg, var(--done2) 18.2deg 36deg, var(--done) 36.2deg); }
+.sky[data-is=failed] { background: linear-gradient(var(--failed2), var(--failed) 70%); }
+.sky[data-is=alarm] { background: repeating-conic-gradient(from 0deg at var(--x) var(--y), var(--alarm) 0 15deg, var(--alarm2) 15.2deg 30deg, var(--alarm) 30.2deg); }
+
+/* --- lying down: the star on the left, everything else beside it */
+
+#home { padding: calc(var(--ice) + 34 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)); display: grid; grid-template: minmax(0, 1fr) auto / 292fr 372fr; gap: calc(9 * var(--u)) calc(14 * var(--u)); }
+#beans { grid-column: 1 / -1; display: flex; gap: calc(12 * var(--u)); justify-content: center; }
+/* A long word gets a wider bean, so that all are written as large. */
+#beans .bean { flex: 1 1 auto; min-width: calc(84 * var(--u)); max-width: calc(170 * var(--u)); padding-inline: calc(8 * var(--u)); height: calc(88 * var(--u)); }
+#cards { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(9 * var(--u)); min-height: 0; }
+.place { min-height: 0; min-width: 0; }
+
+/* Nothing to show beside the star: it has the stage to itself. */
+#home:not(:has(#cards > :not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+#home:not(:has(#cards > :not([hidden]))) #cards { display: none; }
+
+#talk { padding: calc(var(--ice) + 40 * var(--u)) calc(18 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)); display: grid; grid-template: minmax(0, 1fr) auto / 258fr 424fr; gap: calc(12 * var(--u)) calc(16 * var(--u)); }
+[data-star-place=talk] { grid-row: 1 / -1; margin: calc(20 * var(--u)) 0 calc(20 * var(--u)); }
+#bubble { min-height: 0; min-width: 0; }
+#talk { pointer-events: none; }
+#answers .bean { pointer-events: auto; }
+#answers { min-height: calc(88 * var(--u)); display: flex; gap: calc(12 * var(--u)); min-width: 0; }
+#answers .bean { flex: 1 1 0; height: calc(88 * var(--u)); min-width: calc(120 * var(--u)); }
+body[data-scene=done] #answers { min-height: calc(122 * var(--u)); }             /* a stage for the gag */
+html[data-phase=failed] #talk { row-gap: calc(30 * var(--u)); }                  /* for what runs off the bubble */
+/* A lot to read takes the guests' room too. */
+#talk[data-wordy] #answers:not(:has(> .bean:not([hidden]))) { display: none; }
+
+#ringing { padding: calc(var(--ice) + 40 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u)); display: grid; grid-template: minmax(0, 1fr) auto / 300fr 340fr; gap: calc(6 * var(--u)) calc(20 * var(--u)); }
+#rooster { grid-row: 1 / -1; min-height: 0; position: relative; margin-right: calc(-24 * var(--u)); }
+#rooster svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* --- standing up: the star on top */
+
+@media (max-aspect-ratio: 1/1) {
+  body { --u: clamp(0.9px, min(100vw / 393, 100vh / 800), 1.9px); }
+  #home { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); padding-top: calc(var(--ice) + 40 * var(--u)); padding-bottom: max(calc(16 * var(--u)), env(safe-area-inset-bottom)); gap: calc(16 * var(--u)); }
+  body:has(#banner:not(:empty)) #home { padding-top: calc(var(--ice) + 66 * var(--u)); }
+  #beans { display: grid; grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr)); }
+  #beans .bean { width: 100%; max-width: none; min-width: 0; }
+  body[data-many] #beans { gap: calc(10 * var(--u)); }
+  body[data-many] #beans .bean { height: calc(80 * var(--u)); padding-inline: calc(3 * var(--u)); }
+  #talk { grid-template: minmax(0, 5fr) minmax(0, 6fr) auto / minmax(0, 1fr); padding: calc(var(--ice) + 60 * var(--u)) calc(18 * var(--u)) calc(30 * var(--u)); gap: calc(26 * var(--u)); }
+  [data-star-place=talk] { grid-row: auto; margin: 0; }
+  #answers { flex-wrap: wrap; }
+  #ringing { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); padding-bottom: calc(60 * var(--u)); gap: calc(20 * var(--u)); text-align: center; }
+  #rooster { grid-row: auto; margin: 0; }
+}
+
+/* --- half a car's screen, with a map beside it: only what fits */
+
+@media (max-aspect-ratio: 1/1) and (max-height: 640px) {
+  body { --u: clamp(0.9px, min(100vw / 340, 100vh / 480), 1.5px); --ice: calc(50 * var(--u) + var(--top)); }
+  #home { padding: calc(var(--ice) + 26 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u)); gap: calc(8 * var(--u)); }
+  body #beans { display: flex; gap: calc(12 * var(--u)) !important; }
+  #beans .bean { width: auto; padding-inline: calc(4 * var(--u)); height: calc(82 * var(--u)) !important; }
+  #beans .bean:nth-of-type(n + 4) { display: none; }
+  #recents { display: none !important; }
+  body:not([data-mode=talk]):has(#banner:not(:empty)) #home { padding-top: calc(var(--ice) + 26 * var(--u)); }
+  body[data-tight] #buzzer { display: none; }
+  #cards:has(#nav:not([hidden])):has(#warning:not([hidden])) #booth { display: none; }
+  #talk { grid-template: minmax(0, 11fr) minmax(0, 20fr) auto / minmax(0, 1fr); padding: calc(var(--ice) + 14 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)); gap: calc(12 * var(--u)); }
+  #bubble { padding: calc(14 * var(--u)) calc(18 * var(--u)); gap: calc(2 * var(--u)); }
+  #bubble .small { font-size: calc(20 * var(--u)); -webkit-line-clamp: 1; }
+  html:not([data-phase=listening]) #bubble .small { display: none; }
+  .tag img, .tag i svg { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+  .tag { font-size: calc(21 * var(--u)); }
+  #talk[data-long] .tag { display: none; }
+  #answers { flex-wrap: nowrap; }
+  html[data-phase=failed] #talk { row-gap: calc(22 * var(--u)); }
+  #answers .bean { min-width: 0; height: calc(80 * var(--u)); }
+  #answers { min-height: calc(80 * var(--u)); }
+  body[data-scene=done] #answers { min-height: calc(104 * var(--u)); }
+  #answers[data-long] .bean { padding: 0 calc(3 * var(--u)); }
+  #answers[data-long] .answer span { font-size: calc(20 * var(--u)) !important; letter-spacing: -.02em; }
+  #ringing { padding: calc(var(--ice) + 20 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u)); gap: calc(8 * var(--u)); }
+}

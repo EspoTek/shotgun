@@ -1,0 +1,2 @@
+{ "api": 1, "id": "blank", "name": "Blank", "say": ["bare"], "about": "Only HTML and CSS: the one to copy.", "author": "Shotgun", "background": "#101418", "swatch": ["#101418", "#ff8800", "#ffffff"], "internet": [],
+  "knobs": [ { "id": "accent", "type": "color", "label": "Accent", "default": "#ff8800" }, { "id": "size", "type": "range", "label": "Text size", "default": 100, "min": 80, "max": 140, "step": 5, "unit": "%" } ] }

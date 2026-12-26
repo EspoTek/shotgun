@@ -1,0 +1,2 @@
+/* On the phone only. In the car the app stops all of this, and nothing here is needed to understand a page. */
+html[data-motion=on] .pressed > * { position: relative; top: .2rem }

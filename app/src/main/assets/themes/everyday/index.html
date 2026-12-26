@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everyday</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/type.css">
+<link rel="stylesheet" href="css/view.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/talk.css">
+<link rel="stylesheet" href="css/more.css">
+<link rel="stylesheet" href="css/motion.css">
+<script src="/_sdk/shotgun.js"></script>
+<script type="module" src="js/main.js"></script>
+
+<body>
+  <!-- The view, from the back to the front. The sun is part of it, and is the button to talk. -->
+  <div id="sky" aria-hidden="true">
+    <svg id="band" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 34C90 8 170 2 300 16S520 62 660 50 880 6 1000 22V400H0z"/></svg>
+    <div id="photo"></div>
+    <div id="gloom"></div>
+    <div id="stars"></div>
+  </div>
+  <div id="sunspot">
+    <i class="flood"></i>
+    <svg id="rays" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+    <i class="halo"></i><i class="halo"></i>
+    <svg id="tail" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-22 40Q-34 58-60 64Q-44 46-46 12z"/></svg>
+    <button id="sun"><svg id="moon" viewBox="-50 -50 100 100" aria-hidden="true"></svg><span id="ear" data-meter><i></i></span><span id="face"></span></button>
+    <div id="cloud" aria-hidden="true">
+      <i class="drop"></i><i class="drop"></i><i class="drop"></i>
+      <svg viewBox="0 0 300 170"><path class="back" d="M96 150c-34 0-58-20-58-47 0-25 19-43 44-45C90 27 117 8 149 8c36 0 64 22 71 54 30 1 52 20 52 45 0 26-22 43-52 43z"/><path class="front" d="M60 168c-34 0-54-16-54-39 0-21 17-37 40-38 9-23 31-37 57-37 25 0 45 12 55 32 6-3 13-4 20-4 26 0 46 18 48 42 22 2 36 11 36 23 0 13-15 21-40 21z"/></svg>
+    </div>
+  </div>
+  <div class="land" id="range" aria-hidden="true"></div>
+  <div class="land" id="hill" aria-hidden="true"></div>
+  <div class="land" id="near" aria-hidden="true"></div>
+  <div id="meadow" aria-hidden="true"></div>
+
+  <main id="home">
+    <header id="hello">
+      <p class="now"><b data-time></b> <span id="day"></span></p>
+      <div class="room"><h1 id="greeting"></h1></div>
+      <div id="turn" data-show="nav">
+        <img data-src="nav.appIcon" alt="">
+        <p><b data-text="nav.title"></b><span data-text="nav.text"></span></p>
+      </div>
+      <p id="notice"><span></span></p>
+    </header>
+    <button id="settings" data-act="settings" data-icon="settings" aria-label="Settings"></button>
+
+    <section id="playing">
+      <div id="cover"></div>
+      <div class="song"><p class="title"><b id="title"></b></p><span data-text="media.artist"></span></div>
+      <div class="controls">
+        <button data-act="media" data-with="previous" data-icon="previous" aria-label="Back one"></button>
+        <button data-act="media" data-with="toggle" id="toggle" aria-label="Play or pause"></button>
+        <button data-act="media" data-with="next" data-icon="next" aria-label="Next"></button>
+      </div>
+    </section>
+    <section id="earlier"></section>
+    <nav id="fields"></nav>
+    <button id="unfold" class="pill quiet">More</button>
+  </main>
+
+  <section id="talk" aria-live="polite">
+    <p class="who"><i></i><span></span></p>
+    <p class="asked"></p>
+    <div class="box"><p class="words"></p></div>
+    <p class="heard"></p>
+  </section>
+  <nav id="answers"></nav>
+  <nav id="ways"></nav>
+
+  <section id="ringing">
+    <p class="time" data-time></p>
+    <p class="label" data-text="alarm.label"></p>
+  </section>
+
+  <section id="more">
+    <header>
+      <button id="back" aria-label="Back"></button>
+      <div role="tablist">
+        <button data-page="buttons">Buttons</button>
+        <button data-page="earlier">Earlier</button>
+        <button data-page="looks">Looks</button>
+      </div>
+    </header>
+    <div class="page"></div>
+  </section>
+</body>
+</html>

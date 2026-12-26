@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Shotgun settings</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/_sdk/icons.js"></script>
+<script type="module" src="settings.js"></script>
+<body>
+  <header class="top">
+    <h1>Shotgun</h1>
+    <svg class="shifty" viewBox="0 0 29 17" shape-rendering="crispEdges" aria-hidden="true"></svg>
+    <div class="road" aria-hidden="true"></div>
+  </header>
+  <nav class="jump" aria-label="Parts of the settings"></nav>
+  <main>
+    <section id="themes" aria-labelledby="h-themes">
+      <h2 id="h-themes" class="only-heard">Themes</h2>
+      <div class="notice" hidden></div>
+      <div class="tiles"></div>
+      <div class="knobs card"></div>
+    </section>
+    <section id="buttons">
+      <h2>Buttons</h2>
+      <p class="lead">They show in the car and on the phone. A tap does what the button says.</p>
+      <div class="card"></div>
+    </section>
+    <section id="car">
+      <h2>In the car</h2>
+      <p class="lead">What the screen shows when you press the voice button on the wheel.</p>
+      <div class="views" role="radiogroup" aria-label="What the screen shows"></div>
+      <div class="card stays"></div>
+    </section>
+    <section id="permits">
+      <h2>What it may do</h2>
+      <p class="lead">Android asks you to allow each of these once.</p>
+      <div class="card"></div>
+      <div class="card aare"></div>
+    </section>
+    <section id="accounts">
+      <h2>Accounts</h2>
+      <p class="lead">Kept on this phone only. Once saved, they are never shown again.</p>
+      <div class="accounts"></div>
+    </section>
+    <section id="say">
+      <h2>What you can say</h2>
+      <p class="lead">Press the voice button, then say one of these.</p>
+      <div class="card"></div>
+      <div class="card names"></div>
+    </section>
+  </main>
+  <footer class="end"></footer>
+  <div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

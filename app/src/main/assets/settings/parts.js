@@ -1,0 +1,143 @@
+// The car, what the app may do, the accounts, and what can be said.
+import { ask } from './bridge.js';
+import { attempt, fill, h, icon, sign, sure } from './dom.js';
+
+const at = selector => document.querySelector(selector);
+
+// --- the car
+
+/** A car screen, with the map in it, or this app. */
+const screen = (...inside) => `<svg viewBox="0 0 96 64" aria-hidden="true">${inside.join('')}</svg>`;
+const MAP = '<path class="land" d="M8 0h80a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><path class="route" d="M22 64c0-22 10-24 26-28s20-14 20-36"/>';
+const BAR = '<rect class="ours" x="8" y="42" width="80" height="15" rx="5"/><circle class="mark" cx="18" cy="49.500" r="3.500"/><path class="mark" d="M27 47.500h34v4H27z"/>';
+const FULL = '<rect class="ours" width="96" height="64" rx="8"/><circle class="mark" cx="48" cy="26" r="11"/><path class="mark" d="M26 45h44v5H26z"/>';
+const BOTH = `<g transform="scale(.7)">${FULL}</g><rect class="gap" x="26" y="16" width="70" height="48" rx="8"/><g transform="translate(29 19.200) scale(.7)">${MAP}${BAR}</g>`;
+const VIEWS = [
+  ['auto', 'Automatic', screen(BOTH), 'The whole screen. While you follow directions, a small bar, so the map stays.'],
+  ['full', 'Whole screen', screen(FULL), 'The whole screen, over the map too.'],
+  ['bar', 'Small bar', screen(MAP, BAR), 'Always a small bar over what is there. Your theme doesn’t show in it.'],
+];
+
+export const car = state => {
+  const about = h('p.view-about', {}, VIEWS.find(([id]) => id === state.carView)[3]);
+  at('.views').replaceChildren(...VIEWS.map(([id, name, picture]) => {
+    const el = h('button.view', { role: 'radio', 'aria-checked': id === state.carView, onclick: () => attempt(() => ask('carView', id)) });
+    el.innerHTML = picture;
+    el.append(h('b', {}, name));
+    return el;
+  }), about);
+  at('.stays').replaceChildren(h('label.row.switch', {},
+    h('span.words', {}, h('b', {}, 'Stay open'), h('small', {}, state.staysOpen ? 'It stays on the screen after a command.' : 'It goes back to where you were after a command.')),
+    h('input', { type: 'checkbox', role: 'switch', checked: state.staysOpen, onchange: e => attempt(() => ask('staysOpen', e.target.checked)) })));
+};
+
+// --- what it may do
+
+const SHIZUKU = {
+  missing: ['Get it', 'So Gemini can hear you in the car. It is an app of its own.'],
+  off: ['Start it', 'It is off, so Gemini can’t hear you. The phone turns it off when it restarts.'],
+  refusing: ['Allow', 'So Gemini can hear you in the car.'],
+  ready: [null, 'So Gemini can hear you in the car.'],
+};
+const permits = ({ permits: p }) => [
+  { id: 'microphone', icon: 'mic', name: 'Microphone', why: 'So it can hear you.', ok: p.microphone, does: 'Allow' },
+  { id: 'notificationAccess', icon: 'music', name: 'Notification access', why: 'To show and change what is playing, show your next turn, and stop an alarm.', ok: p.notificationAccess, does: 'Allow',
+    help: ['If the switch is grey, open App info, tap the three dots, then “Allow restricted settings”.', 'App info', 'appInfo'] },
+  { id: 'overApps', icon: 'navigate', name: 'Display over other apps', why: 'To hear you in the car while the phone is locked, and to open Maps, Waze and Gemini. It draws nothing.', ok: p.overApps, does: 'Allow', help: ['Find Shotgun in the list, then turn it on.'] },
+  { id: 'shizuku', icon: 'gemini', name: 'Shizuku', why: SHIZUKU[p.shizuku][1], ok: p.shizuku === 'ready', does: SHIZUKU[p.shizuku][0] },
+  { id: 'notifications', icon: 'bell', name: 'Notifications', why: 'To remind you when Shizuku has stopped.', ok: p.notifications, does: 'Allow' },
+];
+export const missing = state => permits(state).filter(p => !p.ok).map(p => p.name).concat(state.hasAare ? [] : ['AARE']);
+
+export const allowed = state => {
+  at('#permits .card').replaceChildren(...permits(state).map(p => h('div.permit', { class: p.ok ? 'permit' : 'permit off' },
+    p.icon === 'bell' ? sign('bell') : icon(p.icon),
+    h('div.words', {}, h('b', {}, p.name), h('small', {}, p.why), !p.ok && p.help ? h('small.help', {}, p.help[0], p.help[1] ? h('button.link', { onclick: () => attempt(() => ask('allow', p.help[2])) }, p.help[1]) : null) : null),
+    p.ok ? h('button.ok', { 'aria-label': `${p.name} is allowed. Change it`, onclick: () => attempt(() => ask('allow', p.id)) }, icon('check'))
+      : h('button.plate.warn', { 'aria-label': `${p.does}: ${p.name}`, onclick: () => attempt(() => ask('allow', p.id)) }, p.does))));
+  const logo = h('img', { alt: '', src: '/_app/net.prototux.aare.png', onerror: () => { logo.hidden = true; } });
+  fill(at('.aare'),
+    h('div.aare-top', {}, logo, h('div.words', {}, h('b', {}, state.hasAare ? 'AARE is here' : 'AARE isn’t on this phone'), h('small', {}, 'It puts Shotgun on the car’s screen.'))),
+    state.hasAare ? h('ol', {}, h('li', {}, 'Open AARE.'), h('li', {}, 'Tap ', h('b', {}, 'Voice assistant'), '.'), h('li', {}, 'Choose ', h('b', {}, 'Shotgun'), '. The button on the wheel is now yours.')) : null,
+    h('button.plate.wide', { onclick: () => attempt(() => ask('allow', 'aare')) }, state.hasAare ? 'Open AARE' : 'Get AARE'));
+};
+
+// --- the accounts
+
+let latest = null;
+/** The secret that was sent a moment ago: it is tried as soon as the app says it has it. */
+let saved = null;
+
+/** One secret: typed here, sent to the app, and never seen on this page again. */
+const secret = ({ has, name, why, where, label, save: does, check }) => {
+  const field = h('input', { type: 'password', id: does, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label, placeholder: label });
+  const button = h('button.plate', { disabled: true }, 'Save');
+  field.oninput = () => { button.disabled = !field.value.trim(); };
+  const said = h('p.said', { role: 'status' });
+  const enter = h('form.enter', {
+    hidden: has,
+    onsubmit: async e => {
+      e.preventDefault();
+      const value = field.value;
+      field.value = '';
+      button.disabled = true;
+      if (!await attempt(() => ask(does, value))) { field.value = value; button.disabled = false; return; }
+      saved = does;
+      accounts(latest);
+    },
+  }, field, button);
+  const tryIt = h('button.chip', {
+    onclick: async () => {
+      tryIt.disabled = true;
+      said.className = 'said';
+      said.textContent = 'Asking…';
+      try {
+        said.textContent = await check();
+        said.classList.add('good');
+      } catch (e) {
+        said.textContent = e.message;
+        said.classList.add('bad');
+      }
+      tryIt.disabled = false;
+    },
+  }, 'Try it');
+  if (has && saved === does) {
+    saved = null;
+    if (check) tryIt.click(); else { said.textContent = 'Saved.'; said.classList.add('good'); }
+  }
+  return h('div.card.account', {},
+    h('div.account-top', {}, h('div.words', {}, h('b', {}, name), h('small', {}, why)), h('span', { class: has ? 'state on' : 'state' }, has ? 'Saved' : 'Not set')),
+    enter,
+    has ? h('div.strip', {}, check ? tryIt : null,
+      h('button.chip', { onclick: () => { enter.hidden = false; field.focus(); } }, 'Replace'),
+      h('button.chip', { onclick: () => sure(`Forget ${name}?`, 'You will need it again to use this.', 'Forget it', () => attempt(() => ask(does, ''))) }, 'Forget')) : h('small.where', {}, where),
+    said);
+};
+
+export const accounts = state => {
+  latest = state;
+  at('.accounts').replaceChildren(
+  secret({ has: state.hasLinkToken, name: 'Android Link', why: 'Sends your WhatsApp, Telegram and text messages.', label: 'Token', where: 'On your Mac: Android Link, Agents, New Token.', save: 'linkToken',
+    check: async () => { const n = await ask('tryLinkToken'); return n === 1 ? 'It works. It can write in 1 chat.' : `It works. It can write in ${n.toLocaleString()} chats.`; } }),
+  secret({ has: state.hasT3Webhook, name: 'T3 Code', why: 'Starts a thread with what you say.', label: 'Webhook address', where: 'In T3: Settings, Scheduled tasks, Car voice button, Webhook URL.', save: 't3Webhook' }));
+};
+
+// --- what can be said
+
+const SAYINGS = [
+  ['music', 'Music', ['Play Sultans of Swing', 'Put on some jazz']],
+  ['bible', 'Bible', ['Play John 3:16', 'Read me Psalm 23']],
+  ['message', 'Messages', ['Tell Mum I’m running late', 'Send a WhatsApp to Sam saying on my way'], 'It reads the message back. Only a yes sends it.'],
+  ['navigate', 'Directions', ['Navigate to Bunnings', 'Take me home with Waze']],
+  ['note', 'Notes', ['Take a note: ring the plumber'], 'They are in Documents, in Car notes.'],
+  ['thread', 'T3', ['Open a thread about the login page', 'Ask T3 to check the backups']],
+  ['alarm', 'Alarms', ['Stop the alarm'], 'Only one that is ringing.'],
+  ['gemini', 'Gemini', ['Gemini, turn on the lights'], 'Anything else you would ask it works too.'],
+];
+
+export const sayings = state => {
+  at('#say .card').replaceChildren(...SAYINGS.map(([name, title, examples, note]) => h('div.saying', {}, icon(name),
+    h('div.words', {}, h('b', {}, title), examples.map(e => h('q', {}, e)), note ? h('small', {}, note) : null))));
+  at('.names').replaceChildren(h('div.saying', {}, icon('theme'), h('div.words', {}, h('b', {}, 'Themes'), h('q', {}, `Set theme ${state.themes[0].manifest.name}`), h('small', {}, 'Each answers to other names too.'))),
+    h('dl', {}, state.themes.flatMap(({ manifest }) => [h('dt', {}, h('span.swatch', {}, manifest.swatch.map(c => h('i', { style: { background: c } }))), manifest.name), h('dd', {}, manifest.say.join(', '))])));
+};

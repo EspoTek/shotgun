@@ -1,0 +1,27 @@
+/* Everything that moves is in this file, and it moves on the phone only: from one picture to the next, for less than half a second,
+   and when something is touched. In the car there is only the picture. */
+
+/* The app's own rule for the car shortens every transition, and so gives one to every element that has none: a size that was just set would be measured as it was before.
+   Without any there is nothing to wait for. */
+html[data-motion=off], html[data-motion=off] *, html[data-motion=off] *::before, html[data-motion=off] *::after { transition: none !important; }
+
+html[data-motion=on] {
+  --go: .42s cubic-bezier(.3, 0, .15, 1);
+
+  #sunspot, .land, #band { transition: translate var(--go); }
+  #sun { transition: scale var(--go), transform .12s; } .flood, #tail { transition: scale var(--go); }
+  .halo, #rays { transition: scale var(--go), opacity .2s; }
+  #cloud { transition: translate var(--go), opacity .2s; }
+  #near path { transition: d var(--go); }
+  #car { transition: transform var(--go), opacity .15s; }
+  .answer { transition: translate var(--go), transform .12s; }
+  &:not([data-ask]) .answer { translate: 0 110%; }
+  #meadow svg { transition: scale var(--go); }
+  #ear i { transition: opacity .12s; }
+  :is(#home, #talk, #more, #ways, #ringing) { transition: opacity .15s; }
+  &[data-scene=home] #home { transition-delay: .14s; }     /* when the land is there to stand on */
+
+  & button { transition: transform .12s; }
+  .pressed { transform: scale(.95); }
+}
+@starting-style { html[data-motion=on] .answer { translate: 0 110%; } }
