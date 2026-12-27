@@ -49,6 +49,9 @@ class CarScreen(private val app: App) : CarFront, Host {
         val rail = Rail(window, onHome = { show(map = false) }, onClose = ::closeMap)
         val stage = Stage(window, Surface.CAR, this@CarScreen).also { it.night = isNight }
 
+        /** Black, all round the page: the owner's Pioneer hides a few pixels of the picture at its edges, and doesn't say so. */
+        val edge = (EDGE_DP * window.resources.displayMetrics.density).toInt()
+
         /** How wide the page is with the map beside it: 320 on the owner's car, which leaves the map as wide as a phone. */
         val beside = window.resources.displayMetrics.widthPixels * 2 / 5
         var map: AppView? = null
@@ -239,6 +242,8 @@ class CarScreen(private val app: App) : CarFront, Host {
 
     private fun arrange(now: Shown) {
         now.stage.isBesideMap = now.isMapSeen
+        // Next to the map there is no edge of the screen on that side.
+        now.stage.setPadding(if (now.isMapSeen) 0 else now.edge, now.edge, now.edge, now.edge)
         now.stage.layoutParams = FrameLayout.LayoutParams(if (now.isMapSeen) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
         // Not gone: its surface would go with it, and the map would start again.
         now.map?.visibility = if (now.isMapSeen) View.VISIBLE else View.INVISIBLE
@@ -247,6 +252,8 @@ class CarScreen(private val app: App) : CarFront, Host {
 
     private companion object {
         const val TAG = "CarScreen"
+
+        const val EDGE_DP = 12
 
         /** Shizuku starts a process for it, and the map app has to start too. */
         const val MAP_MS = 20_000L

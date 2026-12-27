@@ -44,7 +44,7 @@ view. So nothing has to be done on the phone, locked or not. Found out about it:
 - The rail's ✕ first presses the one button on the map app's notification, which leaves the route, and then removes its task, as when it is swiped away. Only removing it ends the route too, but Google Maps (26.50) then leaves a notification behind that nobody can take down. For the same reason only a notification with a running service behind it counts as a route. When the car goes it is left alone, for a link that only dropped.
 - A route that runs already when the car connects is brought over, with its app's launcher intent.
 
-The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 × 480 on the owner's Pioneer, with a rail of 72 on the left and 408 for the map. It is the same page, which lays itself out again
+The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 on the owner's Pioneer, with a rail of 72 on the left and 408 for the map. Round the page is a black edge of 12 (`EDGE_DP`), because that car hides a few pixels at the edges of the picture without saying so. It is the same page, which lays itself out again
 as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. The rail makes the page fill the screen, or closes the map. The way to the map again
 is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that `car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them.
 

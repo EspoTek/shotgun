@@ -10,12 +10,12 @@ const root = document.documentElement, canvas = document.querySelector('#picture
 let paper = null, pixel = 2, last = '', colours = null;
 
 /**
- * How many of the screen's pixels are one of the picture's: a whole number, or it would blur. The car's 480 lines
- * make 240, a larger screen's 720 as many, and a phone gets about 200 across.
+ * How many of the screen's pixels are one of the picture's: a whole number, or it would blur. The car's 456 lines
+ * make 228, a larger screen's 696 a few more, and a phone gets about 200 across.
  */
 export const measure = () => {
   const phone = root.dataset.surface === 'phone' && innerHeight > innerWidth, dots = devicePixelRatio;
-  const wanted = phone ? innerWidth * dots / 197 : innerHeight * dots / 240;
+  const wanted = phone ? innerWidth * dots / 197 : innerHeight * dots / 228;
   pixel = Math.max(1, Math.floor(wanted + 0.02)) / dots;
   const w = Math.ceil(innerWidth / pixel - 0.01), h = Math.ceil(innerHeight / pixel - 0.01);
   if (!paper || paper.w !== w || paper.h !== h) { paper = new Paper(w, h); last = ''; }

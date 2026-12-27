@@ -207,10 +207,10 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 
 ## What it has to cope with
 
-- **The car.** 800 × 480, all of it, at one pixel to a CSS pixel on the owner's Pioneer: a small, coarse screen at arm's length.
+- **The car.** 776 × 456 at one pixel to a CSS pixel on the owner's Pioneer, whose screen is 800 × 480: the app keeps a black edge of 12 round the page, because a car can hide a little of the picture. A small, coarse screen at arm's length.
   Nothing that matters under 22 px, what matters most over 40 px. Buttons at least 76 × 76 px with 12 px between them.
   Other cars are wider and finer: 1280 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
-- **Beside the map.** While there are directions the page has only the right of the screen: 320 × 480 on the owner's car. It is the same page, so it has to lay itself out again on `resize`,
+- **Beside the map.** While there are directions the page has only the right of the screen: 308 × 456 on the owner's car. It is the same page, so it has to lay itself out again on `resize`,
   and `nav` is null, because the map is right there. This is what is seen for most of a drive: talking and the music come first.
 - **The phone.** Upright, about 393 × 851, with a status bar over the top: keep clear with `env(safe-area-inset-top)`.
 - **Someone is driving.** One glance has to say what is going on, so each phase looks different from across the

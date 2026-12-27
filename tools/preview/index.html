@@ -27,7 +27,7 @@
 <div class="scenes" id="scenes"></div>
 <p>Everything in the pictures works: tap the microphone, a button, the music. The car, the phone and the words are made up here; in the app they are real.</p>
 <script>
-  const $ = id => document.getElementById(id), views = { car: [800, 480], phone: [393, 851] };
+  const $ = id => document.getElementById(id), views = { car: [776, 456], phone: [393, 851] };
   const scenes = 'idle listening working question asking done failed alarm letter letters nav warning themes gemini thread long fresh paused hearing where sent unheard bible'.split(' ');
   let theme = location.hash.slice(1) || 'tui', night = true;
   const both = m => Object.keys(views).forEach(v => $(v).contentWindow.postMessage(m, '*'));
