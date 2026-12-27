@@ -36,30 +36,28 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
   which is enough to make it connect.
 - **Phone calls** have no channel in Android Auto. The car names the address of its own Bluetooth, and the phone connects to that (`calls/HandsFree`, by way of the shell) and has calls go there. Without it
   they are on the phone's earpiece. An adapter can say `SKIP_THIS_BLUETOOTH` there. If the car can't be had, the call is on the phone's speaker, and that is said first.
+  The policy that takes the phone's music lets go of it during a call: Android's ringing tone over Bluetooth has the usage UNKNOWN, as some music has, and was taken for that (tried on the owner's phone against a
+  computer as the car's hands-free, 2026-12-27).
 - The wheel's voice button is a key like any other, and `Conversation.press` says what it means: while this listens, that was all; while a question is read out, that is cut short and the answer
   listened for (never the reading back of a message: what wasn't read out to its end isn't agreed to); while Gemini hears the driver, it is over; while an outcome is read out, silence; otherwise a fresh command, or in a phone call, the end of it.
   AARE ignores the button during a call, which left the owner's note without an end.
 - `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The map** is Waze or Google Maps (`car/CarMap.kt`).
-
-Waze comes in its car version, made with Android's own library for that (`androidx.car.app`): `aare/host/` plays the part of Android Auto, and is AARE's, without its knobs and dashboards. The app gets a
-surface of the car's screen and draws its map on it, and says what goes over it (a turn, a list, buttons), which `host/templates` draws with Compose. It trusts whoever holds
-`android.car.permission.TEMPLATE_RENDERER`, which no phone has, so this app makes it. From version 1.8 of the library on apps won't believe that any more, and then need their own list of hosts to have this one in it.
-Google Maps has a car version too, but over a private connection that only Google's Android Auto can make.
-
-So Google Maps is the phone's own, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
+**The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
 view. So nothing has to be done on the phone, locked or not. Found out about it:
 
 - Google Maps drops a `google.navigation:` or `geo:` link while the phone is locked, even on that display. The web form, `https://www.google.com/maps/dir/?api=1&…&dir_action=navigate`, it takes
   (11.71 on Android 14, 2026-12-27).
 - It sets off by itself only if it knows where the phone is. With no location yet it stops at the route, with a Start button to tap on the car's screen.
 - The rail's ✕ first presses the one button on the map app's notification, which leaves the route, and then removes its task, as when it is swiped away. Only removing it ends the route too, but Google Maps (26.50) then leaves a notification behind that nobody can take down. For the same reason only a notification with a running service behind it counts as a route. When the car goes it is left alone, for a link that only dropped.
+- Both apps have a version made for cars, and both show it to Google's Android Auto alone. Google Maps talks to it over a private connection. Waze uses Android's public library, and until version 1.8 of that anybody
+  who held `android.car.permission.TEMPLATE_RENDERER` was believed; Waze 5.30 has 1.9 and refused (2026-12-27). An app with an older one, as CoMaps has, can be shown: that worked, with AARE's host, in commit 075f0a8.
+- It draws about 20 pictures a second on the owner's Pixel 5, on a `TextureView` and on a `SurfaceView` alike. A display hands on up to 60 whatever a car asked for, so the encoder drops what is over the car's 30.
 - A route that runs already when the car connects is brought over, with its app's launcher intent.
 
 The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 on the owner's Pioneer, with a rail of 72 on the left and 408 for the map. Round the page is a black edge of 12 (`EDGE_DP`), because that car hides a few pixels at the edges of the picture without saying so. It is the same page, which lays itself out again
-as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. The rail makes the page fill the screen, or closes the map. The way to the map again
+as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. A list to choose from has the whole screen while it is up. The rail makes the page fill the screen, or closes the map. The way to the map again
 is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that `car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them.
 
 **New messages** (`live/Messages.kt`) come from the notifications of any app that posts a `MessagingStyle`, as Android Auto takes them. Only those the phone would sound for: a muted chat and Do Not Disturb keep
@@ -68,7 +66,7 @@ rings, and gone when it is tapped or read on the phone. The page shows `state.me
 
 **The certificate.** The Pioneer takes only one that Google issued. `CarCertificate` fetches it and the next ones, 45 days ahead; the state's `warnings` say when none came in time.
 
-**Shizuku** runs five helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), Google Maps (`LaunchHostService`), the car's Bluetooth for calls (`HandsFreeService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
+**Shizuku** runs five helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), the map (`LaunchHostService`), the car's Bluetooth for calls (`HandsFreeService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
 
 ## Listening
 
@@ -88,6 +86,7 @@ which is what `VoiceFeed` replaces for everyone. Either way the recording is pip
 Each of these was made to work on the owner's phone.
 
 - **Music**: NewPipe Debug through a `MediaBrowser` connection and `playFromSearch`. Needs notification access. NewPipe takes up to 30 s when YouTube is difficult.
+- **Lists of videos** (`router/Videos.kt`): a search of NewPipe's own, as a car may ask it, which finds channels too; what is newest on one comes from YouTube's feed for it.
 - **Playlists**: NewPipe gives a car its playlists as a tree (`playlists` at the root), and what is in them; playing one thing goes on with the rest of its list.
 - **Calls**: `TelecomManager.placeCall`, with the phone's own contacts. It says who first, and a press of the button then drops it.
 - **Bible**: the YouVersion app the same way, chapter then seek to the verse, paused at the end of the last.
@@ -101,7 +100,7 @@ Each of these was made to work on the owner's phone.
 - **Claude**: `helper/helper.py` on the tailnet, which gets what was said and gives back an answer, or a command in words that `Command.parse` knows. That one goes the same way as if it had been said, questions and all.
 - **Alarms**: the Stop button of the ringing alarm's own notification. Never `ACTION_DISMISS_ALARM`: with nothing ringing it switches off the *next* alarm.
 - **Gemini**: no app can send it words, so it is opened listening (`showAssist`) and hears the driver's recording as its microphone, by an audio policy that Shizuku runs. `VoiceFeed` holds the one copy of how.
-- **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook. What the phone's recogniser makes of either is only the first version. The recording goes to the helper, where Astra writes it down:
+- **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook. What the phone's recogniser makes of either is only the first version, and likewise of a **message**, which is only read back once Astra has written it down, however long that takes: the voice button ends the wait. The recording goes to the helper, where Astra writes it down:
   on 44 clips of the owner's from the car (2026-12-27) it got names and brands right, and phrases that Google left out. A note is written over when that comes; a thread waits for it. Without an answer the first version stays.
 - **Themes**: "set theme …", by name.
 

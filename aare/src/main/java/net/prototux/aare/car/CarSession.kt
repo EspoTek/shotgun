@@ -20,6 +20,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -119,6 +120,7 @@ class CarSession(
         // The head unit is waiting for an answer: the protocol before anything else.
         aap.start()
         scope.launch { Privileged.changes.collect { startAudio() } }
+        audio.addOnModeChangedListener(context.mainExecutor, callWatch)
     }
 
     fun stop() = aap.stop()
@@ -289,10 +291,12 @@ class CarSession(
         display!!.show()
         videoWatch.frameAt(SystemClock.elapsedRealtime())
         main.postDelayed(stallCheck, videoWatch.stallCheckMs)
+        main.postDelayed(pictureReport, REPORT_MS)
     }
 
     private fun stopPicture() {
         main.removeCallbacks(stallCheck)
+        main.removeCallbacks(pictureReport)
         display?.let {
             it.release()
             front.hide()
@@ -318,6 +322,15 @@ class CarSession(
             if (closed || display == null) return
             if (videoWatch.onStallTick(SystemClock.elapsedRealtime(), video!!.focused) is VideoWatch.StallAction.Redraw) display!!.invalidate()
             main.postDelayed(this, videoWatch.stallCheckMs)
+        }
+    }
+
+    /** How well the car keeps up, for the log: on the owner's second drive it didn't, and nothing said so. */
+    private val pictureReport = object : Runnable {
+        override fun run() {
+            if (closed || display == null) return
+            DiagLog.add("picture: ${video!!.report()}")
+            main.postDelayed(this, REPORT_MS)
         }
     }
 
@@ -418,7 +431,21 @@ class CarSession(
     /** Starts what isn't running yet and can. */
     private fun startAudio() {
         if (closed || !Privileged.now()) return
-        for ((type, channel) in ready) if (type !in outs) startAudio(type, channel)
+        for ((type, channel) in ready) if (type !in outs && !(type == AudioStreamType.AUDIO_STREAM_MEDIA && isInCall)) startAudio(type, channel)
+    }
+
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private var isInCall = audio.mode in CALLS
+
+    /**
+     * Music is let go of during a phone call. Nothing plays then, and Android's own ringing tone, in a call over Bluetooth, is of no kind at all, as some
+     * music is: it would go to the car as music, which the car doesn't play in a call, and the driver would hear nothing until somebody answered.
+     */
+    private val callWatch = AudioManager.OnModeChangedListener { mode ->
+        val before = isInCall
+        isInCall = mode in CALLS
+        if (closed || isInCall == before) return@OnModeChangedListener
+        if (isInCall) outs.remove(AudioStreamType.AUDIO_STREAM_MEDIA)?.stop() else startAudio()
     }
 
     private fun startAudio(type: AudioStreamType, channel: AudioChannel) {
@@ -494,6 +521,7 @@ class CarSession(
         val (refused, stranger) = session.certificateRefusal to session.pinRefusal
         main.post {
             closed = true
+            audio.removeOnModeChangedListener(callWatch)
             // Or it would go on out of the phone's own speaker.
             if (isPlaying && AudioStreamType.AUDIO_STREAM_MEDIA in outs) front.media(MediaButton.PAUSE)
             scope.cancel()
@@ -518,6 +546,8 @@ class CarSession(
 
     internal companion object {
         private const val TAG = "CarSession"
+        private const val REPORT_MS = 30_000L
+        private val CALLS = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
         private val H264 = MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
         private val STREAMS = setOf(AudioStreamType.AUDIO_STREAM_MEDIA, AudioStreamType.AUDIO_STREAM_GUIDANCE)
 

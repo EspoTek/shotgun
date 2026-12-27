@@ -111,7 +111,9 @@ class HandsFreeService(context: Context) : IHandsFree.Stub() {
     }
 
     private val adapter: BluetoothAdapter by lazy {
-        HiddenApi.exempt("Landroid/bluetooth/")
+        HiddenApi.exempt("Landroid/bluetooth/", "Landroid/app/ActivityThread;")
+        // Bluetooth is a part of Android that is updated by itself, and a process has to be told of those. An app's is; one of Shizuku's isn't.
+        Class.forName("android.app.ActivityThread").getDeclaredMethod("initializeMainlineModules").apply { isAccessible = true }.invoke(null)
         BluetoothManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(shell).adapter
     }
 

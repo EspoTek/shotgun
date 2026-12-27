@@ -73,7 +73,8 @@ export const home = {
       const [full, empty] = bar(battery / 100, 6);
       slot(facts, [day, date, battery, charging], () => [
         h('p.bright', {}, h('b', {}, day)),
-        h('p', {}, date.join(' ')),
+        // Ten letters fit beside the way to the playlists: "3 December", but "27 Dec".
+        h('p', {}, date.join(' ').length > 10 ? date.map((word) => word.slice(0, 3)).join(' ') : date.join(' ')),
         battery <= 20 && !charging && h('p.bad', { 'aria-label': `Phone ${battery}%` }, full, h('span.faint', {}, empty), ` ${battery}%`),
       ]);
     };

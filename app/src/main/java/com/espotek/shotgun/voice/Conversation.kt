@@ -89,7 +89,7 @@ class Conversation internal constructor(
 
     /**
      * The voice button. While this listens it was all the driver had to say, and nothing else ever ends that; while a question or an outcome is read out they
-     * have heard enough of it, and answer; while Gemini hears them, it is over. False when it is for a fresh command.
+     * have heard enough of it, and answer; while something better than what the phone heard is waited for, that will do; while Gemini hears them, it is over. False when it is for a fresh command.
      */
     fun press(): Boolean = exchange?.press() == true
 
@@ -132,7 +132,7 @@ class Conversation internal constructor(
         /** What the driver says is for Gemini to hear from now on. */
         private var geminiHears = false
 
-        /** The question or the outcome, while it is read out and needn't be heard to its end. */
+        /** The question or the outcome, while it is read out and needn't be heard to its end; or something else that a press ends. */
         private var reading: Job? = null
 
         /** Where a tapped answer to the open question goes. */
@@ -262,6 +262,20 @@ class Conversation internal constructor(
                 }
             }
             return outcome ?: Outcome("On its way.", isOver = false)
+        }
+
+        override suspend fun <T : Any> unlessPressed(doing: suspend () -> T?): T? = coroutineScope {
+            val waiting = async { doing() }
+            reading = waiting
+            try {
+                waiting.await()
+            } catch (e: CancellationException) {
+                // All of this is over, or only the waiting.
+                ensureActive()
+                null
+            } finally {
+                reading = null
+            }
         }
 
         override fun passOn(to: OutputStream, all: Boolean) {

@@ -12,6 +12,7 @@ import com.espotek.shotgun.router.Command.Call
 import com.espotek.shotgun.router.Command.Help
 import com.espotek.shotgun.router.Command.Playlist
 import com.espotek.shotgun.router.Command.Unknown
+import com.espotek.shotgun.router.Command.Videos
 import com.espotek.shotgun.router.MapApp.GOOGLE_MAPS
 import com.espotek.shotgun.router.MapApp.WAZE
 import com.espotek.shotgun.router.Service.SMS
@@ -154,6 +155,26 @@ class CommandTest {
         // It is handed over at the first words, so these must not look like it yet.
         "ask" to Unknown,
         "Gem" to Unknown,
+    )
+
+    @Test
+    fun videos() = check(
+        "play channel t3.gg" to Videos("t3.gg", isChannel = true),
+        "Play channel T3 dot GG" to Videos("T3 dot GG", isChannel = true),
+        "show me the Veritasium channel" to Videos("Veritasium", isChannel = true),
+        "show me the latest videos from Tom Scott" to Videos("Tom Scott", isChannel = true),
+        "play the newest from t3.gg" to Videos("t3.gg", isChannel = true),
+        "play channel" to Videos("", isChannel = true),
+        "Play search horsies" to Videos("horsies", isChannel = false),
+        "play search for horsies" to Videos("horsies", isChannel = false),
+        "search for horsies" to Videos("horsies", isChannel = false),
+        "search YouTube for sourdough" to Videos("sourdough", isChannel = false),
+        "show me videos about horsies" to Videos("horsies", isChannel = false),
+        "play search" to Videos("", isChannel = false),
+        "play Channel Orange" to Videos("Orange", isChannel = true),
+        "play Searching for Sugar Man" to Play("Searching for Sugar Man"),
+        "play Video Killed the Radio Star" to Play("Video Killed the Radio Star"),
+        "play my road trip playlist" to Playlist("road trip", pick = false),
     )
 
     @Test

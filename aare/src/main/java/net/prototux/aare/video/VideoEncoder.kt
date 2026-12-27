@@ -119,6 +119,8 @@ class VideoEncoder(
             int(MediaFormat.KEY_BITRATE_MODE, bitrateMode)
             // Keep frames flowing on a static screen so the head unit's decoder never stalls.
             if (MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER !in dropped) setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / 5)
+            // A display draws sixty times a second whatever the car asked for, and one that asked for thirty may take them all and fall behind.
+            if (MediaFormat.KEY_MAX_FPS_TO_ENCODER !in dropped) setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
             int(MediaFormat.KEY_PRIORITY, 0) // realtime
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) int(MediaFormat.KEY_LATENCY, 1)
             int(MediaFormat.KEY_MAX_B_FRAMES, 0)
@@ -146,6 +148,7 @@ class VideoEncoder(
                 listOf(MediaFormat.KEY_LATENCY, MediaFormat.KEY_PRIORITY, MediaFormat.KEY_MAX_B_FRAMES),
                 listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_BITRATE_MODE),
                 listOf(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER),
+                listOf(MediaFormat.KEY_MAX_FPS_TO_ENCODER),
             )
             var configured = false
             var lastError: Exception? = null

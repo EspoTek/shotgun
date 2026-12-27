@@ -33,6 +33,9 @@ internal interface Talk {
      */
     suspend fun surely(doing: suspend () -> Outcome): Outcome
 
+    /** What [doing] gives, or null once the driver presses the voice button: then they don't want to wait for it. */
+    suspend fun <T : Any> unlessPressed(doing: suspend () -> T?): T?
+
     /** Gives [to], which is closed in the end, the driver's voice from now on, and first [all] that was heard of this request. */
     fun passOn(to: OutputStream, all: Boolean)
 }

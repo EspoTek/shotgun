@@ -35,6 +35,7 @@ internal class Errands(private val app: App) {
     suspend fun carryOut(command: Command, talk: Talk): Outcome = when (command) {
         is Command.Play -> talk.play(command.what)
         is Command.Playlist -> talk.playlist(command)
+        is Command.Videos -> talk.videos(command)
         is Command.Call -> talk.call(command)
         is Command.Bible -> talk.playBible(command.passage)
         is Command.Message -> talk.message(command)
@@ -77,6 +78,22 @@ internal class Errands(private val app: App) {
             val song = if (said.pick && songs.size > 1) songs[maxOf(0, choose("Which one?", listOf(ALL_OF_IT) + shortNames(songs)) - 1)] else songs.first()
             working("Finding ${shortened(song.title)}…")
             return Outcome(remote.play(song))
+        } finally {
+            remote.close()
+        }
+    }
+
+    private suspend fun Talk.videos(said: Command.Videos): Outcome {
+        asked = asked(Kind.MUSIC, if (said.isChannel) "Channel" else "Search", newPipe, said.of)
+        val of = said.of.ifEmpty { ask(if (said.isChannel) "Which channel?" else "What should I search for?") }
+        working(if (said.isChannel) "Getting what's new from $of…" else "Searching for $of…")
+        val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
+        try {
+            val (title, videos) = if (said.isChannel) remote.newestOf(of) else of to remote.videosAbout(of)
+            asked = asked(Kind.MUSIC, if (said.isChannel) "Channel" else "Search", newPipe, title)
+            val video = videos[choose("Which one?", shortNames(videos))]
+            working("Finding ${shortened(video.title)}…")
+            return Outcome(remote.play(video))
         } finally {
             remote.close()
         }
@@ -150,11 +167,15 @@ internal class Errands(private val app: App) {
         val to = if (said.to.isEmpty()) said.sentTo(ask("Who to?")) else said
         working("Finding the chat…")
         val link = AndroidLink(app, token)
-        val message = to.address(link.chats())
+        val chats = link.chats()
+        val first = to.address(chats)
+        // Said in one go, with the words, or with a name that nobody has: that may be how the phone heard it.
+        val better = if (said.to.isEmpty() || first.chat != null && first.text.isEmpty()) null else astra()?.let { Command.parse(it, app.themeNames()) as? Command.Message }
+        val message = better?.address(chats)?.takeIf { it.chat != null } ?: first
         val chat = message.chat ?: throw CantDo("I can't find ${message.called} in your ${message.service?.let { "${it.title} " }.orEmpty()}chats.")
         val label = "${chat.service.title} to ${chat.name}"
         asked = asked(Kind.MESSAGE, label, chat.service.doer, chat.name)
-        val words = message.text.ifEmpty { ask("What should I say to ${chat.name}?") }
+        val words = message.text.ifEmpty { ask("What should I say to ${chat.name}?").let { answer -> astra() ?: answer } }
         // Said back with the full name: a misheard message to the wrong person can't be taken back.
         if (!agreed("$label: $words${if (words.last() in ".?!") "" else "."} Send it?")) throw CantDo("Not sent.")
         working(words)
@@ -182,7 +203,8 @@ internal class Errands(private val app: App) {
         working(about)
         val recording = recording
         return surely {
-            val better = recording?.let { writtenDown(it, isAnswer = said.isEmpty()) { command -> (command as? Command.Thread)?.about } } ?: about
+            val heard = recording?.let { heardByAstra(it, HEAR_AGAIN_MS) }
+            val better = (if (said.isEmpty()) heard else heard?.let { (Command.parse(it, app.themeNames()) as? Command.Thread)?.about })?.ifEmpty { null } ?: about
             T3(app, webhook).open(better)
             Outcome("T3 thread started: $better", isSaid = true, record = better)
         }
@@ -195,7 +217,9 @@ internal class Errands(private val app: App) {
         val file = CarNotes.save(app, note)
         recording?.let { recording ->
             app.scope.launch {
-                val better = writtenDown(recording, isAnswer = said.isEmpty()) { command -> (command as? Command.Note)?.text } ?: return@launch
+                val heard = heardByAstra(recording, HEAR_AGAIN_MS) ?: return@launch
+                val better = if (said.isEmpty()) heard else (Command.parse(heard, app.themeNames()) as? Command.Note)?.text.orEmpty()
+                if (better.isEmpty()) return@launch Unit.also { Log.w(TAG, "Astra heard no note") }
                 try {
                     CarNotes.rewrite(app, file, better)
                 } catch (e: IOException) {
@@ -207,19 +231,21 @@ internal class Errands(private val app: App) {
     }
 
     /**
-     * What [recording] says, by Astra, who hears more than the phone does. When it [isAnswer] that is all of it, and otherwise what [ofCommand] finds
-     * in it as a command. Null when there is no telling: then what the phone heard has to do.
+     * What the driver said last, as Astra writes it down, for as long as that takes. Null when they press the button instead of waiting, or when it can't
+     * be had: then what the phone heard has to do.
      */
-    private suspend fun writtenDown(recording: ByteArray, isAnswer: Boolean, ofCommand: (Command) -> String?): String? {
-        val all = try {
-            untilAnswered(HEAR_AGAIN_MS) { Helper(app).hear(recording) }
-        } catch (e: IOException) {
-            Log.w(TAG, "Astra didn't answer", e)
-            return null
-        }
-        // Its way of saying that it couldn't make out a thing.
-        if (all == "[unclear]") return null
-        return if (isAnswer) all else ofCommand(Command.parse(all, app.themeNames()))?.ifEmpty { null }.also { if (it == null) Log.w(TAG, "Astra heard something else") }
+    private suspend fun Talk.astra(): String? = recording?.let { recording ->
+        working("Writing it down…")
+        unlessPressed { heardByAstra(recording, again = emptyList()) }
+    }
+
+    /** What [recording] says, by Astra, who hears more than the phone does. Asked again after each of [again] while there is no answer, and then null. */
+    private suspend fun heardByAstra(recording: ByteArray, again: List<Long>): String? = try {
+        // The one in brackets is its way of saying that it couldn't make out a thing.
+        untilAnswered(again) { Helper(app).hear(recording) }.takeUnless { it == "[unclear]" }
+    } catch (e: IOException) {
+        Log.w(TAG, "Astra didn't answer", e)
+        null
     }
 
     private suspend fun Talk.stopTheAlarm(): Outcome {

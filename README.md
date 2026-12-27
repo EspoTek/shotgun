@@ -10,10 +10,11 @@ handed to the app that does it, and asks Claude about anything else. Everything 
 |---|---|
 | "Play Sultans of Swing" | plays it in NewPipe |
 | "Show my playlists", "Play my road trip playlist" | your playlists in NewPipe: say which one, or touch it |
+| "Play channel t3.gg", "Play search horsies" | the channel's newest videos, or what a search finds: say which one, or touch it |
 | "Call Mum", "Ring Dave at work" | says who, and calls them through the car; the voice button hangs up |
 | "Play John 3:16" | plays that verse in the Bible app |
-| "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | reads it back, and sends it once you say yes |
-| "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked: Waze in its car version, Google Maps as on the phone |
+| "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | has Astra write it down, reads it back, and sends it once you say yes |
+| "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked |
 | "Take a note ring the plumber" | saves it in Documents/Car notes, and has Astra write it down properly a few seconds later |
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |
@@ -48,7 +49,7 @@ It needs Java 17, the Android SDK, and two files that are never committed:
 - `keystore.properties`: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Android takes an update only from the key the installed copy has.
 
 For Claude's answers, and for notes and threads as you said them, run [helper/helper.py](helper/helper.py) on a computer that is always on, where Claude Code and Codex are signed in, and
-put it on your tailnet. It keeps Claude Code open, because starting that takes five seconds and an answer one. The recordings of notes and of what threads are about go through it to OpenAI,
+put it on your tailnet. It keeps Claude Code open, because starting that takes five seconds and an answer one. The recordings of notes, messages and what threads are about go through it to OpenAI,
 where GPT-6.3 Astra writes them down; nothing else you say does. `WORDS` can name a file of names it should know, one on each line:
 
 ```sh
@@ -68,8 +69,6 @@ Many cars take only a certificate that Google issued. The app fetches the one in
 [iscle/android-auto-certificates](https://github.com/iscle/android-auto-certificates), checks it, and gets the next one before it runs out.
 
 With Tailscale, exclude Shotgun under App split tunneling: an app inside a VPN may not use the car's Wi-Fi. It reaches the tailnet all the same, by way of Shizuku.
-
-AARE itself has to be uninstalled, not only switched off: both make the permission by which Waze knows who may show its car version.
 
 To try it without a car: `adb shell am start-foreground-service -n com.espotek.shotgun/net.prototux.aare.service.ProjectionService -a net.prototux.aare.TEST`, then
 `adb forward tcp:5277 localabstract:aare_hu`, and AARE's desktop head unit.

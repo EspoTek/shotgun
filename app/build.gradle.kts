@@ -86,6 +86,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
+    // For its media browser, which can search. Android's own can't.
+    implementation(libs.androidx.media)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     // Runs the one class that gives Gemini the driver's words with the rights adb has. See router/VoiceFeed.kt.

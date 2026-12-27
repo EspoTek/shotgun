@@ -8,7 +8,7 @@ export const ASK = 'What’ll it be?';
 export const TRY = ['play sultans of swing', 'tell mum i’m on my way', 'navigate to bunnings', 'take a note', 'play john 3 16', 'gemini'];
 
 // A question to the driver, and its answer, look like a tool call in Claude Code and t3tui: Music(Sultans of Swing).
-const TOOL = { bible: 'Bible', call: 'Call', gemini: 'Gemini', alarm: 'Alarm', music: 'Music', note: 'Note', theme: 'Theme', thread: 'T3' };
+const TOOL = { bible: 'Bible', call: 'Call', alarm: 'Alarm', music: 'Music', note: 'Note', theme: 'Theme', thread: 'T3' };
 
 /** The name of the tool: WhatsApp for a message by WhatsApp, Google Maps for directions with it. */
 export const tool = (command) => TOOL[command.kind] ?? command.app ?? command.label;

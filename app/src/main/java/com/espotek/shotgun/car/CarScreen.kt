@@ -16,6 +16,7 @@ import com.espotek.shotgun.router.MapApp
 import com.espotek.shotgun.router.PhoneAccess
 import com.espotek.shotgun.router.endCall
 import com.espotek.shotgun.router.isInCall
+import com.espotek.shotgun.router.link
 import com.espotek.shotgun.router.packageName
 import com.espotek.shotgun.router.takeCall
 import com.espotek.shotgun.stage.Host
@@ -35,6 +36,8 @@ import net.prototux.aare.car.Car
 import net.prototux.aare.car.CarFront
 import net.prototux.aare.car.MediaButton
 import net.prototux.aare.car.Playing
+import net.prototux.aare.launch.AppView
+import net.prototux.aare.privileged.Privileged
 
 /**
  * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the right. A [Rail] on the left of the map
@@ -55,9 +58,12 @@ class CarScreen(private val app: App) : CarFront, Host {
 
         /** How wide the page is with the map beside it: 320 on the owner's car, which leaves the map as wide as a phone. */
         val beside = window.resources.displayMetrics.widthPixels * 2 / 5
-        var map: CarMap? = null
+        var map: AppView? = null
         var which: MapApp? = null
         var isMapSeen = false
+
+        /** There is a list to choose from, of names that need the width of the screen. */
+        var isChoosing = false
 
         val root = FrameLayout(window).apply {
             addView(stage)
@@ -90,6 +96,12 @@ class CarScreen(private val app: App) : CarFront, Host {
         shown = now
         now.stage.shown(true)
         arrange(now)
+        now.scope.launch {
+            app.live.state.map { it.voice.options.size > A_FEW }.distinctUntilChanged().collect {
+                now.isChoosing = it
+                arrange(now)
+            }
+        }
         // Directions that are running already, from before the link dropped or from the phone, belong here now.
         val before = left.takeIf { isBack() }
         left = null
@@ -178,7 +190,6 @@ class CarScreen(private val app: App) : CarFront, Host {
     override fun night(isNight: Boolean) {
         this.isNight = isNight
         shown?.stage?.night = isNight
-        shown?.map?.night(isNight)
     }
 
     // --- from the page
@@ -199,54 +210,56 @@ class CarScreen(private val app: App) : CarFront, Host {
 
     /**
      * Starts directions to [place] in [which], here on the car's screen, and comes back once it is there; without a place, those it is showing
-     * already. The phone stays locked, if it is.
+     * already. The phone stays locked, if it is: see [AppView].
      */
     suspend fun directions(which: MapApp, place: String?) {
         val now = shown ?: throw CantDo("The car isn't connected.")
+        if (!Privileged.now()) throw CantDo("Shizuku is off on your phone, so I can't open ${which.title} here.")
+        val link = place?.let(which::link)
         if (now.which != which) {
             closeMap()
-            /** Null for there, or why it isn't. */
-            val there = CompletableDeferred<String?>()
-            val map = CarMap.of(which, now.window, place, onThere = { there.complete(null) }, onGone = {
-                there.complete(it)
-                mapGone(it)
-            })
-            map.night(isNight)
+            val there = CompletableDeferred<AppView.Is>()
+            val map = AppView(now.window, which.packageName, link, now.window.resources.displayMetrics.densityDpi) {
+                if (it != AppView.Is.Starting) there.complete(it)
+                if (it is AppView.Is.Gone) mapGone(it)
+            }
             now.map = map
             now.which = which
             // Under the page. It keeps its size when it isn't seen: a new one would have it draw itself all over again.
-            now.root.addView(map.view, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { setMargins(now.rail.wide, 0, now.beside, 0) })
+            now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { setMargins(now.rail.wide, 0, now.beside, 0) })
             now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
             show(map = true)
-            val why = withTimeoutOrNull(MAP_MS) { there.await().orEmpty() } ?: "no answer"
-            if (why.isEmpty()) return
-            Log.w(TAG, "${which.title}: $why")
-            closeMap()
-            throw CantDo("${which.title} didn't open.")
+            when (val outcome = withTimeoutOrNull(MAP_MS) { there.await() }) {
+                AppView.Is.There -> return
+                else -> {
+                    Log.w(TAG, "${which.title}: ${outcome ?: "no answer"}")
+                    closeMap()
+                    throw CantDo("${which.title} didn't open.")
+                }
+            }
         }
-        place?.let(now.map!!::open)
+        link?.let(now.map!!::open)
         show(map = true)
     }
 
-    private fun mapGone(why: String) {
-        Log.w(TAG, "The map is gone: $why")
+    private fun mapGone(how: AppView.Is.Gone) {
+        Log.w(TAG, "The map is gone: ${how.why}")
         closeMap()
     }
 
     private fun closeMap() {
         val now = shown ?: return
         val map = now.map ?: return
-        val which = now.which!!
         now.map = null
         now.which = null
         now.stage.map = null
         show(map = false)
-        map.view.visibility = View.INVISIBLE
+        map.visibility = View.INVISIBLE
         // Not now.scope: when the car goes meanwhile, the app has to end all the same.
         app.scope.launch {
-            PhoneAccess.connected.value?.leaveRoute(which.packageName)
+            PhoneAccess.connected.value?.leaveRoute(map.packageName)
             map.close(andApp = true)
-            now.root.removeView(map.view)
+            now.root.removeView(map)
         }
     }
 
@@ -259,19 +272,23 @@ class CarScreen(private val app: App) : CarFront, Host {
     }
 
     private fun arrange(now: Shown) {
-        now.stage.isBesideMap = now.isMapSeen
+        val isBeside = now.isMapSeen && !now.isChoosing
+        now.stage.isBesideMap = isBeside
         // Next to the map there is no edge of the screen on that side.
-        now.stage.setPadding(if (now.isMapSeen) 0 else now.edge, now.edge, now.edge, now.edge)
-        now.stage.layoutParams = FrameLayout.LayoutParams(if (now.isMapSeen) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
+        now.stage.setPadding(if (isBeside) 0 else now.edge, now.edge, now.edge, now.edge)
+        now.stage.layoutParams = FrameLayout.LayoutParams(if (isBeside) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
         // Not gone: its surface would go with it, and the map would start again.
-        now.map?.view?.visibility = if (now.isMapSeen) View.VISIBLE else View.INVISIBLE
-        now.rail.visibility = if (now.isMapSeen) View.VISIBLE else View.GONE
+        now.map?.visibility = if (isBeside) View.VISIBLE else View.INVISIBLE
+        now.rail.visibility = if (isBeside) View.VISIBLE else View.GONE
     }
 
     private companion object {
         const val TAG = "CarScreen"
 
         const val EDGE_DP = 12
+
+        /** Yes and no fit next to the map. */
+        const val A_FEW = 2
 
         /** Shizuku starts a process for it, and the map app has to start too. */
         const val MAP_MS = 20_000L

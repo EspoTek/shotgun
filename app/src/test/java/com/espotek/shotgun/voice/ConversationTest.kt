@@ -136,6 +136,27 @@ class ConversationTest {
     }
 
     @Test
+    fun theButtonEndsAWaitForSomethingBetterAndNothingElse() = test {
+        carryOut = { _, talk -> talk.working("Writing it down…"); Outcome(talk.unlessPressed<String> { awaitCancellation() } ?: "as the phone heard it") }
+        conversation.say("message Mum late", mic)
+        until(Phase.WORKING)
+        settle()
+        assertTrue(conversation.press())
+        assertEquals("as the phone heard it", until(Phase.DONE).text)
+        carryOut = { _, talk -> Outcome(talk.unlessPressed { delay(20); "better" } ?: "worse") }
+        conversation.say("message Mum late", mic)
+        assertEquals("better", until { it.phase == Phase.DONE && it.text != "as the phone heard it" }.text)
+        // Dropped for something else, it is over altogether.
+        carryOut = { _, talk -> Outcome(talk.unlessPressed<String> { awaitCancellation() } ?: "never") }
+        conversation.say("message Mum late", mic)
+        settle()
+        conversation.cancel()
+        settle()
+        assertLetGo()
+        assertFalse(shown.any { it.text == "never" })
+    }
+
+    @Test
     fun theRecordingIsOfTheLastThingSaidAndNoneOfWhatWasTapped() = test {
         val recordings = ArrayList<String?>()
         carryOut = { _, talk ->

@@ -6,6 +6,8 @@ sealed interface Command {
     data class Play(val what: String) : Command
     /** The playlist called [name], or one to be chosen: all of it, or with [pick] one thing out of it. */
     data class Playlist(val name: String, val pick: Boolean) : Command
+    /** One to be chosen among the videos about [of], or the newest of the channel [of]. */
+    data class Videos(val of: String, val isChannel: Boolean) : Command
     /** [to] is a name or a number. [line] is which of their numbers, when that was said. */
     data class Call(val to: String, val line: Line?) : Command
     /** [passage] is null when the driver asked for a verse without saying which. */
@@ -41,7 +43,7 @@ sealed interface Command {
             question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
-            val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: play(text)
+            val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: videos(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
             val isDoubtful = theme is SetTheme && theme.among.isEmpty() && theme.called.isNotEmpty()
             val understood = if (isDoubtful) other ?: theme else theme ?: other
@@ -213,6 +215,19 @@ sealed interface Command {
         private fun playlist(text: String): Command? = playlists.firstNotNullOfOrNull { (pick, pattern) ->
             rest(text, pattern)?.let { name -> Playlist(name, pick = pick || name.isEmpty()) }
         }
+
+        private val channels = arrayOf(
+            pattern("(?:play|put on|show|open|browse|list|see|view)(?: me)?(?: the| my)? channel(?: called| named)?( .*)?"),
+            pattern("(?:play|put on|show|open|browse|list|see|view)(?: me)?(?: the)? (.+) channel"),
+            pattern("(?:(?:play|show|list|see|view|what are)(?: me)? )?(?:the )?(?:latest|newest|recent|most recent|new)(?: videos?| ones?)? (?:from|by|on)( .+)"),
+        )
+        private val searches = arrayOf(
+            pattern("(?:play|do|run)(?: me)?(?: an?| the)? search(?: for| about| of)?( .*)?"),
+            pattern("search(?: (?:youtube|new ?pipe|videos|for videos))?(?: (?:for|about|of))?( .*)?"),
+            pattern("(?:play|show|list|find|get)(?: me)?(?: some| the| a list of| lists? of)? (?:videos|clips)(?: (?:about|of|on|for|with|called))?( .*)?"),
+        )
+
+        private fun videos(text: String): Command? = rest(text, *channels)?.let { Videos(it, isChannel = true) } ?: rest(text, *searches)?.let { Videos(it, isChannel = false) }
 
         private val plays = arrayOf(pattern("(?:play|put on|listen to)(?: me)?( .*)?"))
         private val reads = arrayOf(pattern("(?:play|put on|listen to|read|open)(?: me)?( .*)?"))
