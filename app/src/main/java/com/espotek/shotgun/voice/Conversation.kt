@@ -36,7 +36,7 @@ class Conversation internal constructor(
     private val scope: CoroutineScope,
     private val live: Live,
     private val themes: () -> List<ThemeName>,
-    /** Opens the microphone. `closed` is called if it closes by itself, as the car's does when its button is pressed. */
+    /** Opens the microphone. `closed` is called if it closes by itself, as the car's does when the car goes. */
     private val listenTo: (Mic, closed: () -> Unit) -> Ears,
     /** Says something, and returns when that's over: false when it wasn't said to its end. */
     private val say: suspend (String) -> Boolean,
@@ -78,8 +78,11 @@ class Conversation internal constructor(
         exchange?.finish()
     }
 
-    /** Cuts the question that is being read out short, and listens for its answer. False when there is none that may be. */
-    fun skipQuestion(): Boolean = exchange?.skipQuestion() == true
+    /**
+     * The voice button. While this listens it was all the driver had to say, and nothing else ever ends that; while a question is read out they have heard
+     * enough of it, and answer; while Gemini hears them, it is over. False when it is for a fresh command.
+     */
+    fun press(): Boolean = exchange?.press() == true
 
     /** Drops what is under way, at once and silently. */
     fun cancel() {
@@ -115,9 +118,6 @@ class Conversation internal constructor(
         private var heard = ""
         private var ears: Ears? = null
 
-        /** The microphone has closed by itself. */
-        private var isClosed = false
-
         /** What the driver says is for Gemini to hear from now on. */
         private var geminiHears = false
 
@@ -148,20 +148,21 @@ class Conversation internal constructor(
             ears?.finish()
         }
 
-        fun skipQuestion(): Boolean {
-            val reading = reading ?: return false
-            reading.cancel()
+        fun press(): Boolean {
+            val reading = reading
+            when {
+                geminiHears -> cancel()
+                ears != null -> finish()
+                reading != null -> reading.cancel()
+                else -> return false
+            }
             return true
         }
 
-        private fun open(): Ears {
-            isClosed = false
-            return listenTo(mic, ::closed).also { ears = it }
-        }
+        private fun open(): Ears = listenTo(mic, ::closed).also { ears = it }
 
-        /** The button was pressed again, or the car has gone. While this listens that was all. Gemini would go on, and hear nobody. */
+        /** The microphone has closed by itself, as when the car goes. Gemini would go on, and hear nobody. */
         private fun closed() {
-            isClosed = true
             if (!geminiHears) finish() else if (exchange === this) cancel()
         }
 
@@ -239,11 +240,6 @@ class Conversation internal constructor(
 
         override fun passOn(to: OutputStream, all: Boolean) {
             geminiHears = true
-            // After its name alone and then the button, what it is to hear is still to come.
-            if (isClosed && !all) {
-                ears?.close()
-                ears = null
-            }
             (ears ?: open()).passOn(to, all)
         }
 
@@ -273,7 +269,7 @@ class Conversation internal constructor(
             }
         }?.also { heard = it }
 
-        /** Returns early when [skipQuestion] cuts it short. */
+        /** Returns early when [press] cuts it short. */
         private suspend fun readOut(question: String) = coroutineScope {
             val saying = launch { say(question) }
             reading = saying
@@ -285,15 +281,14 @@ class Conversation internal constructor(
         }
 
         /**
-         * The driver's next words. With [orGemini], doesn't wait for the end of what is meant for Gemini: that goes on
-         * being recorded, for Gemini to hear the rest itself.
+         * The driver's next words. With [orGemini], what is meant for Gemini goes on being recorded, for Gemini to hear that and what follows itself.
          */
         private suspend fun hear(prompt: String?, options: List<String>, orGemini: Boolean): String {
             fun showHeard(words: String) = show(Voice(Phase.LISTENING, words, prompt, text = prompt.orEmpty(), options = options, command = asked))
             showHeard("")
             val opened = open()
             try {
-                return opened.words(::showHeard) { text, isAll -> (orGemini && isForGemini(text, isAll)).also { geminiHears = it } }
+                return opened.words(::showHeard).also { geminiHears = orGemini && Command.parse(it, themes()) is Command.Gemini }
             } finally {
                 if (!geminiHears) {
                     opened.close()
@@ -301,9 +296,6 @@ class Conversation internal constructor(
                 }
             }
         }
-
-        /** As soon as there is more than its name. Gemini would take that by itself for the whole question. */
-        private fun isForGemini(text: String, isAll: Boolean) = (Command.parse(text, themes()) as? Command.Gemini)?.let { isAll || !it.alone } == true
 
         private fun show(voice: Voice) {
             if (exchange === this) live.change { it.copy(voice = voice) }

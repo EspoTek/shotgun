@@ -50,14 +50,12 @@ class ConversationTest {
         var isFinished = false
         val passedOn = ArrayList<Boolean>()
         private lateinit var partial: (String) -> Unit
-        private lateinit var enough: (String, Boolean) -> Boolean
 
-        override suspend fun words(partial: (String) -> Unit, enough: (text: String, isAll: Boolean) -> Boolean): String {
+        override suspend fun words(partial: (String) -> Unit): String {
             this.partial = partial
-            this.enough = enough
-            return result.await().also { enough(it, true) }
+            return result.await()
         }
-        fun hears(text: String) = if (enough(text, false)) result.complete(text) else partial(text).let { true }
+        fun hears(text: String) = partial(text)
         override fun finish() { isFinished = true }
         override fun passOn(to: OutputStream, all: Boolean) { passedOn += all }
         override fun close() { isOpen = false }
@@ -122,11 +120,13 @@ class ConversationTest {
         until { it.prompt == "What's the note?" && it.phase == Phase.SPEAKING }
         settle()
         assertTrue(opened.isEmpty())
-        assertTrue(conversation.skipQuestion())
+        assertTrue(conversation.press())
         until { it.prompt == "What's the note?" && it.phase == Phase.LISTENING }
         assertEquals(listOf("What's the note?"), cutOff)
-        assertFalse("there is nothing left to cut short", conversation.skipQuestion())
         settle()
+        assertFalse(opened.single().isFinished)
+        assertTrue(conversation.press())
+        assertTrue(opened.single().isFinished)
         speech = CompletableDeferred(Unit)
         opened.single().result.complete("ring the plumber")
         assertEquals("ring the plumber", until(Phase.DONE).text)
@@ -141,7 +141,7 @@ class ConversationTest {
         conversation.say("message Mum late", mic)
         until { it.phase == Phase.SPEAKING }
         settle()
-        assertFalse(conversation.skipQuestion())
+        assertFalse(conversation.press())
         assertTrue(cutOff.isEmpty())
         conversation.cancel()
         settle()
@@ -387,9 +387,13 @@ class ConversationTest {
         }
         conversation.listen(mic)
         settle()
-        opened.single().hears("Gemini")
-        assertEquals("Gemini", now().heard)
-        opened.single().hears("Gemini turn")
+        opened.single().hears("Gemini turn on")
+        settle()
+        assertEquals("Gemini turn on", now().heard)
+        // Not before the driver says that was all.
+        assertTrue(opened.single().passedOn.isEmpty())
+        assertTrue(conversation.press())
+        opened.single().result.complete("Gemini turn on the lights")
         settle()
         assertEquals(listOf(true), opened.single().passedOn)
         assertTrue(opened.single().isOpen)
@@ -421,10 +425,10 @@ class ConversationTest {
             talksToGemini(if (isConnected) CompletableDeferred(Unit) else CompletableDeferred())
             conversation.listen(mic)
             settle()
-            opened.last().hears("Gemini turn")
+            opened.last().result.complete("Gemini turn on the lights")
             settle()
             assertEquals(if (isConnected) listOf(true) else emptyList(), opened.last().passedOn)
-            opened.last().closesByItself()
+            assertTrue(conversation.press())
             assertEquals(Voice(), now())
             settle()
             assertLetGo()
@@ -439,9 +443,17 @@ class ConversationTest {
         conversation.say("Gemini", mic)
         settle()
         assertEquals(listOf(false), opened.last().passedOn)
-        opened.last().closesByItself()
+        assertTrue(conversation.press())
         settle()
         assertLetGo()
+    }
+
+    @Test
+    fun aPressIsForAFreshCommandWhenNothingListens() = test {
+        assertFalse(conversation.press())
+        conversation.say("play jazz", mic)
+        until(Phase.DONE)
+        assertFalse(conversation.press())
     }
 
     @Test
@@ -449,7 +461,7 @@ class ConversationTest {
         talksToGemini(CompletableDeferred(Unit))
         conversation.listen(mic)
         settle()
-        opened[0].closesByItself()
+        assertTrue(conversation.press())
         assertTrue(opened[0].isFinished)
         opened[0].result.complete("Gemini turn on the lights")
         settle()
@@ -457,15 +469,14 @@ class ConversationTest {
         assertEquals(Phase.WORKING, now().phase)
         assertEquals(1, opened.size)
 
-        // There is nothing more in that recording for it to hear, so it gets a new one.
+        // Its name alone: what it is to hear is still to come, in the same recording.
         conversation.listen(mic)
         settle()
-        opened[1].closesByItself()
+        assertTrue(conversation.press())
         opened[1].result.complete("Gemini")
         settle()
-        assertEquals(emptyList<Boolean>(), opened[1].passedOn)
-        assertEquals(listOf(false), opened[2].passedOn)
-        assertEquals(listOf(false, false, true), opened.map { it.isOpen })
+        assertEquals(listOf(false), opened[1].passedOn)
+        assertEquals(listOf(false, true), opened.map { it.isOpen })
         conversation.cancel()
         settle()
         assertLetGo()

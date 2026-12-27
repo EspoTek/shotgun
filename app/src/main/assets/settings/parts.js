@@ -136,7 +136,7 @@ const SAYINGS = [
   ['note', 'Notes', ['Take a note: ring the plumber'], 'They are in Documents, in Car notes.'],
   ['thread', 'T3', ['Open a thread about the login page', 'Ask T3 to check the backups']],
   ['alarm', 'Alarms', ['Stop the alarm'], 'Only one that is ringing.'],
-  ['gemini', 'Gemini', ['Gemini, turn on the lights'], 'Anything else you would ask it works too.'],
+  ['gemini', 'Gemini', ['Gemini, turn on the lights'], 'Anything else you would ask it works too. If it says to unlock the phone: in the Gemini app, open Settings, then Gemini on lock screen.'],
   ['mic', 'Help', ['Help', 'What can I say?'], 'It reads out what it can do. Press the voice button to cut in.'],
 ];
 

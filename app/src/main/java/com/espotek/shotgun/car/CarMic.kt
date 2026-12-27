@@ -9,19 +9,7 @@ import java.io.PipedOutputStream
 
 /** The car's microphone. */
 internal class CarMic(private val car: () -> Car?) : Mic {
-    private var recording: CarRecording? = null
-
-    override fun open(): Mic.Recording {
-        val car = car() ?: throw CantDo("The car isn't connected.")
-        return CarRecording(car).also { recording = it }
-    }
-
-    /** As if the driver had said all there was to say: whoever reads it hears the end. False when nobody is listening. */
-    fun hangUp(): Boolean {
-        val open = recording?.takeIf { !it.isOver } ?: return false
-        open.close()
-        return true
-    }
+    override fun open(): Mic.Recording = CarRecording(car() ?: throw CantDo("The car isn't connected."))
 
     /** What the car sends waits in a pipe until it is read. */
     private class CarRecording(car: Car) : Mic.Recording {
@@ -29,8 +17,7 @@ internal class CarMic(private val car: () -> Car?) : Mic {
         private val into = PipedOutputStream(sound)
 
         @Volatile
-        var isOver = false
-            private set
+        private var isOver = false
 
         private val handle = car.openMicrophone(::heard, ::ended) ?: throw CantDo("The car didn't give me its microphone.")
 

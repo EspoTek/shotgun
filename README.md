@@ -19,6 +19,8 @@ handed to the app that does it. Everything it shows is a **theme**, which is an 
 | "Help", "what can I say" | reads out what it can do; the voice button cuts in |
 | "Set theme sprinkle party", "next theme", "what themes are there" | changes how it all looks |
 
+It listens until you press the voice button again, however long you pause.
+
 ## Themes
 
 Seven come with it: **Terminal** (t3tui, with Shifty the Tapir), **Everyday**, **Sprinkle Party**, **Tape Deck**, **Headline**, **Topo** and **Quest**. In the car nothing in them moves. Each has settings of its own on the phone, under Settings > Themes, and any can be copied,

@@ -42,15 +42,20 @@ internal class Dictation private constructor(
 
     private sealed interface Event {
         data object Ready : Event
+        data object Speaks : Event
+        /** For now: there may be more. */
+        data object Pauses : Event
         data class Partial(val text: String) : Event
-        /** The driver has stopped talking, as it hears it, or says so with [finish]. */
-        data object Ended : Event
+        /** What was said up to a pause, for good. */
+        data class Segment(val text: String) : Event
         data object Finished : Event
-        data class Result(val text: String) : Event
-        data class Failed(val error: Int) : Event
+        /** The recogniser is done, with an [error] or without. */
+        data class Over(val error: Int?) : Event
     }
 
-    /** The recognizer can be done with a short word before it has said what it was, so its end isn't the end of this. */
+    /** From where the driver stopped talking until after they started again, in pieces of the [tape]. */
+    private val pauses = ArrayList<IntRange>()
+
     private fun record() {
         val buffer = ByteArray(PIECE)
         val meter = LevelMeter(Mic.RATE)
@@ -69,7 +74,7 @@ internal class Dictation private constructor(
         }
     }
 
-    override suspend fun words(partial: (String) -> Unit, enough: (text: String, isAll: Boolean) -> Boolean): String {
+    override suspend fun words(partial: (String) -> Unit): String {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) throw CantDo("Your phone has no speech recognition.")
         try {
             // What is said meanwhile isn't lost: the recording is under way.
@@ -79,80 +84,98 @@ internal class Dictation private constructor(
                     else "I can't hear you while your phone is locked. On your phone, open Shotgun's settings and let it display over other apps.",
                 )
             }
-            val (source, sink) = ParcelFileDescriptor.createPipe()
-            val hearing = tape.playTo(ParcelFileDescriptor.AutoCloseOutputStream(sink), all = true)
-            this.hearing = hearing
-            if (isFinished) hearing.stop()
-            try {
-                // Android's recogniser now and then never starts and never says so (seen on Android 14, about once in
-                // sixty times). It is then started once more, on the same pipe, where what was said meanwhile waits.
-                repeat(2) {
-                    recognize(source, hearing, partial, enough)?.let { return it }
-                    Log.w(TAG, "The recogniser didn't start")
+            val heard = Heard()
+            var fruitless = 0
+            while (true) {
+                val before = heard.segments.size
+                val from = SystemClock.elapsedRealtime()
+                val over = recognize(heard, partial)
+                if (isFinished) {
+                    return heard.all().ifBlank { throw failure(over?.error ?: SpeechRecognizer.ERROR_NO_MATCH) }
                 }
-                throw CantDo("Speech recognition didn't start. Press the button again.")
-            } finally {
-                hearing.stop()
-                source.close()
+                // Only the driver ends this. Whatever made the recogniser stop, another takes over where it was.
+                Log.w(TAG, "The recogniser stopped by itself: ${over ?: "it never started"}")
+                heard.partial = ""
+                fruitless = if (heard.segments.size > before || SystemClock.elapsedRealtime() - from > FRUITLESS_MS) 0 else fruitless + 1
+                if (fruitless == TRIES) throw if (over?.error == null) CantDo("Speech recognition didn't start. Press the button again.") else failure(over.error)
             }
         } finally {
             FrontActivity.leave()
         }
     }
 
-    /** What was said, or null when the recogniser never started. */
-    private suspend fun recognize(source: ParcelFileDescriptor, hearing: Tape.Listener, partial: (String) -> Unit, enough: (String, Boolean) -> Boolean): String? {
+    private class Heard {
+        val segments = ArrayList<String>()
+        var partial = ""
+
+        /** The piece of the tape that comes after the last segment. */
+        var from = 0
+
+        fun all() = (segments + partial).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    /**
+     * Adds what is said to [heard] until the recogniser is done, and returns how that came: with [finish], or by itself. Null when it never
+     * started, which Android's now and then doesn't, and never says so (seen on Android 14, about once in sixty times).
+     */
+    private suspend fun recognize(heard: Heard, partial: (String) -> Unit): Event.Over? {
+        val (source, sink) = ParcelFileDescriptor.createPipe()
+        val hearing = tape.playTo(ParcelFileDescriptor.AutoCloseOutputStream(sink), heard.from)
+        this.hearing = hearing
+        // The end of the pipe is what tells it that this was all.
+        if (isFinished) hearing.stop()
         val happened = Channel<Event>(Channel.UNLIMITED)
         val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
         try {
             recognizer.setRecognitionListener(Reports(happened))
             recognizer.startListening(request(source))
-            if (withTimeoutOrNull(READY_MS) { happened.receive() }?.also { if (it is Event.Failed) throw failure(it.error) } == null) return null
+            when (val first = withTimeoutOrNull(READY_MS) { happened.receive() }) {
+                null -> return null
+                is Event.Over -> return first
+                else -> Unit
+            }
             events = happened
-
-            var heard = ""
-            var isEnding = isFinished
-            var until = SystemClock.elapsedRealtime() + if (isEnding) ANSWER_MS else LONGEST_MS
+            var until = if (isFinished) SystemClock.elapsedRealtime() + ANSWER_MS else null
+            var quietFrom: Int? = null
             while (true) {
-                // Out of time: that was all of it, and if that was known already, there will be no answer.
-                val event = withTimeoutOrNull(until - SystemClock.elapsedRealtime()) { happened.receive() } ?: if (isEnding) Event.Result("") else Event.Finished
+                val event = when (val end = until) {
+                    null -> happened.receive()
+                    // Out of time: what it has said so far is all there will be.
+                    else -> withTimeoutOrNull(end - SystemClock.elapsedRealtime()) { happened.receive() } ?: Event.Over(null)
+                }
                 when (event) {
                     Event.Ready -> Unit
-                    is Event.Partial -> {
-                        heard = event.text
-                        if (enough(heard, false)) return heard
-                        partial(heard)
+                    Event.Speaks -> {
+                        quietFrom?.let { pauses += it until tape.size }
+                        quietFrom = null
                     }
-                    Event.Ended, Event.Finished -> if (!isEnding) {
-                        isEnding = true
-                        until = SystemClock.elapsedRealtime() + ANSWER_MS
-                        // The end of the pipe is what tells it that this was all.
-                        hearing.stop()
-                        if (event == Event.Finished) recognizer.stopListening()
+                    // It says so about a second late.
+                    Event.Pauses -> quietFrom = maxOf(0, tape.size - LATE)
+                    is Event.Partial -> heard.partial = event.text
+                    is Event.Segment -> {
+                        // Google's reports some as their last partial result and then as an empty one (seen on a Pixel 5, Android 14).
+                        heard.segments += event.text.ifBlank { heard.partial }
+                        heard.partial = ""
+                        heard.from = tape.size
                     }
-                    is Event.Result -> {
-                        // Fed from an audio stream, Google's recognizer reports the finished transcript as its last partial
-                        // result and then an empty one (seen on a Pixel 5, Android 14), so that partial is the answer then.
-                        val text = event.text.ifBlank { heard }
-                        if (text.isBlank()) throw CantDo(NOTHING_HEARD)
-                        enough(text, true)
-                        return text
-                    }
-                    is Event.Failed -> throw failure(event.error)
+                    Event.Finished -> until = SystemClock.elapsedRealtime() + ANSWER_MS
+                    is Event.Over -> return event
                 }
+                if (event is Event.Partial || event is Event.Segment) partial(heard.all())
             }
         } finally {
             events = null
             recognizer.destroy()
+            hearing.stop()
+            source.close()
         }
     }
 
     private fun request(source: ParcelFileDescriptor) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        // Any less cuts people off. Int, not Long: Google's recogniser takes a Long for nothing at all, and uses its own.
-        .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
-        .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000)
+        // Until the recording ends, which is when the driver says so: a pause only ends a segment.
+        .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, source)
         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
@@ -172,11 +195,18 @@ internal class Dictation private constructor(
 
     private class Reports(private val to: SendChannel<Event>) : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) = tell(Event.Ready)
+        override fun onBeginningOfSpeech() = tell(Event.Speaks)
         override fun onPartialResults(partialResults: Bundle?) = partialResults.best().let { if (it.isNotBlank()) tell(Event.Partial(it)) }
-        override fun onEndOfSpeech() = tell(Event.Ended)
-        override fun onResults(results: Bundle?) = tell(Event.Result(results.best()))
-        override fun onError(error: Int) = tell(Event.Failed(error))
-        override fun onBeginningOfSpeech() = Unit
+        override fun onEndOfSpeech() = tell(Event.Pauses)
+        override fun onSegmentResults(segmentResults: Bundle) = tell(Event.Segment(segmentResults.best()))
+        override fun onEndOfSegmentedSession() = tell(Event.Over(null))
+        override fun onError(error: Int) = tell(Event.Over(error))
+
+        /** From a recogniser that knows nothing of segments: the next one goes on from here. */
+        override fun onResults(results: Bundle?) {
+            tell(Event.Segment(results.best()))
+            tell(Event.Over(null))
+        }
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -196,7 +226,7 @@ internal class Dictation private constructor(
     }
 
     override fun passOn(to: OutputStream, all: Boolean) {
-        tape.playTo(to, all)
+        tape.playTo(to, if (all) 0 else tape.size, pauses)
     }
 
     override fun close() {
@@ -211,17 +241,23 @@ internal class Dictation private constructor(
 
         /** 20 ms. */
         private const val PIECE = Mic.RATE / 50 * 2
-        private const val LONGEST_MS = 60_000L
+
+        /** In pieces: a second. */
+        private const val LATE = 50
+
+        /** A recogniser that is gone sooner than this, with nothing to show for it, [TRIES] times in a row, isn't going to work. */
+        private const val FRUITLESS_MS = 5_000L
+        private const val TRIES = 3
 
         /** The recogniser is ready in a fraction of a second, or two when Android has to start it first. */
         private const val READY_MS = 3_000L
 
-        /** How long it may take over what it heard once that is all, with a poor connection. */
+        /** How long it may take over the last of it, with a poor connection. */
         private const val ANSWER_MS = 8_000L
 
         /**
-         * Opens [mic] and records at once. [closed] is called if the microphone closes without [close], as the car's does when its
-         * button is pressed again. [level] is told how loud it is, on a thread of its own.
+         * Opens [mic] and records at once. [closed] is called if the microphone closes without [close], as the car's does when
+         * the car goes. [level] is told how loud it is, on a thread of its own.
          */
         fun open(context: Context, mic: Mic, closed: () -> Unit, level: (Float) -> Unit): Dictation {
             val audio = context.getSystemService(AudioManager::class.java)

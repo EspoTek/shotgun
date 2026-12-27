@@ -30,9 +30,8 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 - The picture is a private `VirtualDisplay` that draws into the H.264 encoder, with one window on it. All of it is the app's: 800 × 480 on the owner's Pioneer DMH-Z5350BT. That one says 160 dpi
   one day and 170 another; near 160 is taken for 160, so that a CSS pixel is a pixel. It works with the phone locked and its screen off, which is always so in the car.
 - A link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off.
-- The wheel's voice button is a key like any other. Pressed while it listens, that was all: `CarMic.hangUp` ends the recording, which counts as `finish`, or as `cancel` once Gemini is what
-  hears the driver. Pressed while a question is read out, it cuts that short and listens for the answer (`Conversation.skipQuestion`), but never the reading back of a message:
-  what wasn't read out to its end isn't agreed to. In a phone call it does nothing.
+- The wheel's voice button is a key like any other, and `Conversation.press` says what it means: while this listens, that was all; while a question is read out, that is cut short and the answer
+  listened for (never the reading back of a message: what wasn't read out to its end isn't agreed to); while Gemini hears the driver, it is over; otherwise a fresh command. In a phone call it does nothing.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
 **The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
@@ -63,10 +62,11 @@ which is what `VoiceFeed` replaces for everyone. Either way the recording is pip
 
 - When the car's Bluetooth started the app, Android refuses it speech recognition ("Microphone permission is needed"). `FrontActivity`, invisible, comes to the front
   while listening, over the lock screen, and that allows it. Android lets it come only with "display over other apps". What is said meanwhile isn't lost: the recording is under way.
-- The final result of a stream often comes as the last *partial*, followed by an empty final.
-- About once in sixty times it never starts and never says so: start it once more on the same pipe after 3 s.
-- It can be done with a lone word before it says what it was, so the recording outlives it: "Gemini, turn on the lights" is passed on to Gemini from the start of the sentence.
-- Wait 2–2.5 s of silence (`EXTRA_SPEECH_INPUT_…_SILENCE_LENGTH_MILLIS`), or it cuts people off.
+- A segment sometimes comes as the last *partial*, followed by an empty one.
+- About once in sixty times it never starts and never says so: after 3 s another is started, on the same recording.
+- **Only the driver ends it**, with a second press (or a tap on the page's own button): the owner's rule, for commands, answers and notes alike. No silence and no time limit does. The recogniser runs a segmented session
+  (`EXTRA_SEGMENTED_SESSION` over `EXTRA_AUDIO_SOURCE`), which gives a piece of text at every pause and is over when the recording is. If it stops by itself all the same, another takes over from the last pause.
+- What is for Gemini is passed on after that press, from the start of the sentence, with the pauses cut to a moment (`Tape`): Gemini takes any second of silence for the end. What the driver says to it *after* that, it ends by itself, and nothing here can change that.
 
 ## Doing it
 

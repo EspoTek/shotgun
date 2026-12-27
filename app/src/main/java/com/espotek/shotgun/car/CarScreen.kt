@@ -41,8 +41,7 @@ import net.prototux.aare.privileged.Privileged
  */
 class CarScreen(private val app: App) : CarFront, Host {
     private var car: Car? = null
-    private val carMic = CarMic { car }
-    override val mic: Mic get() = carMic
+    override val mic: Mic = CarMic { car }
 
     /** What there is while it is on a car's screen. */
     private inner class Shown(val window: Context) {
@@ -119,9 +118,8 @@ class CarScreen(private val app: App) : CarFront, Host {
         gone.stage.close()
     }
 
-    /** Pressed while it listens, that was all; while it asks something, the driver has heard enough and answers. */
     override fun voiceButton() {
-        if (!carMic.hangUp() && !app.conversation.skipQuestion()) app.actions.listen(this)
+        if (!app.conversation.press()) app.actions.listen(this)
     }
 
     override fun homeButton() = show(map = false)
@@ -272,7 +270,6 @@ internal fun seen(isMapSeen: Boolean, isTalking: Boolean, overMap: Settings.Over
 }
 
 /**
- * It can't go on without the driver: they are speaking, or have a question to answer. The microphone doesn't say: when the car closes it,
- * that means "that was all", and the words are still being worked out.
+ * It can't go on without the driver: they are speaking, or have a question to answer.
  */
 internal fun needsDriver(voice: Voice) = voice.phase == Phase.LISTENING || voice.prompt != null
