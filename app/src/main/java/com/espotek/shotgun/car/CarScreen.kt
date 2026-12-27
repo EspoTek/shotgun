@@ -109,6 +109,9 @@ class CarScreen(private val app: App) : CarFront, Host {
                 arrange(now)
             }
         }
+        now.scope.launch {
+            app.live.state.map { it.nav?.title }.distinctUntilChanged().collect { now.map?.appChanged() }
+        }
         // Directions that are running already, from before the link dropped or from the phone, belong here now.
         val before = left.takeIf { isBack() }
         left = null
@@ -225,8 +228,8 @@ class CarScreen(private val app: App) : CarFront, Host {
         val now = shown ?: throw CantDo("The car isn't connected.")
         if (!Privileged.now()) throw CantDo("Shizuku is off on your phone, so I can't open ${which.title} here.")
         val link = place?.let(which::link)
-        // Or it would only be one more stop on the way.
-        if (link != null) now.which?.let { PhoneAccess.connected.value?.leaveRoute(it.packageName) }
+        // Or it would only be one more stop on the way. The route may be one from before this car.
+        if (link != null) MapApp.entries.forEach { PhoneAccess.connected.value?.leaveRoute(it.packageName) }
         now.which = which
         now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
         now.map?.let { map ->
@@ -234,14 +237,8 @@ class CarScreen(private val app: App) : CarFront, Host {
             return show(map = true)
         }
         val there = CompletableDeferred<AutoView.Is>()
-        val map = AutoView(now.window, now.window.resources.displayMetrics.widthPixels, isNight) {
-            there.complete(it)
-            if (it is AutoView.Is.Gone) mapGone(it)
-        }
+        val map = newMap(now, there)
         link?.let { map.open(which.packageName, it) }
-        now.map = map
-        // Under the page. It is there when it isn't seen, too: a new one takes a few seconds.
-        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { rightMargin = now.beside })
         show(map = true)
         when (val outcome = withTimeoutOrNull(MAP_MS) { there.await() }) {
             AutoView.Is.There -> return
@@ -251,6 +248,32 @@ class CarScreen(private val app: App) : CarFront, Host {
                 throw CantDo("${which.title} didn't open.")
             }
         }
+    }
+
+    private fun newMap(now: Shown, there: CompletableDeferred<AutoView.Is>?): AutoView {
+        lateinit var map: AutoView
+        map = AutoView(now.window, now.window.resources.displayMetrics.widthPixels, isNight) {
+            there?.complete(it)
+            when (it) {
+                AutoView.Is.There -> Unit
+                AutoView.Is.Black -> again(map)
+                is AutoView.Is.Gone -> mapGone(it)
+            }
+        }
+        now.map = map
+        // Under the page. It is there when it isn't seen, too: a new one takes a few seconds.
+        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { rightMargin = if (now.isMapWide) 0 else now.beside })
+        return map
+    }
+
+    /** Another map in the place of [black]. The route runs on the phone meanwhile, and is there again when this is. */
+    private fun again(black: AutoView) {
+        val now = shown ?: return
+        Log.w(TAG, "The map is black: another one")
+        black.close()
+        now.root.removeView(black)
+        val map = newMap(now, there = null)
+        black.pending?.let(map::open)
     }
 
     private fun mapGone(how: AutoView.Is.Gone) {

@@ -4,6 +4,7 @@ import aap_protobuf.service.inputsource.message.PointerActionOuterClass.PointerA
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
@@ -41,6 +42,9 @@ class AutoView(
     sealed interface Is {
         data object There : Is
 
+        /** There, and black for [BLACK_LOOKS] looks in a row. Android Auto does that at times, and why isn't known: seen twice in some forty tries (2026-12-28). It takes another to get it back. */
+        data object Black : Is
+
         /** Not there, or no longer, and [why] in words for a log. Never after [close]. */
         data class Gone(val why: String) : Is
     }
@@ -53,6 +57,12 @@ class AutoView(
     /** Where to, until the map is on its way there. */
     private var next: Intent? = null
     private var toldAt = 0L
+    private var thereAt = 0L
+    private var isTouched = false
+    private var looksBlack = 0
+
+    /** What it was told, and hasn't set off for. */
+    val pending get() = next
 
     /** As large as the car's own, or as small as it takes for Google Maps to have all of its buttons when it is at its widest: that is from [ROOMY_DP] on. */
     private val dpi = minOf(context.resources.displayMetrics.densityDpi, widest * 160 / ROOMY_DP)
@@ -105,7 +115,7 @@ class AutoView(
 
             override fun navigates(isOn: Boolean) {
                 Log.i(TAG, "The map ${if (isOn) "shows the way" else "waits"}")
-                main.post { navigates(isOn) }
+                main.post { heard(isOn) }
             }
 
             override fun resized() {
@@ -133,15 +143,43 @@ class AutoView(
         }
     }
 
-    private fun navigates(isOn: Boolean) {
+    /** The map says whether it is on its way. */
+    private fun heard(isOn: Boolean) {
         if (isClosed) return
         if (isOn) next = null
         if (!isThere) {
             // It speaks for the first time. It would have lost what it was told before.
             isThere = true
+            thereAt = SystemClock.elapsedRealtime()
             tell()
             onChange(Is.There)
+            main.postDelayed(look, LOOK_MS)
         }
+    }
+
+    /**
+     * The map app says something else of itself on the phone. When it has only just come up, that is its car side being ready at last: what it was told
+     * before is lost at times, up to a second and a half before. Told twice it shows the same place.
+     */
+    fun appChanged() {
+        if (!isClosed && isThere && !isTouched && SystemClock.elapsedRealtime() - thereAt < COMES_UP_MS) tell()
+    }
+
+    private val look = object : Runnable {
+        override fun run() {
+            if (isClosed) return
+            looksBlack = if (isShown && isBlack()) looksBlack + 1 else 0
+            if (looksBlack == BLACK_LOOKS) return onChange(Is.Black)
+            main.postDelayed(this, LOOK_MS)
+        }
+    }
+
+    /** Not dark, as at night: nothing at all. */
+    private fun isBlack(): Boolean {
+        val small = getBitmap(24, 14) ?: return false
+        val pixels = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }
+        small.recycle()
+        return pixels.all { maxOf(Color.red(it), Color.green(it), Color.blue(it)) < 6 }
     }
 
     private fun tell() {
@@ -169,8 +207,9 @@ class AutoView(
     }
 
     /** [app] takes [link] on the phone, locked or not, and shows it here. */
-    fun open(app: String, link: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun open(app: String, link: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    fun open(intent: Intent) {
         next = intent
         if (isThere) tell()
     }
@@ -181,6 +220,7 @@ class AutoView(
     /** For good. */
     fun close() {
         isClosed = true
+        main.removeCallbacks(look)
         send {
             leave()
             // It answers, and that ends it. When it doesn't, this does.
@@ -191,6 +231,7 @@ class AutoView(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        isTouched = true
         val action = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> PointerAction.ACTION_DOWN
             MotionEvent.ACTION_MOVE -> PointerAction.ACTION_MOVED
@@ -211,6 +252,10 @@ class AutoView(
         const val STRIP_DP = 80
         const val ROOMY_DP = 808
         const val LEAVE_MS = 1_000L
+
+        const val COMES_UP_MS = 6_000L
+        const val LOOK_MS = 2_000L
+        const val BLACK_LOOKS = 3
 
         /** It shows the place for 14 seconds and then sets off by itself. */
         const val SETS_OFF_MS = 20_000L
