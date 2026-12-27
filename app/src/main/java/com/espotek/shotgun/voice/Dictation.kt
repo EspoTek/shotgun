@@ -229,6 +229,8 @@ internal class Dictation private constructor(
         tape.playTo(to, if (all) 0 else tape.size, pauses)
     }
 
+    override fun recording() = tape.wav()
+
     override fun close() {
         isClosed = true
         recording.close()

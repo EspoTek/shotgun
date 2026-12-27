@@ -14,7 +14,7 @@ handed to the app that does it, and asks Claude about anything else. Everything 
 | "Play John 3:16" | plays that verse in the Bible app |
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | reads it back, and sends it once you say yes |
 | "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked: Waze in its car version, Google Maps as on the phone |
-| "Take a note ring the plumber" | saves it in Documents/Car notes |
+| "Take a note ring the plumber" | saves it in Documents/Car notes, and has Astra write it down properly a few seconds later |
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |
 | "Ask Claude why the sky is blue" | reads out the answer |
@@ -47,8 +47,9 @@ It needs Java 17, the Android SDK, and two files that are never committed:
   Without one, give any address: messages won't work, and everything else will.
 - `keystore.properties`: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Android takes an update only from the key the installed copy has.
 
-For Claude, run [helper/helper.py](helper/helper.py) on a computer that is always on, where Claude Code is signed in, and put it on your tailnet. It keeps Claude Code open, because
-starting that takes five seconds and an answer one:
+For Claude's answers, and for notes and threads as you said them, run [helper/helper.py](helper/helper.py) on a computer that is always on, where Claude Code and Codex are signed in, and
+put it on your tailnet. It keeps Claude Code open, because starting that takes five seconds and an answer one. The recordings of notes and of what threads are about go through it to OpenAI,
+where GPT-6.3 Astra writes them down; nothing else you say does. `WORDS` can name a file of names it should know, one on each line:
 
 ```sh
 OWNER=you@example.com uv run helper/helper.py --port 8533

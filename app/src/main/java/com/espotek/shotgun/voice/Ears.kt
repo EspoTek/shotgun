@@ -16,5 +16,8 @@ internal interface Ears {
     /** Writes to [to], which it closes in the end, the recording from now on, and first [all] there is already, without the long pauses. */
     fun passOn(to: OutputStream, all: Boolean)
 
+    /** All there is so far, as a .wav. */
+    fun recording(): ByteArray
+
     fun close()
 }

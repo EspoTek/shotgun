@@ -125,6 +125,8 @@ class Conversation internal constructor(
 
         /** The last thing the driver said. */
         private var heard = ""
+        override var recording: ByteArray? = null
+            private set
         private var ears: Ears? = null
 
         /** What the driver says is for Gemini to hear from now on. */
@@ -284,7 +286,7 @@ class Conversation internal constructor(
             }
             try {
                 select {
-                    tap.onAwait { it }
+                    tap.onAwait { it.also { recording = null } }
                     spoken.onAwait { it }
                 }
             } finally {
@@ -312,7 +314,10 @@ class Conversation internal constructor(
             showHeard("")
             val opened = open()
             try {
-                return opened.words(::showHeard).also { geminiHears = orGemini && Command.parse(it, themes()) is Command.Gemini }
+                return opened.words(::showHeard).also {
+                    recording = opened.recording()
+                    geminiHears = orGemini && Command.parse(it, themes()) is Command.Gemini
+                }
             } finally {
                 if (!geminiHears) {
                     opened.close()

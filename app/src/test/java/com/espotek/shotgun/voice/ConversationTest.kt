@@ -58,6 +58,7 @@ class ConversationTest {
         fun hears(text: String) = partial(text)
         override fun finish() { isFinished = true }
         override fun passOn(to: OutputStream, all: Boolean) { passedOn += all }
+        override fun recording() = "wav of ${result.getCompleted()}".toByteArray()
         override fun close() { isOpen = false }
     }
 
@@ -132,6 +133,28 @@ class ConversationTest {
         assertEquals("ring the plumber", until(Phase.DONE).text)
         until(Phase.IDLE)
         assertLetGo()
+    }
+
+    @Test
+    fun theRecordingIsOfTheLastThingSaidAndNoneOfWhatWasTapped() = test {
+        val recordings = ArrayList<String?>()
+        carryOut = { _, talk ->
+            recordings += talk.recording?.decodeToString()
+            repeat(2) { talk.ask("What's the note?"); recordings += talk.recording?.decodeToString() }
+            Outcome("ok")
+        }
+        conversation.listen(mic)
+        settle()
+        opened[0].result.complete("take a note")
+        until { it.phase == Phase.LISTENING && it.prompt != null }
+        settle()
+        opened[1].result.complete("ring the plumber")
+        until { it.heard == "ring the plumber" }
+        until { it.phase == Phase.LISTENING && it.heard == "" }
+        settle()
+        conversation.answer("a tap")
+        until(Phase.DONE)
+        assertEquals(listOf("wav of take a note", "wav of ring the plumber", null), recordings)
     }
 
     @Test

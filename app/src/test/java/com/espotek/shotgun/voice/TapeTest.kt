@@ -11,6 +11,15 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 
 class TapeTest {
+    @Test
+    fun aWavIsAllOfItWithItsSizeInFront() {
+        val tape = Tape().apply { add(byteArrayOf(1, 2)); add(byteArrayOf(3, 4)) }
+        val wav = tape.wav()
+        assertEquals(48, wav.size)
+        assertEquals("RIFF", wav.decodeToString(0, 4))
+        assertEquals(listOf<Byte>(4, 0, 0, 0, 1, 2, 3, 4), wav.takeLast(8))
+    }
+
 
     /** Takes nothing until [starts]. */
     private class Slow(private val starts: CountDownLatch = CountDownLatch(0)) : OutputStream() {

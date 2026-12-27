@@ -2,13 +2,17 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Claude for the driver: answers what Shotgun asks, and says which command was meant when Shotgun didn't understand one.
+"""Claude and Astra for the driver. Claude answers what Shotgun asks, and says which command was meant when Shotgun didn't understand one. Astra writes down notes and
+what threads are about, from the recording, which it does better than a phone.
 
-It runs on a computer of the owner's where Claude Code is signed in, and listens on 127.0.0.1 alone: `tailscale serve` puts it on the tailnet and says who asks.
+It runs on a computer of the owner's where Claude Code and Codex are signed in, and listens on 127.0.0.1 alone: `tailscale serve` puts it on the tailnet and says who asks.
 Claude Code is kept running, because starting it takes five seconds and an answer one.
 
     OWNER=me@example.com uv run helper/helper.py --port 8533
     curl -s -H 'Tailscale-User-Login: me@example.com' -d '{"said": "why is the sky blue", "question": true}' http://127.0.0.1:8533/ask
+    curl -s -H 'Tailscale-User-Login: me@example.com' --data-binary @note.wav http://127.0.0.1:8533/hear
+
+WORDS, if set, is a file of names and words that come up, one on each line.
 """
 
 import argparse
@@ -28,6 +32,15 @@ ANSWER_S = 40
 # After this long it's about something else.
 FORGET_S = 10 * 60
 MOST_TURNS = 30
+# A recording of a minute takes about ten.
+HEAR_S = 90
+# Ten minutes of what a phone sends: 16 kHz, 16 bits, one channel.
+LONGEST = 10 * 60 * 32_000
+
+HEARD = """This is the owner of an app called Shotgun, dictating to it while driving, in Australian English. There is road noise, and others in the car may be heard: leave those out.
+Write down what was said to the app, in full and in the speaker's own words, with ordinary spelling and punctuation. Leave out only um and uh, words said twice over and starts that
+were given up. Don't shorten, reorder, correct or answer it. Where a word can't be made out, write [unclear]. Reply with the text alone, and use no tools.
+These come up often: Shotgun, T3, Claude, Astra, Gemini, Codex, Waze, NewPipe, WhatsApp, Omarchy, tapir."""
 
 RULES = """You are the voice in the owner's car, in an app called Shotgun. They are driving: they hear your answer read out and see it for a moment, and speech recognition
 wrote down what they said, so allow for misheard words. Answer in one or two short plain sentences, in Australian English, without lists, links, markup or emoji.
@@ -92,6 +105,58 @@ class Claude:
             return result["result"].strip()
 
 
+def hear(wav):
+    """What is said in the recording, by GPT-6.3 Astra. Codex runs for this one alone, and keeps nothing of it."""
+    with tempfile.NamedTemporaryFile(suffix=".wav") as file:
+        file.write(wav)
+        file.flush()
+        codex = subprocess.Popen(["codex", "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=tempfile.gettempdir())
+        late = threading.Timer(HEAR_S, codex.kill)
+        late.start()
+        try:
+            return conversation(codex, file.name)
+        finally:
+            late.cancel()
+            codex.kill()
+            codex.wait()
+
+
+def conversation(codex, path):
+    def send(message):
+        codex.stdin.write(json.dumps(message) + "\n")
+        codex.stdin.flush()
+
+    def messages():
+        for line in codex.stdout:
+            message = json.loads(line)
+            if "error" in message:
+                raise RuntimeError(f"Codex refused: {message['error']}")
+            yield message
+        raise RuntimeError(f"Codex ended, or took longer than {HEAR_S} seconds")
+
+    heard = messages()
+
+    def ask(number, method, params):
+        send({"id": number, "method": method, "params": params})
+        return next(m["result"] for m in heard if m.get("id") == number and "method" not in m)
+
+    ask(1, "initialize", {"clientInfo": {"name": "shotgun", "version": "1"}})
+    send({"method": "initialized", "params": {}})
+    thread = ask(2, "thread/start", {"model": "gpt-6.3-astra", "ephemeral": True, "sandbox": "read-only", "approvalPolicy": "never", "cwd": tempfile.gettempdir()})["thread"]["id"]
+    words = os.environ.get("WORDS")
+    prompt = HEARD + (" And so do these: " + ", ".join(Path(words).read_text().split("\n")) if words else "")
+    send({"id": 3, "method": "turn/start", "params": {"threadId": thread, "effort": "low", "input": [{"type": "localAudio", "path": path}, {"type": "text", "text": prompt}]}})
+    text = ""
+    for message in heard:
+        params = message.get("params", {})
+        if message.get("method") == "item/completed" and params["item"]["type"] == "agentMessage":
+            text = params["item"]["text"]
+        if message.get("method") == "turn/completed":
+            if params["turn"]["status"] != "completed" or not text.strip():
+                raise RuntimeError(f"Astra didn't write it down: {params['turn'].get('error')}")
+            return text.strip()
+
+
 def reply(text):
     return {"do": text.removeprefix("DO").strip()} if text.startswith("DO ") else {"say": text}
 
@@ -101,12 +166,19 @@ class Handler(BaseHTTPRequestHandler):
         # Tailscale puts it there, for a person's device, and lets nobody else.
         if self.headers.get("Tailscale-User-Login") != os.environ["OWNER"]:
             return self.answer(403, {"error": "this is for its owner alone"})
-        if self.path != "/ask":
-            return self.answer(404, {"error": "there is only /ask"})
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        size = int(self.headers["Content-Length"])
+        if size > LONGEST:
+            return self.answer(413, {"error": "that is too long"})
+        body = self.rfile.read(size)
         began = time.monotonic()
         try:
-            done = reply(self.server.claude.ask(("QUESTION " if body["question"] else "SAID ") + " ".join(body["said"].split())))
+            if self.path == "/ask":
+                asked = json.loads(body)
+                done = reply(self.server.claude.ask(("QUESTION " if asked["question"] else "SAID ") + " ".join(asked["said"].split())))
+            elif self.path == "/hear":
+                done = {"heard": hear(body)}
+            else:
+                return self.answer(404, {"error": "there is only /ask and /hear"})
         except RuntimeError as e:
             print(e, flush=True)
             return self.answer(502, {"error": str(e)})

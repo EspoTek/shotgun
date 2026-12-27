@@ -2,6 +2,7 @@ package com.espotek.shotgun.router
 
 import android.content.pm.PackageManager
 import android.telecom.TelecomManager
+import android.util.Log
 import com.espotek.shotgun.App
 import com.espotek.shotgun.CantDo
 import com.espotek.shotgun.live.Asked
@@ -10,6 +11,8 @@ import com.espotek.shotgun.phone.Permits
 import com.espotek.shotgun.themes.Theme
 import com.espotek.shotgun.voice.Outcome
 import com.espotek.shotgun.voice.Talk
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** Hands each command to whatever does it, after asking for what was left out. */
 internal class Errands(private val app: App) {
@@ -177,9 +180,11 @@ internal class Errands(private val app: App) {
         val about = said.ifEmpty { ask("What's the thread about?") }
         asked = asked(Kind.THREAD, "T3", t3, about)
         working(about)
+        val recording = recording
         return surely {
-            T3(app, webhook).open(about)
-            Outcome("T3 thread started: $about", isSaid = true, record = about)
+            val better = recording?.let { writtenDown(it, isAnswer = said.isEmpty()) { command -> (command as? Command.Thread)?.about } } ?: about
+            T3(app, webhook).open(better)
+            Outcome("T3 thread started: $better", isSaid = true, record = better)
         }
     }
 
@@ -187,8 +192,34 @@ internal class Errands(private val app: App) {
         asked = asked(Kind.NOTE, "Note", subject = said)
         val note = said.ifEmpty { ask("What's the note?") }
         asked = asked(Kind.NOTE, "Note", subject = note)
-        CarNotes.save(app, note)
+        val file = CarNotes.save(app, note)
+        recording?.let { recording ->
+            app.scope.launch {
+                val better = writtenDown(recording, isAnswer = said.isEmpty()) { command -> (command as? Command.Note)?.text } ?: return@launch
+                try {
+                    CarNotes.rewrite(app, file, better)
+                } catch (e: IOException) {
+                    Log.w(TAG, "The note stays as the phone heard it", e)
+                }
+            }
+        }
         return Outcome("Saved: $note", isSaid = true, record = note)
+    }
+
+    /**
+     * What [recording] says, by Astra, who hears more than the phone does. When it [isAnswer] that is all of it, and otherwise what [ofCommand] finds
+     * in it as a command. Null when there is no telling: then what the phone heard has to do.
+     */
+    private suspend fun writtenDown(recording: ByteArray, isAnswer: Boolean, ofCommand: (Command) -> String?): String? {
+        val all = try {
+            untilAnswered(HEAR_AGAIN_MS) { Helper(app).hear(recording) }
+        } catch (e: IOException) {
+            Log.w(TAG, "Astra didn't answer", e)
+            return null
+        }
+        // Its way of saying that it couldn't make out a thing.
+        if (all == "[unclear]") return null
+        return if (isAnswer) all else ofCommand(Command.parse(all, app.themeNames()))?.ifEmpty { null }.also { if (it == null) Log.w(TAG, "Astra heard something else") }
     }
 
     private suspend fun Talk.stopTheAlarm(): Outcome {
@@ -210,12 +241,12 @@ internal class Errands(private val app: App) {
         if (said.isQuestion) asked = asked(Kind.GEMINI, "Claude", claude, said.said)
         val question = said.said.ifEmpty { ask("What do you want to know?") }
         working("Asking Claude…")
-        return when (val reply = Claude(app).ask(question, said.isQuestion)) {
-            is Claude.Reply.Says -> {
+        return when (val reply = Helper(app).ask(question, said.isQuestion)) {
+            is Helper.Reply.Says -> {
                 asked = asked(Kind.GEMINI, "Claude", claude, question)
                 Outcome(reply.text, isSaid = true)
             }
-            is Claude.Reply.Means -> when (val meant = Command.parse(reply.command, app.themeNames())) {
+            is Helper.Reply.Means -> when (val meant = Command.parse(reply.command, app.themeNames())) {
                 Command.Unknown, Command.Help, is Command.Ask, is Command.Gemini -> throw CantDo("Sorry, I can't do that.")
                 else -> carryOut(meant, this)
             }
@@ -272,6 +303,11 @@ internal class Errands(private val app: App) {
         null
     }
 }
+
+private const val TAG = "Errands"
+
+/** A tunnel, or a change of network. */
+private val HEAR_AGAIN_MS = listOf(5_000L, 20_000L)
 
 private const val ALL_OF_IT = "Play all of it"
 private const val MORE = "More"

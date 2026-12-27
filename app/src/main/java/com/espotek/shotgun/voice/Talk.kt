@@ -8,6 +8,9 @@ internal interface Talk {
     /** What was asked for, as far as it is known. Shown from the next change on. */
     var asked: Asked?
 
+    /** The driver's own voice, saying the last thing they said, as a .wav. Null when they tapped it. */
+    val recording: ByteArray?
+
     /** Shows [text]: it is being done, and how far it is. */
     fun working(text: String)
 

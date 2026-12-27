@@ -16,7 +16,7 @@ app/  live/          State and Live: the one state, and what keeps it up to date
       phone/         MainActivity (the theme on the phone), SettingsActivity (assets/settings), Settings
       notify/        the Shizuku reminder
       assets/        sdk/ (shotgun.js, mock.js), themes/, settings/
-helper/              helper.py, which asks Claude and runs on a computer of the owner's
+helper/              helper.py, which asks Claude and Astra and runs on a computer of the owner's
 tools/               preview.py, shoot.py, sign and install
 ```
 
@@ -101,7 +101,8 @@ Each of these was made to work on the owner's phone.
 - **Claude**: `helper/helper.py` on the tailnet, which gets what was said and gives back an answer, or a command in words that `Command.parse` knows. That one goes the same way as if it had been said, questions and all.
 - **Alarms**: the Stop button of the ringing alarm's own notification. Never `ACTION_DISMISS_ALARM`: with nothing ringing it switches off the *next* alarm.
 - **Gemini**: no app can send it words, so it is opened listening (`showAssist`) and hears the driver's recording as its microphone, by an audio policy that Shizuku runs. `VoiceFeed` holds the one copy of how.
-- **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook.
+- **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook. What the phone's recogniser makes of either is only the first version. The recording goes to the helper, where Astra writes it down:
+  on 44 clips of the owner's from the car (2026-12-27) it got names and brands right, and phrases that Google left out. A note is written over when that comes; a thread waits for it. Without an answer the first version stays.
 - **Themes**: "set theme …", by name.
 
 ## The page

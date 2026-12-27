@@ -1,5 +1,6 @@
 package com.espotek.shotgun.voice
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -27,6 +28,14 @@ internal class Tape {
 
     /** How many pieces there are so far. */
     val size get() = synchronized(kept) { kept.size }
+
+    /** All of it so far, as a .wav. */
+    fun wav(): ByteArray = synchronized(kept) {
+        ByteArrayOutputStream().also { out ->
+            out.write(header(kept.sumOf { it.size }))
+            kept.forEach(out::write)
+        }.toByteArray()
+    }
 
     /** There will be no more of it. */
     fun end(): Unit = synchronized(kept) {
@@ -76,6 +85,13 @@ internal class Tape {
     private companion object {
         val END = ByteArray(0)
     }
+}
+
+/** Of a .wav with [size] bytes of what a [Mic] records. */
+internal fun header(size: Int): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).run {
+    put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+    putInt(Mic.RATE).putInt(Mic.RATE * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(size)
+    array()
 }
 
 /** On average, of 16 bit samples. */
