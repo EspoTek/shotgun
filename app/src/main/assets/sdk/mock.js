@@ -76,6 +76,8 @@ window.shotgunMock = (location, manifest) => {
     thread: { voice: { ...quiet, phase: 'done', text: 'T3 thread started: fix the login page', command: command('thread', 'T3', T3, 'fix the login page') } },
     themes: { voice: { ...quiet, phase: 'listening', prompt: 'Which theme?', text: 'Which theme?', options: ['Terminal', 'Everyday', 'Sprinkle Party'], command: command('theme', 'Theme', NONE) } },
     alarm: { alarm: { label: 'Get up' } },
+    songs: { voice: { ...quiet, phase: 'listening', prompt: 'Which one?', text: 'Which one?', options: ['Play all of it', 'Dire Straits - Sultans Of Swing', 'Toto - Africa', 'Smooth Jazz Saxophone Music - Cool Cafe…', 'Daft Punk - Harder, Better, Faster, Stronger', 'More'], command: command('music', 'Playlist', NEWPIPE, 'Road trip') } },
+    calling: { voice: { ...quiet, phase: 'speaking', heard: 'call mum', text: 'Calling Mum.', command: command('call', 'Call', NONE, 'Mum') } },
     letter: { message: { app: 'WhatsApp', appIcon: '/_app/com.whatsapp.png', from: 'Mum', text: 'Can you pick up milk on the way home?' } },
     letters: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' }, message: { app: 'Telegram', appIcon: '/_app/org.telegram.messenger.png', from: 'Aunt Philippa in The Whole Extended Family Christmas Lunch', text: 'We’re doing it at ours this year after all, so bring a salad, folding chairs if you have any, and something for the kids to do in the afternoon because the pool is still green and the…' } },
     nav: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' } },

@@ -19,7 +19,7 @@ let state = {
     { id: 'gemini', icon: 'gemini', label: 'Gemini', say: 'Gemini' },
   ],
   mostShortcuts: 12,
-  permits: { nearby: !off, car: !off, microphone: !off, notifications: !off, notificationAccess: !off, overApps: !off, shizuku: off ? 'missing' : ask.get('shizuku') || 'ready' },
+  permits: { nearby: !off, car: !off, microphone: !off, calls: !off, notifications: !off, notificationAccess: !off, overApps: !off, shizuku: off ? 'missing' : ask.get('shizuku') || 'ready' },
   car: { name: ask.has('connected') ? 'Pioneer DMH-Z5350BT' : null, trouble: null, until: off ? null : '18 March 2027', rival: off ? 'AARE' : null, inVpn: off }, hasLinkToken: ask.has('set'), hasT3Webhook: ask.has('set'), version: '1.0',
 };
 

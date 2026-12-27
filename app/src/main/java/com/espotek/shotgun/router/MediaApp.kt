@@ -67,6 +67,37 @@ class MediaRemote private constructor(private val app: MediaApp, private val bro
         return answer.orFail(search).metadata?.title ?: search
     }
 
+    /** One thing the app has to offer: something to play, or a list of it. */
+    data class Item(val id: String, val title: String)
+
+    /** What is in the list [id], as the app gives it to a car. */
+    suspend fun children(id: String): List<Item> = try {
+        withTimeout(CONNECT_MS) {
+            suspendCancellableCoroutine { waiting ->
+                browser.subscribe(id, object : MediaBrowser.SubscriptionCallback() {
+                    override fun onChildrenLoaded(parentId: String, children: List<MediaBrowser.MediaItem>) {
+                        // It is told again whenever the list changes. Once is enough.
+                        browser.unsubscribe(id)
+                        if (waiting.isActive) waiting.resume(children.map { Item(it.mediaId!!, it.description.title.toString().trim()) })
+                    }
+
+                    override fun onError(parentId: String) {
+                        if (waiting.isActive) waiting.resumeWithException(CantDo("${app.title} won't show me that.".sentence()))
+                    }
+                })
+                waiting.invokeOnCancellation { browser.unsubscribe(id) }
+            }
+        }
+    } catch (e: TimeoutCancellationException) {
+        throw CantDo("${app.title} didn't answer.".sentence(), e)
+    }
+
+    /** Plays [item], and whatever comes after it in its list. Returns its title once it is playing. */
+    suspend fun play(item: Item): String {
+        request { playFromMediaId(item.id, Bundle.EMPTY) }
+        return await(shortened(item.title)) { it.state?.state == PlaybackState.STATE_PLAYING }.metadata?.title ?: item.title
+    }
+
     /** Finds [search] without playing it, and returns the app's own id for it, which has to be [wanted]. */
     suspend fun find(search: String, wanted: (id: String?) -> Boolean): String {
         val now = player.value
@@ -132,6 +163,9 @@ class MediaRemote private constructor(private val app: MediaApp, private val bro
 
     companion object {
         private const val CONNECT_MS = 10_000L
+
+        /** NewPipe's own id for the list of all of them, its own and those kept from YouTube. */
+        const val PLAYLISTS = "playlists"
 
         /** NewPipe tries a refused video six times, two seconds apart, before it gives up. */
         private const val ANSWER_MS = 30_000L

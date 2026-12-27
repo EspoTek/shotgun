@@ -1,10 +1,12 @@
 package com.espotek.shotgun.router
 
 import android.content.pm.PackageManager
+import android.telecom.TelecomManager
 import com.espotek.shotgun.App
 import com.espotek.shotgun.CantDo
 import com.espotek.shotgun.live.Asked
 import com.espotek.shotgun.live.Kind
+import com.espotek.shotgun.phone.Permits
 import com.espotek.shotgun.themes.Theme
 import com.espotek.shotgun.voice.Outcome
 import com.espotek.shotgun.voice.Talk
@@ -28,6 +30,8 @@ internal class Errands(private val app: App) {
 
     suspend fun carryOut(command: Command, talk: Talk): Outcome = when (command) {
         is Command.Play -> talk.play(command.what)
+        is Command.Playlist -> talk.playlist(command)
+        is Command.Call -> talk.call(command)
         is Command.Bible -> talk.playBible(command.passage)
         is Command.Message -> talk.message(command)
         is Command.Navigate -> talk.directions(command)
@@ -52,6 +56,76 @@ internal class Errands(private val app: App) {
         } finally {
             remote.close()
         }
+    }
+
+    private suspend fun Talk.playlist(said: Command.Playlist): Outcome {
+        asked = asked(Kind.MUSIC, "Playlist", newPipe, said.name)
+        working("Getting your playlists…")
+        val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
+        try {
+            val lists = remote.children(MediaRemote.PLAYLISTS).ifEmpty { throw CantDo("There are no playlists in NewPipe.") }
+            val names = lists.map { it.title }
+            val list = lists[picked(said.name, names) ?: choose("Which playlist?", names)]
+            asked = asked(Kind.MUSIC, "Playlist", newPipe, list.title)
+            working("Opening ${list.title}…")
+            val songs = remote.children(list.id).ifEmpty { throw CantDo("There is nothing in ${list.title}.") }
+            val song = if (said.pick && songs.size > 1) songs[maxOf(0, choose("Which one?", listOf(ALL_OF_IT) + shortNames(songs)) - 1)] else songs.first()
+            working("Finding ${shortened(song.title)}…")
+            return Outcome(remote.play(song))
+        } finally {
+            remote.close()
+        }
+    }
+
+    /** To be told apart too: the whole title where two are the same when they are short. */
+    private fun shortNames(songs: List<MediaRemote.Item>): List<String> {
+        val short = songs.map { shortened(it.title) }
+        return songs.mapIndexed { i, song -> if (short.count { it == short[i] } == 1) short[i] else song.title }
+    }
+
+    /** Which of [names] the driver picks, by touching it or by saying it, which goes for those too that aren't on the screen just then. */
+    private suspend fun Talk.choose(question: String, names: List<String>): Int {
+        var from = 0
+        var misses = 0
+        while (true) {
+            // One more than fit would otherwise have a page to itself, where "More" was.
+            val isAll = names.size <= AT_ONCE + 1
+            val shown = if (isAll) names else names.drop(from).take(AT_ONCE)
+            val answer = ask(if (misses == 0) question else "Sorry, which one?", if (isAll) shown else shown + MORE)
+            if (!isAll && answer.trimEnd('.').equals(MORE, ignoreCase = true)) {
+                from = if (from + AT_ONCE < names.size) from + AT_ONCE else 0
+                continue
+            }
+            // "The second one" is the second of those that are there to be seen.
+            picked(answer, shown)?.let { return from + it }
+            picked(answer, names)?.let { return it }
+            if (++misses == 2) throw CantDo("I don't know which one you mean.")
+        }
+    }
+
+    private suspend fun Talk.call(said: Command.Call): Outcome {
+        val dialer = Doer("Phone", app.getSystemService(TelecomManager::class.java).defaultDialerPackage)
+        asked = asked(Kind.CALL, "Call", dialer, said.to)
+        if (!Permits(app).calls) throw CantDo("On your phone, open Shotgun's settings and let it make calls.")
+        // The answer can be "call Mum" as well.
+        val whom = if (said.to.isEmpty()) ask("Who do you want to call?").let { Command.parse(it, app.themeNames()) as? Command.Call ?: Command.Call(it, null) } else said
+        val number = numberOrNull(whom.to)
+        val name: String
+        val dialled: String
+        if (number != null) {
+            name = whom.to
+            dialled = number
+        } else {
+            val people = contactsCalled(whom.to, contacts(app)).ifEmpty { throw CantDo("I can't find ${whom.to} in your contacts.") }
+            val who = people.singleOrNull() ?: people[choose("Which one?", people.map { it.name })]
+            name = who.name
+            dialled = who.number(whom.line)?.number ?: throw CantDo("There's no ${whom.line!!.name.lowercase()} number for ${who.name}.")
+        }
+        asked = asked(Kind.CALL, "Call", dialer, name)
+        // Said before it rings, so that a press of the button is in time to stop the wrong one.
+        tell("Calling $name.")
+        startCall(app, dialled)
+        return Outcome("Calling $name")
     }
 
     private suspend fun Talk.playBible(said: BibleReference?): Outcome {
@@ -177,6 +251,12 @@ internal class Errands(private val app: App) {
         null
     }
 }
+
+private const val ALL_OF_IT = "Play all of it"
+private const val MORE = "More"
+
+/** Every theme has room for this many names of songs, next to the map too. */
+private const val AT_ONCE = 5
 
 /** What the installed themes answer to. */
 internal fun App.themeNames(): List<ThemeName> = themes.installed.value.map { ThemeName(it.id, it.manifest.name, it.manifest.say) }

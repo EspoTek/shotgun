@@ -2,15 +2,15 @@
 // A capitalised word is a thing in the game. {A} is the app, {S} who or what it was about, {Y} the hero.
 
 const WORKING = {
-  music: '{Y} used PLAY!', message: '{Y} whistled for a PIGEON.', navigate: '{Y} unfolded the MAP. All of it.', bible: '{Y} opened the OLD BOOK.', note: '{Y} sharpened the QUILL.',
+  music: '{Y} used PLAY!', message: '{Y} whistled for a PIGEON.', call: '{Y} blew the HORN.', navigate: '{Y} unfolded the MAP. All of it.', bible: '{Y} opened the OLD BOOK.', note: '{Y} sharpened the QUILL.',
   thread: '{Y} cast SUMMON CODER!', gemini: '{Y} gazed into the ORB.', alarm: '{Y} wound up the CLOCK.', theme: '{Y} rummaged in the WARDROBE.',
 };
 const DONE = {
-  music: '{Y} used PLAY! It’s super effective.', message: '{S} gained 1 LETTER!', navigate: 'A new QUEST is on the MAP!', bible: 'The party’s WISDOM rose!', note: 'The NOTE was put in the BAG.',
+  music: '{Y} used PLAY! It’s super effective.', message: '{S} gained 1 LETTER!', call: 'The HORN was heard afar!', navigate: 'A new QUEST is on the MAP!', bible: 'The party’s WISDOM rose!', note: 'The NOTE was put in the BAG.',
   thread: 'A CODER joined the party!', gemini: 'The ORB has spoken.', alarm: 'The CLOCK is armed. And legged.', theme: '{Y} changed outfits!',
 };
 const FAILED = {
-  music: '{A} fled…', message: 'The PIGEON would rather not.', navigate: 'The MAP is upside down.', bible: 'The OLD BOOK stayed shut.', note: 'The QUILL snapped.',
+  music: '{A} fled…', message: 'The PIGEON would rather not.', call: 'The HORN is full of bees.', navigate: 'The MAP is upside down.', bible: 'The OLD BOOK stayed shut.', note: 'The QUILL snapped.',
   thread: 'The CODER is at lunch.', gemini: 'The ORB is cloudy.', alarm: 'The CLOCK bit back.', theme: 'The WARDROBE is stuck.',
 };
 const SAID = { note: 'The NOTE was put in the BAG.' };

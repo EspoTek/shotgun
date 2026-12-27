@@ -16,6 +16,7 @@ const permits = ({ permits: p }) => [
   { id: 'nearby', icon: 'car', name: 'Nearby devices', why: 'To find the car over Bluetooth, and use its Wi-Fi.', ok: p.nearby, does: 'Allow' },
   { id: 'car', icon: 'car', name: 'Your car', why: 'So it connects by itself, with the phone in your pocket.', ok: p.car, does: 'Add', help: ['Pair it in Bluetooth settings first. The first time it connects, Android asks once whether Shotgun may use its Wi-Fi.'] },
   { id: 'microphone', icon: 'mic', name: 'Microphone', why: 'So it can hear you.', ok: p.microphone, does: 'Allow' },
+  { id: 'calls', icon: 'call', name: 'Contacts and calls', why: 'To find who you name, and call them.', ok: p.calls, does: 'Allow' },
   { id: 'notificationAccess', icon: 'music', name: 'Notification access', why: 'To show and change what is playing, show your next turn, and stop an alarm.', ok: p.notificationAccess, does: 'Allow',
     help: ['If the switch is grey, open App info, tap the three dots, then “Allow restricted settings”.', 'App info', 'appInfo'] },
   { id: 'overApps', icon: 'navigate', name: 'Display over other apps', why: 'To hear you in the car while the phone is locked, and to open Gemini. It draws nothing.', ok: p.overApps, does: 'Allow', help: ['Find Shotgun in the list, then turn it on.'] },
@@ -108,6 +109,8 @@ export const accounts = state => {
 
 const SAYINGS = [
   ['music', 'Music', ['Play Sultans of Swing', 'Put on some jazz']],
+  ['music', 'Playlists', ['Show my playlists', 'Play my road trip playlist'], 'Your playlists in NewPipe. Say which one, or touch it.'],
+  ['call', 'Calls', ['Call Mum', 'Ring Dave at work'], 'It says who it is about to call. Press the voice button to stop it.'],
   ['bible', 'Bible', ['Play John 3:16', 'Read me Psalm 23']],
   ['message', 'Messages', ['Tell Mum I’m running late', 'Send a WhatsApp to Sam saying on my way'], 'It reads the message back. Only a yes sends it.'],
   ['navigate', 'Directions', ['Navigate to Bunnings', 'Take me home with Waze']],

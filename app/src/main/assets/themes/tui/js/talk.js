@@ -241,7 +241,7 @@ function telling(page, state) {
 // --- how it went
 
 /** What is behind the words of an outcome, for each kind of command. */
-const SUITS = { music: 'bars', bible: 'aurora', message: 'signal', navigate: 'road', thread: 'thread', note: 'page', gemini: 'warp', theme: 'burst', alarm: 'stars' };
+const SUITS = { music: 'bars', bible: 'aurora', message: 'signal', call: 'signal', navigate: 'road', thread: 'thread', note: 'page', gemini: 'warp', theme: 'burst', alarm: 'stars' };
 
 function outcome(page, state) {
   const { voice, media } = state;

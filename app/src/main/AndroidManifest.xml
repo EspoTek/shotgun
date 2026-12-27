@@ -5,6 +5,8 @@
     <!-- Whether there is a VPN: without one, nothing encrypts what goes to Android Link. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Never draws anything: it is what lets the app come up from the background, to hear the driver while the phone is locked and to open Gemini. -->

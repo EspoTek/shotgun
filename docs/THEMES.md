@@ -106,7 +106,7 @@ That script gives the page `car`:
     text: '',                  // what there is to tell them: progress, the question, the outcome
     options: [],               // answers that can be tapped while a question is open: ['Yes', 'No']
     command: {                 // what was asked for, once it is understood; else null
-      kind: 'music',           // music | bible | message | navigate | thread | note | alarm | gemini | theme
+      kind: 'music',           // music | bible | message | call | navigate | thread | note | alarm | gemini | theme
       label: 'Music',
       app: 'NewPipe', appIcon: '/_app/org.schabi.newpipe.debug.png',   // each can be null
       subject: 'Sultans of Swing'                                       // can be ''

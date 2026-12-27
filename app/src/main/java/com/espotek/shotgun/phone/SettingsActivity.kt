@@ -229,6 +229,7 @@ class SettingsActivity : ComponentActivity() {
                     if (Shizuku.shouldShowRequestPermissionRationale()) openApp(ShizukuProvider.MANAGER_APPLICATION_ID) else Shizuku.requestPermission(0)
                 Permits.ShizukuIs.OFF, Permits.ShizukuIs.READY -> openApp(ShizukuProvider.MANAGER_APPLICATION_ID)
             }
+            "calls" -> if (permits.calls) openAppInfo() else permission.launch(Permits.CALLS)
             "nearby" -> if (permits.nearby) openAppInfo() else permission.launch(Permits.NEARBY)
             "car" -> if (permits.nearby) addCar() else permission.launch(Permits.NEARBY)
             // Where an app is switched off, or removed.

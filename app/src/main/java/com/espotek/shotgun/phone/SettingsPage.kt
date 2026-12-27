@@ -73,6 +73,7 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
         val nearby: Boolean,
         val car: Boolean,
         val microphone: Boolean,
+        val calls: Boolean,
         val notifications: Boolean,
         val notificationAccess: Boolean,
         val overApps: Boolean,
@@ -148,7 +149,7 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             theme = app.themes.current.value.id,
             shortcuts = app.settings.shortcuts,
             mostShortcuts = Settings.MOST_SHORTCUTS,
-            permits = Allowed(permits.nearby, permits.isCarKnown, permits.microphone, permits.notifications, permits.notificationAccess, permits.overApps, permits.shizuku),
+            permits = Allowed(permits.nearby, permits.isCarKnown, permits.microphone, permits.calls, permits.notifications, permits.notificationAccess, permits.overApps, permits.shizuku),
             car = ProjectionService.state.value.let { car ->
                 OfCar(
                     car.car, car.trouble, CarCertificate.goodUntil(app)?.let { DateFormat.getDateInstance(DateFormat.LONG).format(it) },

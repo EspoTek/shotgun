@@ -46,15 +46,15 @@ fun Command.Message.address(chats: List<Chat>): Addressed {
     return Addressed(null, called, service, "")
 }
 
-private fun plain(name: String) = name.lowercase().replace(Regex("['’]s\\b|['’]"), "").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+internal fun plain(name: String) = name.lowercase().replace(Regex("['’]s\\b|['’]"), "").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
-private fun isNamed(name: String, said: String): Boolean = plain(said).let { it.isNotEmpty() && it == plain(name) }
+internal fun isNamed(name: String, said: String): Boolean = plain(said).let { it.isNotEmpty() && it == plain(name) }
 
 /** [said] is the first word or words of [name]. */
-private fun isFirstNameOf(name: String, said: String): Boolean = plain(said).let { it.isNotEmpty() && plain(name).startsWith("$it ") }
+internal fun isFirstNameOf(name: String, said: String): Boolean = plain(said).let { it.isNotEmpty() && plain(name).startsWith("$it ") }
 
 /** The same, one letter out: "Dianne" for "Diane". Short names have to be exact. */
-private fun soundsNamed(name: String, said: String): Boolean {
+internal fun soundsNamed(name: String, said: String): Boolean {
     val heard = plain(said)
     if (heard.length < 4) return false
     return oneLetterOut(plain(name).split(' ').take(heard.count { it == ' ' } + 1).joinToString(" "), heard)

@@ -4,6 +4,10 @@ package com.espotek.shotgun.router
 sealed interface Command {
     /** Music, or the sound of a video, searched for in NewPipe. */
     data class Play(val what: String) : Command
+    /** The playlist called [name], or one to be chosen: all of it, or with [pick] one thing out of it. */
+    data class Playlist(val name: String, val pick: Boolean) : Command
+    /** [to] is a name or a number. [line] is which of their numbers, when that was said. */
+    data class Call(val to: String, val line: Line?) : Command
     /** [passage] is null when the driver asked for a verse without saying which. */
     data class Bible(val passage: BibleReference?) : Command
     /** [to] still holds the name and the words together: only the chat list can tell where one ends. See [address]. */
@@ -34,7 +38,7 @@ sealed interface Command {
             gemini(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
-            val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: message(text) ?: navigate(text) ?: play(text)
+            val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
             val isDoubtful = theme is SetTheme && theme.among.isEmpty() && theme.called.isNotEmpty()
             val understood = if (isDoubtful) other ?: theme else theme ?: other
@@ -134,6 +138,15 @@ sealed interface Command {
 
         private fun note(text: String) = rest(text, *notes)?.let(::Note)
 
+        private val calls = arrayOf(pattern("give (.+) a (?:call|ring)"), pattern("(?:(?:make|start|place) a (?:phone )?call(?: to)?|call|phone|dial|ring)( .*)?"))
+        private val onLine = Regex(" (?:on|at|on (?:his|her|their|the)|at (?:his|her|their|the)) (${Line.SPOKEN})(?: (?:phone|number))?$|(?:'s)? (${Line.SPOKEN})(?: (?:phone|number))?$", RegexOption.IGNORE_CASE)
+
+        private fun call(text: String): Command? {
+            val said = rest(text, *calls) ?: return null
+            val line = onLine.find(said)
+            return Call(if (line == null) said else said.removeRange(line.range).trim(), line?.groupValues?.drop(1)?.first { it.isNotEmpty() }?.let(Line::named))
+        }
+
         /** "send Mum a WhatsApp saying…" is "send a WhatsApp to Mum saying…". */
         private val nameFirst = pattern("send (?!an? )(.+?) (an? (?:(?:${Service.SPOKEN})(?: message)?|message|msg|dm))( .*)?")
 
@@ -170,6 +183,22 @@ sealed interface Command {
             return Navigate(place, app)
         }
 
+        private const val OPENS = "(?:(?:pick|choose|play)(?: something| one| a song)? from|show|open|browse|list|see|view|pick|choose|what's on|what's in)"
+        private const val SOME = "(?: me)?(?: my| the| a| all my| one of my)?"
+        private val playlists = listOf(
+            // What it does, and then the name, which comes on either side of the word.
+            true to pattern("(?:$OPENS$SOME )?(?:my )?(?:playlists|play lists)()"),
+            true to pattern("$OPENS$SOME (?:playlist|play list)(?: called| named)?( .*)?"),
+            true to pattern("$OPENS$SOME (.+) (?:playlist|play list)"),
+            false to pattern("(?:play|put on|start)$SOME (?:playlist|play list)(?: called| named)?( .*)?"),
+            false to pattern("(?:play|put on|start)$SOME (.+) (?:playlist|play list)"),
+        )
+
+        /** Without a name there is one to be picked, and then something from it. */
+        private fun playlist(text: String): Command? = playlists.firstNotNullOfOrNull { (pick, pattern) ->
+            rest(text, pattern)?.let { name -> Playlist(name, pick = pick || name.isEmpty()) }
+        }
+
         private val plays = arrayOf(pattern("(?:play|put on|listen to)(?: me)?( .*)?"))
         private val reads = arrayOf(pattern("(?:play|put on|listen to|read|open)(?: me)?( .*)?"))
         private val bible = Regex("\\b(?:(?:in|from|on|with|using) )?(?:the |a |an |my )?(?:holy )?bible(?: app| verse| passage| chapter)?(?: from| of)?\\b", RegexOption.IGNORE_CASE)
@@ -199,6 +228,21 @@ enum class Service(val id: String, val title: String) {
         }
 
         fun of(id: String): Service = entries.first { it.id == id }
+    }
+}
+
+/** Which of somebody's numbers. */
+enum class Line {
+    MOBILE, HOME, WORK;
+
+    companion object {
+        internal const val SPOKEN = "mobile|cell|home|work|office"
+
+        internal fun named(spoken: String): Line = when (spoken.lowercase()) {
+            "home" -> HOME
+            "work", "office" -> WORK
+            else -> MOBILE
+        }
     }
 }
 

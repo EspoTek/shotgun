@@ -7,7 +7,9 @@ import com.espotek.shotgun.router.Command.Navigate
 import com.espotek.shotgun.router.Command.Note
 import com.espotek.shotgun.router.Command.Play
 import com.espotek.shotgun.router.Command.StopAlarm
+import com.espotek.shotgun.router.Command.Call
 import com.espotek.shotgun.router.Command.Help
+import com.espotek.shotgun.router.Command.Playlist
 import com.espotek.shotgun.router.Command.Unknown
 import com.espotek.shotgun.router.MapApp.GOOGLE_MAPS
 import com.espotek.shotgun.router.MapApp.WAZE
@@ -171,6 +173,74 @@ class CommandTest {
         "send a message" to Message(null, ""),
         "send a text message" to Message(SMS, ""),
     )
+
+    @Test
+    fun call() = check(
+        "call Mum" to Call("Mum", null),
+        "Can you call Mum please" to Call("Mum please", null),
+        "ring the plumber" to Call("the plumber", null),
+        "phone Dave at work" to Call("Dave", Line.WORK),
+        "call Dave on his mobile" to Call("Dave", Line.MOBILE),
+        "call Dave's work number" to Call("Dave", Line.WORK),
+        "give Mum a call" to Call("Mum", null),
+        "make a call" to Call("", null),
+        "call" to Call("", null),
+        "dial 0412 345 678" to Call("0412 345 678", null),
+        "take a note call the plumber" to Note("call the plumber"),
+        "message Mum call me" to Message(null, "Mum call me"),
+        "caller" to Unknown,
+        "play Call Me Maybe" to Play("Call Me Maybe"),
+    )
+
+    @Test
+    fun playlists() = check(
+        "playlists" to Playlist("", pick = true),
+        "show my playlists" to Playlist("", pick = true),
+        "Show me my playlists" to Playlist("", pick = true),
+        "play a playlist" to Playlist("", pick = true),
+        "show the playlist road trip" to Playlist("road trip", pick = true),
+        "pick something from my road trip playlist" to Playlist("road trip", pick = true),
+        "play my road trip playlist" to Playlist("road trip", pick = false),
+        "play playlist road trip" to Playlist("road trip", pick = false),
+        "put on the playlist called road trip" to Playlist("road trip", pick = false),
+        "play playlisted" to Play("playlisted"),
+        "play some jazz" to Play("some jazz"),
+    )
+
+    private val contacts = listOf("Mum", "Dave Smith", "Dave Jones", "Diane Black", "The Plumber").map { Contact(it, listOf(Contact.Number("1", Line.HOME, false), Contact.Number("2", Line.MOBILE, false))) }
+
+    @Test
+    fun whoIsCalled() {
+        fun called(said: String) = contactsCalled(said, contacts).map { it.name }
+        assertEquals(listOf("Mum"), called("mum"))
+        assertEquals(listOf("Dave Smith", "Dave Jones"), called("Dave"))
+        assertEquals(listOf("Dave Jones"), called("dave jones"))
+        assertEquals(listOf("Diane Black"), called("Dianne"))
+        assertEquals(listOf("The Plumber"), called("the plumber"))
+        assertEquals(emptyList<String>(), called("Gertrude"))
+        assertEquals("2", contacts[0].number(null)?.number)
+        assertEquals("1", contacts[0].number(Line.HOME)?.number)
+        assertEquals(null, contacts[0].number(Line.WORK))
+        assertEquals("3", Contact("Al", listOf(Contact.Number("2", Line.MOBILE, false), Contact.Number("3", null, true))).number(null)?.number)
+        assertEquals("0412345678", numberOrNull("0412 345 678"))
+        assertEquals("+61399991234", numberOrNull("+61 3 9999-1234"))
+        for (not in listOf("Mum", "", "12", "4 non blondes")) assertEquals(null, numberOrNull(not))
+    }
+
+    @Test
+    fun whichOneIsPicked() {
+        val songs = listOf("Play all of it", "Dire Straits - Sultans Of Swing (Official Music Video)", "Let It Go (sung by Goofy)", "Let It Go But It's Donald Duck", "99 Problems")
+        for ((said, at) in listOf("sultans of swing" to 1, "play Sultans" to 1, "all of it" to 0, "goofy" to 2, "let it go donald duck" to 3, "number two" to 1, "the third one" to 2, "5" to 4, "99 problems" to 4)) assertEquals(said, at, picked(said, songs))
+        for (said in listOf("let it go", "bohemian rhapsody", "", "number nine")) assertEquals(said, null, picked(said, songs))
+    }
+
+    @Test
+    fun titlesAreShortened() {
+        assertEquals("Dire Straits - Sultans Of Swing", shortened("Dire Straits - Sultans Of Swing (Official Music Video)"))
+        assertEquals("It's Corn - Songify This ft. Tariq", shortened("It's Corn - Songify This ft. Tariq [Remix]"))
+        assertEquals("(Untitled)", shortened("(Untitled)"))
+        assertEquals("Smooth Jazz Saxophone Music - Cool Cafe…", shortened("Smooth Jazz Saxophone Music - Cool Cafe Vibes • Relaxing Saxophone Instrumental"))
+    }
 
     @Test
     fun help() = check(

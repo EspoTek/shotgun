@@ -52,6 +52,7 @@ enum class Kind {
     @SerialName("music") MUSIC,
     @SerialName("bible") BIBLE,
     @SerialName("message") MESSAGE,
+    @SerialName("call") CALL,
     @SerialName("navigate") NAVIGATE,
     @SerialName("thread") THREAD,
     @SerialName("note") NOTE,

@@ -73,6 +73,8 @@ which is what `VoiceFeed` replaces for everyone. Either way the recording is pip
 Each of these was made to work on the owner's phone.
 
 - **Music**: NewPipe Debug through a `MediaBrowser` connection and `playFromSearch`. Needs notification access. NewPipe takes up to 30 s when YouTube is difficult.
+- **Playlists**: NewPipe gives a car its playlists as a tree (`playlists` at the root), and what is in them; playing one thing goes on with the rest of its list.
+- **Calls**: `TelecomManager.placeCall`, with the phone's own contacts. It says who first, and a press of the button then drops it.
 - **Bible**: the YouVersion app the same way, chapter then seek to the verse, paused at the end of the last.
 - **Messages**: the owner's Android Link hub, at the address `androidLinkHub` in `local.properties` gives, on the tailnet, which it is reached on by way of the shell (`Tailnet`): Tailscale has to leave this app out, or it couldn't use the car's Wi-Fi. Android lets no app have a socket
   of the shell's, so the helper keeps it and passes everything on through pipes. Said back with the full name and agreed to before it is sent, always, and anything but a plain yes is a no.

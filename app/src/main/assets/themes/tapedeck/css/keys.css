@@ -74,6 +74,7 @@ html[data-phase=listening] #answers { background: color-mix(in oklab, #000, #ff2
 html[data-phase=listening] #answers .key { background: #3a0602; }
 #answers .cap { padding: 14px 10px 16px; }
 #answers .cap b { white-space: normal; text-align: center; line-height: 1.06; font-weight: 700; }
+[data-many] #answers .cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #answers .lamp { width: 56%; height: 9px; top: 9px; }
 #answers :is(.yes, .no) .cap { padding-inline: 20px; background: linear-gradient(180deg, var(--cap-light), var(--cap) 10%, var(--cap) 60%, var(--cap-dark)); }
 #answers :is(.yes, .no) .cap::before { inset: 26px 12px calc(var(--lip) + 8px); border-radius: 12px; }

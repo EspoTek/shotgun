@@ -9,6 +9,8 @@ handed to the app that does it. Everything it shows is a **theme**, which is an 
 | Say | It |
 |---|---|
 | "Play Sultans of Swing" | plays it in NewPipe |
+| "Show my playlists", "Play my road trip playlist" | your playlists in NewPipe: say which one, or touch it |
+| "Call Mum", "Ring Dave at work" | says who, and calls them |
 | "Play John 3:16" | plays that verse in the Bible app |
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | reads it back, and sends it once you say yes |
 | "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked |

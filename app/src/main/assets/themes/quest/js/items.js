@@ -753,4 +753,5 @@ kyyykyyyyyyyyyyyyYYkyyyk
 ........................`,
 };
 ITEMS.clock = ITEMS.alarm;
+ITEMS.call = ITEMS.phone;
 for (const name in ITEMS) ITEMS[name] = ITEMS[name].trim().split('\n');
