@@ -84,14 +84,12 @@ internal class Errands(private val app: App) {
     }
 
     private suspend fun Talk.directions(said: Command.Navigate): Outcome {
-        val doer = when (said.app) {
-            MapApp.GOOGLE_MAPS -> Doer(said.app.title, "com.google.android.apps.maps")
-            MapApp.WAZE -> Doer(said.app.title, "com.waze")
-        }
+        val doer = Doer(said.app.title, said.app.packageName)
         asked = asked(Kind.NAVIGATE, said.app.title, doer, said.place)
         val to = if (said.place.isEmpty()) said.copy(place = ask("Where to?")) else said
         asked = asked(Kind.NAVIGATE, said.app.title, doer, to.place)
-        navigate(app, to) { tell("Unlock your phone, and I'll start directions to ${to.place}.") }
+        working("Opening ${said.app.title}…")
+        navigate(app, to)
         return Outcome(to.place)
     }
 
@@ -102,7 +100,7 @@ internal class Errands(private val app: App) {
         asked = asked(Kind.THREAD, "T3", t3, about)
         working(about)
         return surely {
-            T3(webhook).open(about)
+            T3(app, webhook).open(about)
             Outcome("T3 thread started: $about", isSaid = true, record = about)
         }
     }

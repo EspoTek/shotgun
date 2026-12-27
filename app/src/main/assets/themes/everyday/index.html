@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/talk.css">
 <link rel="stylesheet" href="css/more.css">
 <link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/letter.css">
 <script src="/_sdk/shotgun.js"></script>
 <script type="module" src="js/main.js"></script>
 
@@ -88,5 +89,10 @@
     </header>
     <div class="page"></div>
   </section>
+  <!-- A new message: css/letter.css. It lies over whatever is there, and a tap puts it away. -->
+  <aside id="letter" role="status" data-show="message" data-do="dismiss">
+    <img data-src="message.appIcon" alt="">
+    <div><b data-text="message.from"></b><p data-text="message.text"></p></div>
+  </aside>
 </body>
 </html>

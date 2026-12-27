@@ -1,0 +1,14 @@
+<resources>
+    <string name="car_channel">The car</string>
+    <string name="car_connecting">Connecting to the car</string>
+    <string name="car_connected">Connected to %1$s</string>
+    <string name="car_disconnect">Disconnect</string>
+    <string name="car_trouble">The car didn’t connect</string>
+    <string name="car_trouble_channel">When the car can’t connect</string>
+    <string name="car_refused">The car wouldn’t have the phone’s certificate. Open Shotgun with internet to fetch a new one, and check the date on the car.</string>
+    <string name="car_no_certificate">Shotgun doesn’t have the certificate yet that the car asks for. Open it once with internet, then connect again.</string>
+    <string name="car_vpn">Tailscale keeps Shotgun off the car’s Wi-Fi. In Tailscale, exclude Shotgun under App split tunneling.</string>
+    <string name="car_stranger">A new car is on the cable</string>
+    <string name="car_stranger_why">Trust it only if this phone is plugged into a car you know, then plug it in again. Its certificate begins with %1$s.</string>
+    <string name="car_trust">Trust</string>
+</resources>

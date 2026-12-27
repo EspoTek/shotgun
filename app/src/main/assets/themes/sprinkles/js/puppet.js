@@ -62,7 +62,7 @@ export class Puppet {
     el.innerHTML = `<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" class="puppet ${f.id}" aria-hidden="true"><path class="shade" data-part="shadow" d="${oval(200, 404, 96, 9)}"/><g data-part="all">`
       + (f.hips ? leg(0) + leg(1) : '')
       + `<g data-part="body">${f.ears ? ear(0) + ear(1) : ''}${f.back || ''}${f.body}`
-      + `<g data-part="blush">${f.cheeks.map(([x, y]) => `<g transform="translate(${x} ${y})">${flat(oval(0, 0, 21, 13), 'blush')}${stroke('M-9,5L-4,-6M2,6L7,-5', 3.5)}</g>`).join('')}</g>`
+      + `<g data-part="blush">${f.cheeks.map(([x, y]) => `<g transform="translate(${x} ${y})">${flat(oval(0, 0, 23, 17), 'blush')}</g>`).join('')}</g>`
       + `<g transform="translate(${f.mouth}) scale(${f.mouthSize})">${clip(mouthIn, 'M0,0Z').replace('<path', '<path data-part="mouthClip"')}`
       + (f.hole ? `<path class="line" data-part="lip" stroke-width="11"/><path class="dough2" data-part="lip"/><path class="mouth" data-part="gape"/>` : `<path class="line" data-part="gape" stroke-width="10"/><path class="mouth" data-part="gape"/>`)
       + `<g clip-path="url(#${mouthIn})"><path class="tongue" data-part="tongue" d="${oval(0, 0, 30, 22)}"/></g></g>`

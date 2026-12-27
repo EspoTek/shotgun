@@ -1,0 +1,10 @@
+/* A new message, as Claude Code prints what a tool gave back: whose it is on the bar, and what it says under it. */
+#letter {
+  position: fixed; z-index: 5; left: calc(var(--cw)); right: calc(var(--cw)); top: calc(var(--ch) * .5); padding: calc(var(--ch) * .75) calc(var(--cw) * 2) calc(var(--ch) * .85);
+  display: flex; align-items: center; gap: calc(var(--cw) * 2); background: var(--ground); color: var(--ink); border: 3px solid var(--ask); border-radius: calc(var(--cw) * .6);
+  box-shadow: 0 0 0 calc(var(--cw) * 1) var(--ground); text-shadow: 0 0 calc(var(--ch) * .28) color-mix(in srgb, currentColor var(--glow), transparent);
+}
+#letter img { flex: none; width: calc(var(--ch) * 2.6); height: calc(var(--ch) * 2.6); }
+#letter div { flex: 1; min-width: 0; }
+#letter b { display: block; color: var(--ask); font-size: calc(var(--ch) * 1.5); line-height: 1.1; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#letter p { margin: calc(var(--ch) * .2) 0 0; color: var(--bright); font-size: calc(var(--ch) * 1.5); line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

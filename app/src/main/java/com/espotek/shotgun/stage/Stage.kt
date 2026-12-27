@@ -5,6 +5,7 @@ import android.content.Context
 import android.widget.FrameLayout
 import com.espotek.shotgun.CantDo
 import com.espotek.shotgun.app
+import com.espotek.shotgun.live.Nav
 import com.espotek.shotgun.live.Phase
 import com.espotek.shotgun.live.State
 import com.espotek.shotgun.live.Surface
@@ -47,6 +48,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
             field = value
         }
     private val nightNow = MutableStateFlow(true)
+    private val mapNow = MutableStateFlow<Nav?>(null)
 
     /** How long one theme takes to give way to the next. In the car it is hardly seen: nothing moves there. */
     private val crossing = if (surface == Surface.CAR) 120L else 350L
@@ -56,6 +58,13 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
         get() = nightNow.value
         set(value) {
             nightNow.value = value
+        }
+
+    /** A map that is open behind this. Shown as the directions when the map app says nothing of them itself, so that there is a way back to it. */
+    var map: Nav?
+        get() = mapNow.value
+        set(value) {
+            mapNow.value = value
         }
 
     private val owner = object : Page.Owner {
@@ -118,7 +127,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
     init {
         scope.launch { app.themes.current.collect(::change) }
         scope.launch {
-            merge(app.live.state, nightNow).conflate().collect {
+            merge(app.live.state, nightNow, mapNow).conflate().collect {
                 val state = state()
                 pages().forEach { it.show(state) }
                 delay(FRAME_MS)
@@ -133,7 +142,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
         }
     }
 
-    private fun state(): State = app.live.state.value.copy(surface = surface, night = night)
+    private fun state(): State = app.live.state.value.let { it.copy(surface = surface, night = night, nav = it.nav ?: map, message = it.message.takeIf { surface == Surface.CAR }) }
     private fun pages() = listOfNotNull(page, next) + leaving
 
     /** It is on a screen, or not: a page nobody sees stops moving. It is still told what goes on, to be right at once when it is seen again. */

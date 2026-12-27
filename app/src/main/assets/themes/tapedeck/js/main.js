@@ -122,6 +122,7 @@ function show() {
   root.toggleAttribute('data-out', scene === 'ask' && !voice.options.some(option => /^no$/i.test(option)));
   const saying = said(state, scene);
   root.dataset.tube = saying.tube;
+  by('tube').toggleAttribute('data-nav', saying.tube === 'nav');
   root.toggleAttribute('data-long', scene === 'talk' && saying.big.length > 100);
   // The phone has a second row of keys when there are enough to fill it.
   root.style.setProperty('--rows', state.shortcuts.length < 4 ? 1 : 2);

@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun leave() = Unit
 
+    override fun openMap(): Unit = throw CantDo("The map is only in the car.")
+
     override fun openSettings() = SettingsActivity.open(this)
 
     private val isOnScreen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)

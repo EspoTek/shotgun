@@ -1,53 +1,59 @@
-/* Every colour there is. By day it is gouache under plum ink; by night the ink itself glows and the paint is
-   deep. A flavour changes the sweets, the land and the icing. The colour of each phase is the same in all of
-   them, because that is what the driver learns. */
+/* Every colour there is. By day it is felt and frosting: candy colours under a soft violet line. By night the line
+   itself glows and the paint is deep. A flavour changes the sweets, the land and the icing. The colour of each phase
+   is the same in all of them, because that is what the driver learns. */
 
 /* --- day --- */
 
 :root {
-  --ink: #3b1249; --shine: #fffdf4; --shade: #3b124926; --rod-line: #3b1249;
-  --paper: #fff8e8; --text: #3b1249; --soft: #6d4478; --cream: #fff4dc;
-  --piped: #fffaf0; --piped-line: #3b1249;
+  --ink: #5a35a3; --shine: #fffdff; --shade: #5a35a326; --rod-line: #5a35a3;
+  --paper: #fffafd; --text: #38196f; --soft: #74509f; --cream: #fff4e6;
+  --piped: #ffffff; --piped-line: #5f2fa6; --sender: #b8226b;       /* whose message it is */
 
-  --dough: #f6bd72; --dough2: #dc8f44; --scoop: #9deacb; --scoop2: #5ec9a2; --jelly: #7fe06a; --jelly2: #4bb84e;
-  --whip: #fff1f6; --whip2: #f3b3d2; --red: #ff4f5e; --leaf: #55b95a; --bark: #b06a3b;
-  --glove: #fffdf4; --ear-in: #ff9fae; --mesh: #d9d3e8; --mesh-line: #7d6d99;
-  --eye: #fffef8; --pupil: #2c0b38; --mouth: #5e1233; --tongue: #ff6f7d; --blush: #ff5f8f;
+  --dough: #f9cb8e; --dough2: #e3a263; --scoop: #b4f0e0; --scoop2: #78d6c3; --jelly: #a4eb9c; --jelly2: #6ccb82;
+  --whip: #fffafd; --whip2: #ffc6e0; --red: #f4587c; --leaf: #63c27f; --bark: #b97c5e;
+  --glove: #ffffff; --ear-in: #ffa9c6; --mesh: #e0d8f5; --mesh-line: #8f7cc0;
+  --eye: #ffffff; --pupil: #2a1152; --mouth: #6d1746; --tongue: #ff7f9c; --blush: #ff5f9c;
 
-  --listening: #6bdcec; --listening2: #55cfe2;
-  --working: #ffb65e;   --working2: #ffa849;
-  --speaking: #c9b5ff;  --speaking2: #bfa9ff;
-  --done: #a4ea70;      --done2: #8edd58;
-  --failed: #a9b7d8;    --failed2: #99a9cd;
-  --alarm: #ff7a66;     --alarm2: #ff6552;
-  --yes: #6fdc5a; --no: #ff6b6b; --go: #ff5f9e;
+  --listening: #7fe2f1; --listening2: #69d5e9;
+  --working: #ffc27c;   --working2: #ffb566;
+  --speaking: #e6bcfa;  --speaking2: #dcaef5;
+  --done: #b5ef88;      --done2: #a2e672;
+  --failed: #b3bee2;    --failed2: #a2afd9;
+  --alarm: #ff8b80;     --alarm2: #ff776c;
+  --yes: #8be573; --no: #ff8093; --go: #f45c9f;
+
+  /* A cupcake's paper case, from its top to its foot. */
+  --case1: #ff8ec2; --case2: #a57bf0; --case3: #62a8f5; --case4: #7fe5e2;
 }
 
 /* rainbow */
 :root {
-  --c1: #ff5f9e; --c2: #ffd43b; --c3: #4fd1ea; --c4: #7ddc5c; --c5: #ff9640; --c6: #a985ff;
-  --icing: #ff86bd; --icing2: #e85a9c;
-  --home: #ffe391; --hill: #86dfb8; --hill2: #ffb7d3; --hill3: #5cc79a;
+  --c1: #ff7db4; --c2: #ffe462; --c3: #70dcf2; --c4: #a5ec7e; --c5: #ffb26b; --c6: #c6a0ff;
+  --icing: #ff9fcf; --icing2: #ec6dae;
+  --home: #7d72e8; --home2: #cdaeff; --hill: #a3ecd8; --hill2: #f9bfe6; --hill3: #74d2bf;
 }
+/* What hangs from the top is frosting, unless they chose an icing. */
+:root[data-knob-flavour=rainbow][data-knob-icing=flavour]:not([data-night=on]) #icing { --icing: #fffafd; --icing2: #ffc0de; --shine: #ffd3e8; }
+:root[data-knob-flavour=rainbow][data-knob-icing=flavour]:not([data-night=on]) :is(#clock, #banner) { --piped: #6a33b8; --piped-line: #ffffff; }
 :root[data-knob-flavour=bubblegum] {
   --c1: #ff6fae; --c2: #fff3f8; --c3: #6fe0d2; --c4: #ffb3d6; --c5: #ff8f8f; --c6: #b99bff;
   --icing: #7fe6d6; --icing2: #45c2b1;
-  --home: #ffcfe3; --hill: #ff93c4; --hill2: #d8c4ff; --hill3: #f06fac;
+  --home: #ffcfe3; --home2: #ffcfe3; --hill: #ff93c4; --hill2: #d8c4ff; --hill3: #f06fac;
 }
 :root[data-knob-flavour=ocean] {
   --c1: #ff7f6b; --c2: #ffe066; --c3: #35c3dd; --c4: #6fdcb0; --c5: #ffa65c; --c6: #7f9bff;
   --icing: #5cc8f0; --icing2: #2f9fd0;
-  --home: #c4f1ec; --hill: #ffdf9a; --hill2: #58cfd0; --hill3: #efc274;
+  --home: #c4f1ec; --home2: #c4f1ec; --hill: #ffdf9a; --hill2: #58cfd0; --hill3: #efc274;
 }
 :root[data-knob-flavour=dinosaurs] {
   --c1: #ff6b4a; --c2: #ffd84a; --c3: #37c0b0; --c4: #8fd64a; --c5: #ff9f43; --c6: #b07ce0;
   --icing: #ff8a4c; --icing2: #e2602a;
-  --home: #dff3a4; --hill: #7cc85a; --hill2: #f2bf6b; --hill3: #56a842;
+  --home: #dff3a4; --home2: #dff3a4; --hill: #7cc85a; --hill2: #f2bf6b; --hill3: #56a842;
 }
 :root[data-knob-flavour=space] {
   --c1: #ff6fb5; --c2: #ffe45c; --c3: #5ad7ff; --c4: #8af0b0; --c5: #ff9d5c; --c6: #9f8bff;
   --icing: #9a7dff; --icing2: #7355e0;
-  --home: #cdd4ff; --hill: #f3e7ff; --hill2: #ff9fd0; --hill3: #d6c0f2;
+  --home: #cdd4ff; --home2: #cdd4ff; --hill: #f3e7ff; --hill2: #ff9fd0; --hill3: #d6c0f2;
 }
 
 /* icing of their own choosing */
@@ -60,12 +66,12 @@
 /* --- night: glow in the dark --- */
 
 :root[data-night=on] {
-  --ink: #ff8fd0; --shine: #ffffffb0; --shade: #0a021a55; --rod-line: #0000;
-  --paper: #1a0c38; --text: #fff3d6; --soft: #d3b5e8; --cream: #3a2160;
-  --piped: #fff0b8; --piped-line: #2c0730;
+  --ink: #ff9ad8; --shine: #ffffffb0; --shade: #0a021a55; --rod-line: #0000;
+  --paper: #1d1048; --text: #fff4fb; --soft: #cdb8f2; --cream: #3a2160;
+  --piped: #fff2fb; --piped-line: #2a0d52; --sender: #ff9ad8;
 
   --dough: #6b3414; --dough2: #4d210c; --scoop: #125a50; --scoop2: #0c3f3a; --jelly: #1c6a2a; --jelly2: #124a1d;
-  --whip: #6a2360; --whip2: #4a1644; --red: #a3123c; --leaf: #1d5c33; --bark: #4a2513;
+  --whip: #5a3a8c; --whip2: #7d3f86; --red: #a3123c; --leaf: #1d5c33; --bark: #4a2513;
   --glove: #3d2468; --ear-in: #a02c5c; --mesh: #4a3a78; --mesh-line: #b9a6ff;
   --eye: #fff6d8; --pupil: #1c0830; --mouth: #22051c; --tongue: #ff5f7d; --blush: #ff3f9a;
 
@@ -77,14 +83,16 @@
   --alarm: #4c0815;     --alarm2: #620c1d;
   --yes: #7dff6b; --no: #ff6d7e; --go: #ff7ac0;
 
+  --case1: #a32a72; --case2: #5a2fa8; --case3: #2456a8; --case4: #1b7d86;
+
   --c1: #ff5fb4; --c2: #ffe14d; --c3: #45e0ff; --c4: #86ff6b; --c5: #ffa04d; --c6: #b78fff;
-  --icing: #7a1560; --icing2: #560c44;
-  --home: #180b33; --hill: #10383a; --hill2: #351250; --hill3: #0b2a2e;
+  --icing: #7a1c6c; --icing2: #57104e;
+  --home: #1c1356; --home2: #3b1a66; --hill: #12414c; --hill2: #4a2070; --hill3: #0d313c;
 }
-:root[data-night=on][data-knob-flavour=bubblegum] { --c1: #ff6fc0; --c2: #ffd9ee; --c3: #5ff5dd; --c4: #ff9fd8; --c5: #ff8a9a; --c6: #c29bff; --icing: #0f5a55; --icing2: #0a403d; --home: #2a0a2c; --hill: #5a1242; --hill2: #2c1656; --hill3: #430c31; }
-:root[data-night=on][data-knob-flavour=ocean] { --c1: #ff8472; --c2: #ffe670; --c3: #3fe6ff; --c4: #6dffc4; --c5: #ffae5e; --c6: #8fa8ff; --icing: #0e4d7a; --icing2: #093757; --home: #041c33; --hill: #4a3a18; --hill2: #0a3f4d; --hill3: #362a10; }
-:root[data-night=on][data-knob-flavour=dinosaurs] { --c1: #ff7252; --c2: #ffe04f; --c3: #3fe3cf; --c4: #a8ff52; --c5: #ffaa4a; --c6: #c98fff; --icing: #8a3010; --icing2: #63200a; --home: #0f2110; --hill: #1c4a1e; --hill2: #4a3012; --hill3: #143716; }
-:root[data-night=on][data-knob-flavour=space] { --c1: #ff70c4; --c2: #ffe95e; --c3: #5cdcff; --c4: #86ffb8; --c5: #ffa662; --c6: #ab95ff; --icing: #3a2496; --icing2: #281770; --home: #0a0a2a; --hill: #35285f; --hill2: #43124a; --hill3: #281d4a; }
+:root[data-night=on][data-knob-flavour=bubblegum] { --c1: #ff6fc0; --c2: #ffd9ee; --c3: #5ff5dd; --c4: #ff9fd8; --c5: #ff8a9a; --c6: #c29bff; --icing: #0f5a55; --icing2: #0a403d; --home: #2a0a2c; --home2: #2a0a2c; --hill: #5a1242; --hill2: #2c1656; --hill3: #430c31; }
+:root[data-night=on][data-knob-flavour=ocean] { --c1: #ff8472; --c2: #ffe670; --c3: #3fe6ff; --c4: #6dffc4; --c5: #ffae5e; --c6: #8fa8ff; --icing: #0e4d7a; --icing2: #093757; --home: #041c33; --home2: #041c33; --hill: #4a3a18; --hill2: #0a3f4d; --hill3: #362a10; }
+:root[data-night=on][data-knob-flavour=dinosaurs] { --c1: #ff7252; --c2: #ffe04f; --c3: #3fe3cf; --c4: #a8ff52; --c5: #ffaa4a; --c6: #c98fff; --icing: #8a3010; --icing2: #63200a; --home: #0f2110; --home2: #0f2110; --hill: #1c4a1e; --hill2: #4a3012; --hill3: #143716; }
+:root[data-night=on][data-knob-flavour=space] { --c1: #ff70c4; --c2: #ffe95e; --c3: #5cdcff; --c4: #86ffb8; --c5: #ffa662; --c6: #ab95ff; --icing: #3a2496; --icing2: #281770; --home: #0a0a2a; --home2: #0a0a2a; --hill: #35285f; --hill2: #43124a; --hill3: #281d4a; }
 :root[data-night=on][data-knob-icing=strawberry] { --icing: #8a1540; --icing2: #620d2c; }
 :root[data-night=on][data-knob-icing=lemon] { --icing: #7a5a08; --icing2: #574004; }
 :root[data-night=on][data-knob-icing=mint] { --icing: #0f5c44; --icing2: #0a4231; }

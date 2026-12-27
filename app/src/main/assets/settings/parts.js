@@ -11,43 +11,40 @@ const screen = (...inside) => `<svg viewBox="0 0 96 64" aria-hidden="true">${ins
 const MAP = '<path class="land" d="M8 0h80a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><path class="route" d="M22 64c0-22 10-24 26-28s20-14 20-36"/>';
 const BAR = '<rect class="ours" x="8" y="42" width="80" height="15" rx="5"/><circle class="mark" cx="18" cy="49.500" r="3.500"/><path class="mark" d="M27 47.500h34v4H27z"/>';
 const FULL = '<rect class="ours" width="96" height="64" rx="8"/><circle class="mark" cx="48" cy="26" r="11"/><path class="mark" d="M26 45h44v5H26z"/>';
-const BOTH = `<g transform="scale(.7)">${FULL}</g><rect class="gap" x="26" y="16" width="70" height="48" rx="8"/><g transform="translate(29 19.200) scale(.7)">${MAP}${BAR}</g>`;
 const VIEWS = [
-  ['auto', 'Automatic', screen(BOTH), 'The whole screen. While you follow directions, a small bar, so the map stays.'],
-  ['full', 'Whole screen', screen(FULL), 'The whole screen, over the map too.'],
-  ['bar', 'Small bar', screen(MAP, BAR), 'Always a small bar over what is there. Your theme doesn’t show in it.'],
+  ['bar', 'Small bar', screen(MAP, BAR), 'A small bar, so the map stays.'],
+  ['full', 'Whole screen', screen(FULL), 'Your theme, on the whole screen. The map comes back after.'],
 ];
 
 export const car = state => {
-  const about = h('p.view-about', {}, VIEWS.find(([id]) => id === state.carView)[3]);
+  const about = h('p.view-about', {}, VIEWS.find(([id]) => id === state.overMap)[3]);
   at('.views').replaceChildren(...VIEWS.map(([id, name, picture]) => {
-    const el = h('button.view', { role: 'radio', 'aria-checked': id === state.carView, onclick: () => attempt(() => ask('carView', id)) });
+    const el = h('button.view', { role: 'radio', 'aria-checked': id === state.overMap, onclick: () => attempt(() => ask('overMap', id)) });
     el.innerHTML = picture;
     el.append(h('b', {}, name));
     return el;
   }), about);
-  at('.stays').replaceChildren(h('label.row.switch', {},
-    h('span.words', {}, h('b', {}, 'Stay open'), h('small', {}, state.staysOpen ? 'It stays on the screen after a command.' : 'It goes back to where you were after a command.')),
-    h('input', { type: 'checkbox', role: 'switch', checked: state.staysOpen, onchange: e => attempt(() => ask('staysOpen', e.target.checked)) })));
 };
 
 // --- what it may do
 
 const SHIZUKU = {
-  missing: ['Get it', 'So Gemini can hear you in the car. It is an app of its own.'],
-  off: ['Start it', 'It is off, so Gemini can’t hear you. The phone turns it off when it restarts.'],
-  refusing: ['Allow', 'So Gemini can hear you in the car.'],
-  ready: [null, 'So Gemini can hear you in the car.'],
+  missing: ['Get it', 'For sound, the map and messages in the car, and so Gemini hears you. It is an app of its own.'],
+  off: ['Start it', 'It is off, so the car has no sound, map or messages. The phone turns it off when it restarts.'],
+  refusing: ['Allow', 'For sound, the map and messages in the car, and so Gemini hears you.'],
+  ready: [null, 'For sound, the map and messages in the car, and so Gemini hears you.'],
 };
 const permits = ({ permits: p }) => [
+  { id: 'nearby', icon: 'car', name: 'Nearby devices', why: 'To find the car over Bluetooth, and use its Wi-Fi.', ok: p.nearby, does: 'Allow' },
+  { id: 'car', icon: 'car', name: 'Your car', why: 'So it connects by itself, with the phone in your pocket.', ok: p.car, does: 'Add', help: ['Pair it in Bluetooth settings first. The first time it connects, Android asks once whether Shotgun may use its Wi-Fi.'] },
   { id: 'microphone', icon: 'mic', name: 'Microphone', why: 'So it can hear you.', ok: p.microphone, does: 'Allow' },
   { id: 'notificationAccess', icon: 'music', name: 'Notification access', why: 'To show and change what is playing, show your next turn, and stop an alarm.', ok: p.notificationAccess, does: 'Allow',
     help: ['If the switch is grey, open App info, tap the three dots, then “Allow restricted settings”.', 'App info', 'appInfo'] },
-  { id: 'overApps', icon: 'navigate', name: 'Display over other apps', why: 'To hear you in the car while the phone is locked, and to open Maps, Waze and Gemini. It draws nothing.', ok: p.overApps, does: 'Allow', help: ['Find Shotgun in the list, then turn it on.'] },
+  { id: 'overApps', icon: 'navigate', name: 'Display over other apps', why: 'To hear you in the car while the phone is locked, and to open Gemini. It draws nothing.', ok: p.overApps, does: 'Allow', help: ['Find Shotgun in the list, then turn it on.'] },
   { id: 'shizuku', icon: 'gemini', name: 'Shizuku', why: SHIZUKU[p.shizuku][1], ok: p.shizuku === 'ready', does: SHIZUKU[p.shizuku][0] },
   { id: 'notifications', icon: 'bell', name: 'Notifications', why: 'To remind you when Shizuku has stopped.', ok: p.notifications, does: 'Allow' },
 ];
-export const missing = state => permits(state).filter(p => !p.ok).map(p => p.name).concat(state.hasAare ? [] : ['AARE']);
+export const missing = state => permits(state).filter(p => !p.ok).map(p => p.name).concat(state.car.rival ? [`${state.car.rival}, which is still on`] : [], state.car.inVpn ? ['Tailscale, which keeps it off the car’s Wi-Fi'] : [], state.car.until ? [] : ['The car’s certificate']);
 
 export const allowed = state => {
   at('#permits .card').replaceChildren(...permits(state).map(p => h('div.permit', { class: p.ok ? 'permit' : 'permit off' },
@@ -55,11 +52,15 @@ export const allowed = state => {
     h('div.words', {}, h('b', {}, p.name), h('small', {}, p.why), !p.ok && p.help ? h('small.help', {}, p.help[0], p.help[1] ? h('button.link', { onclick: () => attempt(() => ask('allow', p.help[2])) }, p.help[1]) : null) : null),
     p.ok ? h('button.ok', { 'aria-label': `${p.name} is allowed. Change it`, onclick: () => attempt(() => ask('allow', p.id)) }, icon('check'))
       : h('button.plate.warn', { 'aria-label': `${p.does}: ${p.name}`, onclick: () => attempt(() => ask('allow', p.id)) }, p.does))));
-  const logo = h('img', { alt: '', src: '/_app/net.prototux.aare.png', onerror: () => { logo.hidden = true; } });
-  fill(at('.aare'),
-    h('div.aare-top', {}, logo, h('div.words', {}, h('b', {}, state.hasAare ? 'AARE is here' : 'AARE isn’t on this phone'), h('small', {}, 'It puts Shotgun on the car’s screen.'))),
-    state.hasAare ? h('ol', {}, h('li', {}, 'Open AARE.'), h('li', {}, 'Tap ', h('b', {}, 'Voice assistant'), '.'), h('li', {}, 'Choose ', h('b', {}, 'Shotgun'), '. The button on the wheel is now yours.')) : null,
-    h('button.plate.wide', { onclick: () => attempt(() => ask('allow', 'aare')) }, state.hasAare ? 'Open AARE' : 'Get AARE'));
+  const { name, trouble, until, rival, inVpn } = state.car;
+  at('.vpn').hidden = !inVpn;
+  at('.rival').hidden = !rival;
+  if (rival) fill(at('.rival'),
+    h('div.words', {}, h('b', {}, `${rival} is still on`), h('small', {}, 'It takes the car before Shotgun can. Open it below, then Disable it.')),
+    h('button.plate.wide', { onclick: () => attempt(() => ask('allow', 'rival')) }, `Open ${rival}`));
+  fill(at('.joined'), h('div.words', {}, h('b', {}, name ? `Connected to ${name}` : 'No car now'),
+    trouble && !name ? h('small', {}, trouble) : null,
+    h('small', {}, until ? `Its certificate is good until ${until}. Shotgun gets the next one by itself.` : 'The certificate it asks for isn’t here yet. Open Shotgun with internet.')));
 };
 
 // --- the accounts

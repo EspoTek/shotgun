@@ -45,7 +45,7 @@ class BridgeTest {
         // A page reads each field without asking whether it is there.
         val state = Json.parseToJsonElement(Bridge.state(State())).jsonObject.getValue("state").jsonObject
         assertEquals(
-            setOf("surface", "night", "voice", "media", "nav", "alarm", "phone", "warnings", "theme", "themes", "shortcuts", "recent"),
+            setOf("surface", "night", "voice", "media", "nav", "alarm", "message", "phone", "warnings", "theme", "themes", "shortcuts", "recent"),
             state.keys,
         )
         assertEquals(JsonNull, state["media"])

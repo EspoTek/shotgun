@@ -1,5 +1,6 @@
 // The country behind it all: two hills, and what grows on them in each flavour.
-import { inked, flat, stroke, oval } from './ink.js';
+import { inked, paperCase, flat, stroke, oval, name } from './ink.js';
+import { dice } from './outline.js';
 
 const lollipop = (x, y, size, a, b) => `<g transform="translate(${x} ${y}) scale(${size})">${stroke('M0,0V-120', 12)}${stroke('M-1,0V-120', 5, 'glove')}${inked(oval(0, -170, 58, 56), a, 9)}${stroke('M-6,-170C-6,-184 16,-182 14,-164C12,-144 -28,-146 -26,-174C-24,-206 34,-204 36,-166', 13, b)}${stroke('M-36,-186C-32,-202 -20,-212 -8,-214', 7, 'shine')}</g>`;
 const palm = (x, colour) => `${stroke(`M${x},260C${x - 20},220 ${x + 20},200 ${x},160C${x - 16},130 ${x + 16},110 ${x + 4},80M${x + 44},260C${x + 60},226 ${x + 30},206 ${x + 46},170C${x + 58},146 ${x + 38},134 ${x + 46},116`, 22)}${stroke(`M${x},260C${x - 20},220 ${x + 20},200 ${x},160C${x - 16},130 ${x + 16},110 ${x + 4},80M${x + 44},260C${x + 60},226 ${x + 30},206 ${x + 46},170C${x + 58},146 ${x + 38},134 ${x + 46},116`, 12, colour)}`;
@@ -10,11 +11,29 @@ const fish = colour => `${inked('M-70,0C-50,-50 40,-54 70,-4C84,-18 102,-24 112,
 const flyer = colour => `${inked('M-20,4C-50,-40 -90,-46 -112,-34C-92,-22 -84,-6 -84,6C-66,-2 -52,2 -44,16C-32,10 -24,14 -16,24C0,34 20,32 34,24C44,12 54,8 64,14C68,0 82,-6 96,2C94,-14 102,-26 118,-34C92,-50 54,-40 30,2Z', colour, 8)}${inked('M-2,2C-4,-14 10,-24 24,-22C34,-40 50,-44 62,-40C52,-34 46,-26 46,-18L82,-4L42,2C32,12 2,16 -2,2Z', colour, 8)}${flat(oval(30, -10, 4.5), 'pupil')}`;
 const planet = colour => `${stroke('M-104,24C-60,54 60,16 100,-34', 17)}${stroke('M-104,24C-60,54 60,16 100,-34', 7, 'c2')}${inked(oval(0, 0, 50, 49), colour, 8)}${stroke('M-40,-16C-12,-4 18,-8 42,-24M-44,10C-14,22 20,18 44,0', 9, 'c1')}${stroke('M-26,42C20,34 72,2 100,-34', 17)}${stroke('M-26,42C20,34 72,2 100,-34', 7, 'c2')}`;
 
+/** From one side of the screen to the other, each colour running into the next, and light at both edges. */
+const rainbow = () => {
+  const run = name('bow'), [x, y, far, near] = [428, 330, 520, 250], colours = ['c1', 'c5', 'c2', 'c4', 'c3', 'c6'];
+  const stop = (part, colour, seen = 1) => `<stop offset="${((far - part * (far - near)) / far).toFixed(3)}" style="stop-color:var(--${colour});stop-opacity:${seen}"/>`;
+  const stops = [stop(0, 'shine', 0), stop(0.07, 'shine', 0.55), ...colours.flatMap((c, i) => [stop(0.1 + i * 0.137, c), stop(0.18 + i * 0.137, c)]), stop(0.93, 'shine', 0.5), stop(1, 'shine', 0)];
+  return `<radialGradient id="${run}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${far}">${stops.reverse().join('')}</radialGradient><circle cx="${x}" cy="${y}" r="${far}" fill="url(#${run})"/>`;
+};
+
+/** Dots of light, always in the same places. */
+const dots = () => {
+  const roll = dice(23), many = 34;
+  return `<svg class="dots">${Array.from({ length: many }, (_, i) => {
+    const at = `cx="${((i + roll()) / many * 100).toFixed(1)}%" cy="${(14 + (i * 7 % 11 + roll()) / 11 * 52).toFixed(1)}%"`, r = 2.4 + roll() * 3.4;
+    return `<circle class="glow" ${at} style="--r:${(r * 1.9).toFixed(1)}"/><circle class="c${i * 5 % 6 + 1}" ${at} style="--r:${r.toFixed(1)}"/>`;
+  }).join('')}</svg>`;
+};
+
 const flavours = {
   rainbow: {
-    left: () => ['c1', 'c5', 'c2', 'c4', 'c3', 'c6'].map((c, i) => stroke(`M${-150 + i * 16},260V120A${150 - i * 16},${150 - i * 16} 0 0 1 ${150 - i * 16},120V260`, 17, c)).join(''),
+    left: rainbow,
     right: () => lollipop(150, 260, 1, 'c1', 'glove') + lollipop(60, 268, 0.66, 'c3', 'c2'),
     sky: () => [cloud('whip'), cloud('whip')],
+    air: dots,
   },
   bubblegum: {
     left: () => [[-90, 0.9], [10, 1.1]].map(([x, size]) => `<g transform="translate(${x} ${260 - 260 * size}) scale(${size})">${stroke('M60,260V150', 22)}${stroke('M58,260V150', 11, 'bark')}${[[30, 130, 40, 'c1'], [90, 126, 42, 'c3'], [60, 84, 44, 'c4'], [12, 88, 26, 'c6'], [112, 84, 28, 'c1']].map(([cx, cy, r, c]) => inked(oval(cx, cy, r), c, 8) + stroke(`M${cx - r * 0.55},${cy - r * 0.2}A${r * 0.6},${r * 0.6} 0 0 1 ${cx - r * 0.1},${cy - r * 0.6}`, 6, 'shine')).join('')}</g>`).join(''),
@@ -40,7 +59,7 @@ const flavours = {
 
 /** The big button the star stands on. */
 export const buzzer = el => el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 224 80" aria-hidden="true">`
-  + inked('M8,50C8,40 30,36 112,36C194,36 216,40 216,50V62C216,74 180,80 112,80C44,80 8,74 8,62Z', 'plate2', 7) + flat('M8,48C8,38 40,34 112,34C184,34 216,38 216,48C216,60 176,64 112,64C48,64 8,60 8,48Z', 'plate')
+  + paperCase('M4,48C8,38 30,36 112,36C194,36 216,38 220,48L208,66C206,76 180,81 112,81C44,81 18,76 16,66Z', 50, 82, 'M16,44L21,82M28,44L32,82M40,44L44,82M52,44L55,82M64,44L66,82M76,44L78,82M88,44L89,82M100,44L101,82M112,44L112,82M124,44L123,82M136,44L135,82M148,44L146,82M160,44L158,82M172,44L169,82M184,44L180,82M196,44L192,82M208,44L203,82', 7) + flat('M8,48C8,38 40,34 112,34C184,34 216,38 216,48C216,60 176,64 112,64C48,64 8,60 8,48Z', 'plate')
   + `<g class="dome">${inked('M26,20C26,6 60,0 112,0C164,0 198,6 198,20V46C198,58 162,62 112,62C62,62 26,58 26,46Z', 'go2', 7)}${flat('M26,18C26,6 60,0 112,0C164,0 198,6 198,18C198,30 162,35 112,35C62,35 26,30 26,18Z', 'go')}${stroke('M44,14C58,8 74,6 92,5', 6, 'shine')}</g>`
   + `<g class="candles">${[[4, 'c3'], [28, 'c2'], [196, 'c4'], [220, 'c6']].map(([x, colour], i) => `<g transform="translate(${x} ${i % 3 ? 54 : 48})">${inked('M-7,0V-44H7V0Z', colour, 6)}${stroke('M-6,-8L6,-16M-6,-24L6,-32', 4, 'glove')}<g class="flame">${inked('M0,-74C10,-62 11,-52 0,-49C-11,-52 -10,-62 0,-74Z', 'c2', 5)}</g></g>`).join('')}</g></svg>`);
 
@@ -49,6 +68,6 @@ export const balloon = el => el.insertAdjacentHTML('beforeend', `<svg viewBox="0
 
 export const land = (el, flavour) => {
   const it = flavours[flavour], [one, two] = it.sky();
-  el.innerHTML = `<svg class="floats one" viewBox="-120 -60 240 120">${one}</svg><svg class="floats two" viewBox="-120 -60 240 120">${two}</svg>`
+  el.innerHTML = `${it.air?.() ?? ''}<svg class="floats one" viewBox="-120 -60 240 120">${one}</svg><svg class="floats two" viewBox="-120 -60 240 120">${two}</svg>`
     + `<div class="hill far"></div><svg class="grows left" viewBox="-160 0 320 260">${it.left()}</svg><svg class="grows right" viewBox="0 0 250 260">${it.right()}</svg><div class="hill near"></div>`;
 };

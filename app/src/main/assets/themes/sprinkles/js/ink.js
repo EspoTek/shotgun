@@ -13,11 +13,21 @@ export const oval = (x, y, rx, ry = rx) => {
     + `C${short(x - kx)},${short(y + ry)} ${short(x - rx)},${short(y + ky)} ${short(x - rx)},${short(y)}Z`;
 };
 
+/** How much of a line is left to see: enough to tell one thing from the next, and no more. */
+const SOFT = 0.68;
+
 /** A filled shape with its line. */
-export const inked = (d, colour, line = 11) => `<path class="line" d="${d}" stroke-width="${line}"/><path class="${colour}" d="${d}"/>`;
+export const inked = (d, colour, line = 11) => `<path class="line" d="${d}" stroke-width="${short(line * SOFT)}"/><path class="${colour}" d="${d}"/>`;
 
 /** A filled shape without one: shade, shine, stripes. */
 export const flat = (d, colour) => `<path class="${colour}" d="${d}"/>`;
+
+/** A cupcake's paper case: its colours run into each other from `top` to `foot`, with a line for each pleat. */
+export const paperCase = (d, top, foot, pleats, line) => {
+  const run = name('case'), all = name('clip');
+  return `<linearGradient id="${run}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${foot}">${[1, 2, 3, 4].map(n => `<stop offset="${(n - 0.5) / 4}" style="stop-color:var(--case${n})"/>`).join('')}</linearGradient>`
+    + clip(all, d) + inked(d, 'case', line) + `<path d="${d}" fill="url(#${run})"/><g clip-path="url(#${all})">${stroke(pleats, 5, 'shade')}</g>`;
+};
 
 /** One stroke of the brush. */
 export const stroke = (d, width, colour = 'ink') => `<path class="stroke ${colour}" d="${d}" stroke-width="${width}"/>`;

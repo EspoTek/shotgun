@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Shotgun"
-include(":app", ":core")
+include(":app", ":core", ":aap", ":aare")

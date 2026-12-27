@@ -46,8 +46,8 @@ android {
         // Android 14: the first that lets an app hand the assistant a recorded voice.
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
         buildConfigField("String", "ANDROID_LINK_HUB", "\"$hub\"")
     }
 
@@ -75,9 +75,9 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    implementation(libs.androidx.car.app)
-    // The half of the library for a phone in a car: without it CarAudioRecord, the car's microphone, isn't there.
-    implementation(libs.androidx.car.app.projected)
+    // The car: AARE's parts. See aare/README.md.
+    implementation(project(":aare"))
+    implementation(libs.androidx.activity)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)

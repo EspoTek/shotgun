@@ -17,7 +17,7 @@ html:not([data-scene=home]) #home { opacity: 0; visibility: hidden; }
 #greeting { line-height: .88; letter-spacing: -.018em; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .1em; }
 
 /* The next turn: a road sign, on two posts in the nearest land. */
-#turn { position: relative; display: flex; align-items: center; gap: 1rem; width: fit-content; max-width: 100%; margin: min(.8rem, 2.6vh) 0 0 -.4rem; padding: min(.7rem, 2.4vh) 1.3rem min(.8rem, 2.6vh) .9rem; background: #0c6a4b; color: #fff; border-radius: 12px; outline: 3px solid #fff; outline-offset: -7px; }
+#turn { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 1rem; width: fit-content; max-width: 100%; margin: min(.8rem, 2.6vh) 0 0 -.4rem; padding: min(.7rem, 2.4vh) 1.3rem min(.8rem, 2.6vh) .9rem; background: #0c6a4b; color: #fff; border-radius: 12px; outline: 3px solid #fff; outline-offset: -7px; }
 #turn::before, #turn::after { content: ""; position: absolute; top: 100%; width: 7px; height: 11vh; background: var(--near); left: 16%; } #turn::after { left: auto; right: 16%; }
 #turn img { width: 68px; height: 68px; }
 /* min(…, vh): the biggest text size must not push it off its place in the sky. */

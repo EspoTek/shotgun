@@ -4,7 +4,7 @@ import { ask } from './bridge.js';
 import { attempt, h, icon, sheet, sign, sure, toast } from './dom.js';
 import { knobs } from './knobs.js';
 
-const WIDE = 704, HIGH = 480;
+const WIDE = 800, HIGH = 480;
 const SHOW = [['idle', 5000], ['hearing', 1300], ['listening', 1900], ['working', 2400], ['done', 2800]];
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const still = matchMedia('(prefers-reduced-motion: reduce)');

@@ -1,16 +1,17 @@
 # Shotgun
 
-Rides along and does what you say: answers the steering wheel's voice button, and looks however you like.
+Rides along and does what you say: fills the car's screen, answers the steering wheel's voice button, and looks however you like.
 
-It is an Android app for the car's screen, through [AARE](https://github.com/prototux/AARE), the open-source phone side of Android Auto. No AI is
-involved: a fixed list of commands, each handed to the app that does it. Everything it shows is a **theme**, which is an ordinary web page.
+It takes the place of Android Auto on the phone. The car connects to it, by cable or wirelessly, and there is nothing else to install in between: that half is cut out of
+[AARE](https://github.com/prototux/AARE), the open-source phone side of Android Auto ([aare/README.md](aare/README.md)). No AI is involved: a fixed list of commands, each
+handed to the app that does it. Everything it shows is a **theme**, which is an ordinary web page.
 
 | Say | It |
 |---|---|
 | "Play Sultans of Swing" | plays it in NewPipe |
 | "Play John 3:16" | plays that verse in the Bible app |
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | reads it back, and sends it once you say yes |
-| "Navigate to Bunnings", "Waze to the airport" | starts directions |
+| "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked |
 | "Take a note ring the plumber" | saves it in Documents/Car notes |
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |
@@ -30,7 +31,7 @@ uv run tools/shoot.py tui        # pictures of one in every scene, and what is t
 ## Building
 
 ```sh
-./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease
+./gradlew :core:test :aap:test :aare:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
 ```
 
 It needs Java 17, the Android SDK, and two files that are never committed:
@@ -43,10 +44,19 @@ How it works inside is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## On the phone, once
 
-Settings > What it may do lists it, and opens the right place for each: the microphone, notifications, notification access (to control players and stop alarms), display over
-other apps (to hear you while the phone is locked, and to open Maps, Waze and Gemini), and Shizuku (so that Gemini hears you). In AARE, choose Shotgun under Voice assistant > What the voice button opens.
+Settings > What it may do lists it all, and opens the right place for each: nearby devices (to find the car), the car itself (so that it connects without asking), the microphone,
+notifications, notification access (to control players and stop alarms), display over other apps (to hear you while the phone is locked, and to open Gemini), and
+[Shizuku](https://shizuku.rikka.app/), which carries the sound, the map and the messages in the car. It also says when Google's Android Auto or AARE is still switched on: they would take the car first.
+
+Many cars take only a certificate that Google issued. The app fetches the one in Google's own Android Auto from
+[iscle/android-auto-certificates](https://github.com/iscle/android-auto-certificates), checks it, and gets the next one before it runs out.
+
+With Tailscale, exclude Shotgun under App split tunneling: an app inside a VPN may not use the car's Wi-Fi. It reaches the tailnet all the same, by way of Shizuku.
+
+To try it without a car: `adb shell am start-foreground-service -n com.espotek.shotgun/net.prototux.aare.service.ProjectionService -a net.prototux.aare.TEST`, then
+`adb forward tcp:5277 localabstract:aare_hu`, and AARE's desktop head unit.
 
 ## Licence
 
-MIT; see [LICENSE](LICENSE). The fonts and icons that come with it are other people's and keep their own licences, which are beside them (`fonts/` in each theme and in `settings/`,
-and `sdk/icons-LICENSE.txt`). The app icons in `tools/preview/app-icons` belong to the makers of those apps.
+GPL-3.0; see [LICENSE](LICENSE). It has AARE's code in it, which is under that. The fonts and icons that come with it are other people's and keep their own licences, which are beside them
+(`fonts/` in each theme and in `settings/`, and `sdk/icons-LICENSE.txt`). The app icons in `tools/preview/app-icons` belong to the makers of those apps.

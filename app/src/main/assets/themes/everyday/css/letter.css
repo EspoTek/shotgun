@@ -1,0 +1,9 @@
+/* A new message: a card of the lightest paper, laid over the sky. */
+#letter {
+  position: fixed; z-index: 20; inset: 3.4vh 3vw auto; padding: 1.1rem 1.6rem 1.2rem 1.3rem; display: flex; align-items: center; gap: 1.3rem;
+  background: var(--paper); color: #26312c; border-radius: 1.6rem 1.9rem 1.7rem .5rem; box-shadow: 0 .5rem 0 #0003, 0 0 0 2px #0002;
+}
+#letter img { flex: none; width: 4.4rem; height: 4.4rem; }
+#letter div { flex: 1; min-width: 0; }
+#letter b { display: block; font-size: 1.6rem; line-height: 1.05; opacity: .78; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#letter p { margin: .15rem 0 0; font-size: 2.1rem; line-height: 1.04; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

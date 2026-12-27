@@ -21,14 +21,14 @@
 <nav id="themes"></nav>
 <nav><button id="night" aria-pressed="true">Night</button><button id="listen">Say something</button></nav>
 <div class="views">
-  <figure><div class="box car"><iframe id="car" title="The car's screen" allow="autoplay"></iframe></div><figcaption>The car's screen, as the Pioneer has it (704 × 480 of its 800 × 480)</figcaption></figure>
+  <figure><div class="box car"><iframe id="car" title="The car's screen" allow="autoplay"></iframe></div><figcaption>The car's screen, as the Pioneer has it (800 × 480)</figcaption></figure>
   <figure><div class="box phone"><iframe id="phone" title="The phone" allow="autoplay"></iframe></div><figcaption>The phone</figcaption></figure>
 </div>
 <div class="scenes" id="scenes"></div>
 <p>Everything in the pictures works: tap the microphone, a button, the music. The car, the phone and the words are made up here; in the app they are real.</p>
 <script>
-  const $ = id => document.getElementById(id), views = { car: [704, 480], phone: [393, 851] };
-  const scenes = 'idle listening working question asking done failed alarm nav warning themes gemini thread long fresh paused hearing where sent unheard bible'.split(' ');
+  const $ = id => document.getElementById(id), views = { car: [800, 480], phone: [393, 851] };
+  const scenes = 'idle listening working question asking done failed alarm letter letters nav warning themes gemini thread long fresh paused hearing where sent unheard bible'.split(' ');
   let theme = location.hash.slice(1) || 'tui', night = true;
   const both = m => Object.keys(views).forEach(v => $(v).contentWindow.postMessage(m, '*'));
   const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-pressed', b === on));

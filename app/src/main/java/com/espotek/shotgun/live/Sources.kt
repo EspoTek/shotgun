@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import net.prototux.aare.cert.CarCertificate
 import rikka.shizuku.Shizuku
 
 /** The map apps whose directions are shown, and what they are called: Google Maps calls itself only "Maps". */
@@ -97,7 +98,7 @@ class Sources(private val app: App) {
         watchPermits()
     }
 
-    /** `toggle`, `next` or `previous`, for what [State.media] shows. Any thread. */
+    /** `toggle`, `play`, `pause`, `next` or `previous`, for what [State.media] shows. Any thread. */
     fun media(what: String) {
         if (PhoneAccess.connected.value == null) throw CantDo("I can't control what's playing. Allow notification access in Shotgun's settings, on your phone.")
         val controller = shown ?: throw CantDo("Nothing is playing.")
@@ -106,6 +107,8 @@ class Sources(private val app: App) {
         fun can(action: Long) = state == null || state.actions and action != 0L
         when (what) {
             "toggle" -> if (state?.isActive == true) controls.pause() else controls.play()
+            "play" -> controls.play()
+            "pause" -> controls.pause()
             "next" -> if (can(PlaybackState.ACTION_SKIP_TO_NEXT)) controls.skipToNext() else throw CantDo("There is nothing to skip to.")
             "previous" -> if (can(PlaybackState.ACTION_SKIP_TO_PREVIOUS)) controls.skipToPrevious() else throw CantDo("There is nothing to go back to.")
             else -> throw CantDo("Media can be told toggle, next or previous, but not \"$what\".")
@@ -200,7 +203,7 @@ class Sources(private val app: App) {
         getBitmap(MediaMetadata.METADATA_KEY_ART) ?: getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
 
     /** Both null for an app Android hides from this one: see `queries` in the manifest. */
-    private fun nameAndIcon(packageName: String): Pair<String?, String?> = try {
+    internal fun nameAndIcon(packageName: String): Pair<String?, String?> = try {
         val about = app.packageManager.getApplicationInfo(packageName, 0)
         app.packageManager.getApplicationLabel(about).toString() to "/_app/$packageName.png"
     } catch (_: PackageManager.NameNotFoundException) {
@@ -232,7 +235,7 @@ class Sources(private val app: App) {
     private fun directions(from: Pair<String, Notification>): Nav? {
         val (packageName, notification) = from
         val name = mapApps[packageName] ?: return null
-        if (notification.category != Notification.CATEGORY_NAVIGATION || notification.flags and Notification.FLAG_ONGOING_EVENT == 0) return null
+        if (!isRoute(notification.category, notification.flags)) return null
         val (title, text) = notification.line(Notification.EXTRA_TITLE) to notification.line(Notification.EXTRA_TEXT)
         return Nav(name, "/_app/$packageName.png", title ?: text ?: "Directions are on", if (title == null) "" else text.orEmpty())
     }
@@ -278,7 +281,8 @@ class Sources(private val app: App) {
         val warnings = buildList {
             if (!permits.microphone) add("I can't hear you. Allow the microphone in Shotgun's settings, on your phone.")
             if (!permits.overApps) add("I may not hear you while your phone is locked. Let Shotgun display over other apps in its settings, on your phone.")
-            if (knowsShizuku && permits.missesShizuku) add("Shizuku is off, so there is no sound in the car and Gemini can't hear you.")
+            if (knowsShizuku && permits.missesShizuku) add("Shizuku is off, so there is no sound, no map and no messages in the car.")
+            if (CarCertificate.isWanting(app)) add("The car's certificate is about to run out. Open Shotgun on your phone with internet.")
             if (!permits.notificationAccess) add("I can't see what's playing or ringing. Allow notification access in Shotgun's settings, on your phone.")
         }
         app.live.change { it.copy(warnings = warnings) }
@@ -288,6 +292,12 @@ class Sources(private val app: App) {
 /** Whether a change to such a notification can change what is shown. While an alarm is, anything can: it may no longer say that it is one. */
 internal fun concerns(packageName: String, category: String?, isAlarmShown: Boolean) =
     isAlarmShown || packageName in mapApps || category == Notification.CATEGORY_ALARM
+
+/**
+ * Whether a map app's notification is of a route that is being driven: a service of the app stands behind it then. Google Maps that is
+ * closed on the way can leave one behind that nobody takes down any more, which only says it is ongoing.
+ */
+internal fun isRoute(category: String?, flags: Int) = category == Notification.CATEGORY_NAVIGATION && flags and Notification.FLAG_FOREGROUND_SERVICE != 0
 
 private open class EmptyCallbacks : Application.ActivityLifecycleCallbacks {
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

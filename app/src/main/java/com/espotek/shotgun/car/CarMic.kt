@@ -1,81 +1,75 @@
 package com.espotek.shotgun.car
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
-import android.os.RemoteException
-import androidx.car.app.AppManager
-import androidx.car.app.CarContext
-import androidx.car.app.HostException
-import androidx.car.app.media.OpenMicrophoneRequest
-import androidx.car.app.media.OpenMicrophoneResponse
 import com.espotek.shotgun.CantDo
 import com.espotek.shotgun.voice.Mic
+import net.prototux.aare.car.Car
 import java.io.IOException
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
 
-/**
- * The car's microphone. AARE hands it over only while it shows this app, as a pipe with 16 kHz sound in it.
- *
- * It asks for it as [androidx.car.app.media.CarAudioRecord] does, but not through that: refused, that one gives a
- * recording with nothing in it, which can't be told from a driver who said nothing, and it throws when it is read just
- * after another thread has closed it.
- */
-internal class CarMic(private val car: () -> CarContext) : Mic {
+/** The car's microphone. */
+internal class CarMic(private val car: () -> Car?) : Mic {
+    private var recording: CarRecording? = null
+
     override fun open(): Mic.Recording {
-        val car = car()
-        if (car.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            throw CantDo("I'm not allowed to use the microphone. Open Shotgun on your phone and allow it.")
-        }
-        return CarRecording(car)
+        val car = car() ?: throw CantDo("The car isn't connected.")
+        return CarRecording(car).also { recording = it }
     }
 
-    @SuppressLint("RestrictedApi")
-    private class CarRecording(car: CarContext) : Mic.Recording {
-        /** The car has stopped it, or whoever reads it has. */
-        @Volatile private var over = false
-        private val given: OpenMicrophoneResponse = try {
-            car.getCarService(AppManager::class.java).openMicrophone(OpenMicrophoneRequest.Builder { over = true }.build())
-        } catch (e: HostException) {
-            throw CantDo(REFUSED, e)
-        } ?: throw CantDo(REFUSED)
-        private val sound = given.carMicrophoneInputStream
+    /** As if the driver had said all there was to say: whoever reads it hears the end. False when nobody is listening. */
+    fun hangUp(): Boolean {
+        val open = recording?.takeIf { !it.isOver } ?: return false
+        open.close()
+        return true
+    }
 
-        override fun read(buffer: ByteArray): Int {
-            if (over) return -1
-            val read = try {
-                sound.read(buffer)
-            } catch (_: IOException) {
-                // Closed on this side, or AARE went away in the middle of it.
-                -1
-            }
-            if (read < 0) over = true
-            return read
-        }
+    /** What the car sends waits in a pipe until it is read. */
+    private class CarRecording(car: Car) : Mic.Recording {
+        private val sound = PipedInputStream(KEPT)
+        private val into = PipedOutputStream(sound)
 
-        private var isClosed = false
+        @Volatile
+        var isOver = false
+            private set
 
-        @Synchronized
-        override fun close() {
-            if (isClosed) return
-            isClosed = true
-            // When the car ended it, it knows.
-            if (!over) tellCar()
-            over = true
-            // A read that is under way ends as the car closes its side.
-            sound.close()
-        }
+        private val handle = car.openMicrophone(::heard, ::ended) ?: throw CantDo("The car didn't give me its microphone.")
 
-        private fun tellCar() {
+        /** On the thread that reads from the car, which mustn't wait: a full pipe means that nobody has read for ten seconds. */
+        private fun heard(data: ByteArray, offset: Int, length: Int) {
+            if (isOver) return
+            if (sound.available() + length > KEPT) return ended()
             try {
-                given.carAudioCallback.onStopRecording()
-            } catch (e: RuntimeException) {
-                // How the library says that AARE is gone, and its microphone with it.
-                if (e.cause !is RemoteException) throw e
+                into.write(data, offset, length)
+                into.flush()
+            } catch (_: IOException) {
+                // Whoever read it has just gone.
+                ended()
             }
+        }
+
+        private fun ended() {
+            isOver = true
+            into.close()
+        }
+
+        /** What was still in the pipe is read before it is over. */
+        override fun read(buffer: ByteArray): Int = try {
+            sound.read(buffer)
+        } catch (e: IOException) {
+            // The pipe says so when the thread that wrote to it has ended, as it does with the car.
+            if (!isOver) throw e
+            -1
+        }
+
+        /** The car's own, too, when it had stopped being heard before: it is only given back by this. */
+        override fun close() {
+            ended()
+            handle.close()
         }
     }
 
     private companion object {
-        const val REFUSED = "The car didn't give me its microphone."
+        /** Ten seconds. */
+        const val KEPT = Mic.RATE * 2 * 10
     }
 }

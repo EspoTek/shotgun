@@ -120,6 +120,7 @@ That script gives the page `car`:
   },
   nav: { app: 'Google Maps', appIcon: '…', title: '400 m', text: 'Turn right onto Smith St' },  // or null
   alarm: { label: 'Alarm' },   // one is ringing; else null
+  message: { app: 'WhatsApp', appIcon: '/_app/com.whatsapp.png', from: 'Mum in Family', text: 'Can you get milk?' },   // it has just come in; else null. app and appIcon can be null
   phone: { battery: 81, charging: true, clock24: false },
   warnings: ['Shizuku is off, so there is no sound in the car.'],     // usually []
   theme: { id: 'my-theme', name: 'My Theme', knobs: { accent: '#ff8800' } },
@@ -128,6 +129,9 @@ That script gives the page `car`:
   recent: [ { kind: 'music', label: 'Music', subject: 'Sultans of Swing', text: 'Sultans of Swing', ok: true, at: 1798272000000 }, … ]  // newest first, at most 20
 }
 ```
+
+`message` is there for 12 seconds at most, and only in the car while `voice` is `idle` and nothing rings, so it can lie over everything. Show who it is from and
+what it says, large, and let a tap `dismiss` it: a theme that doesn't show it keeps it from the driver. Over the map the app shows it itself.
 
 How a command goes: `listening` (words arrive in `heard`) → `working` (`command` is known, `text` says what is
 happening) → `done` or `failed` for a few seconds → `idle`. When something is missing or has to be agreed to:
@@ -151,7 +155,9 @@ After a change of theme the car stays on the page, so that it can be seen.
 | `'theme', 'party'` | Change to a theme, by id. |
 | `'media', 'toggle'` | Or `'next'`, `'previous'`. |
 | `'stopAlarm'` | Stop the alarm that is ringing. |
-| `'leave'` | Off the car's screen. Nothing on the phone. |
+| `'map'` | To the map that shows the way. A tap on anything that shows `nav` in HTML (`data-show="nav"`, `data-text="nav.…"`), or has a `data-nav`, does this by itself. |
+| `'dismiss'` | Put the new message away. |
+| `'leave'` | The same, for a page's own way out. |
 | `'settings'` | Open the app's settings. On the phone only. |
 
 `listen`, `say` and `answer` work only for someone who touches the page: ask for them when it is tapped, and not from a timer or
@@ -201,11 +207,10 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 
 ## What it has to cope with
 
-- **The car.** 704 × 480 at one pixel to a CSS pixel on the owner's Pioneer: a small, coarse screen at arm's length.
+- **The car.** 800 × 480, all of it, at one pixel to a CSS pixel on the owner's Pioneer: a small, coarse screen at arm's length.
   Nothing that matters under 22 px, what matters most over 40 px. Buttons at least 76 × 76 px with 12 px between them.
-  Other cars are wider and finer: 1184 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
+  Other cars are wider and finer: 1280 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
 - **The phone.** Upright, about 393 × 851, with a status bar over the top: keep clear with `env(safe-area-inset-top)`.
-- **Tall and narrow in the car too**: AARE can split the screen with a map, about 340 × 480.
 - **Someone is driving.** One glance has to say what is going on, so each phase looks different from across the
   room, not only in its words. Nothing to read that isn't needed. No scrolling for anything that matters.
 - **Only taps are certain.** Drags arrive a little late in the car. No hover, no long press, no double tap, no keyboard.

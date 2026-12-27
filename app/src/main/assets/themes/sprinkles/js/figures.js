@@ -1,6 +1,6 @@
 // The cast. Each figure is a body with places for a face, ears, arms, legs and a hat; puppet.js brings it
 // to life. All are drawn on a sheet 400 wide with the ground at 400.
-import { inked, flat, stroke, oval, rods, shade, clip, name } from './ink.js';
+import { inked, paperCase, flat, stroke, oval, rods, shade, clip, name } from './ink.js';
 
 const doughnut = () => {
   const ring = 'M201,46C288,43 347,106 346,191C345,276 283,336 199,336C116,336 53,275 54,192C55,109 114,49 201,46Z';
@@ -72,11 +72,10 @@ export const shades = inked('M118,140C140,132 176,134 200,146C224,132 262,130 28
 const cupcake = () => {
   const cup = 'M84,226L112,344C114,352 286,352 288,344L316,226Z';
   const swirl = 'M206,20C236,24 250,46 242,66C278,70 292,96 280,120C318,124 336,152 326,184C348,196 346,236 318,244C290,258 110,258 82,244C54,236 52,196 74,184C64,152 82,124 118,120C108,94 126,70 160,66C158,44 176,20 206,20Z';
-  const all = name('clip'), in_ = name('clip');
+  const all = name('clip');
   return {
     id: 'cupcake', name: 'DJ Crumb',
-    body: clip(in_, cup) + clip(all, swirl) + inked(cup, 'c3', 12)
-      + `<g clip-path="url(#${in_})">${stroke('M124,230L140,360M162,230L170,360M200,230V360M238,230L230,360M276,230L260,360', 9, 'shade')}</g>`
+    body: clip(all, swirl) + paperCase(cup, 226, 350, 'M104,230L128,360M124,230L143,360M144,230L157,360M163,230L172,360M181,230L186,360M200,230V360M219,230L214,360M237,230L228,360M256,230L243,360M276,230L257,360M296,230L272,360', 12)
       + inked(swirl, 'whip', 12) + shade(all, 178, 140, 156, 150)
       + `<g clip-path="url(#${all})">${stroke('M128,124C170,140 240,136 284,116M92,192C86,190 82,188 76,184M310,190C318,188 324,186 330,182M166,70C190,80 222,78 246,64', 7, 'whip2')}</g>`
       + rods([[108, 150, -40, 1], [296, 150, 50, 5], [142, 98, 20, 4], [256, 92, -30, 6], [100, 222, 10, 2], [304, 222, -20, 3]])

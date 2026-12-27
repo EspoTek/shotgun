@@ -9,7 +9,7 @@ import kotlin.concurrent.thread
  * A recording as it is made, kept from its start so that whoever comes to it late misses nothing. Any thread.
  *
  * Each listener gets it on a thread of its own. The recogniser takes nothing for the seconds it can need to
- * start, and whoever records must not wait for that: AARE throws the driver's words away when they aren't
+ * start, and whoever records must not wait for that: the car's pipe is only so long, and what is said is lost when it isn't
  * read in time.
  */
 internal class Tape {

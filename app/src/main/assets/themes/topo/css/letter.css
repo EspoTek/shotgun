@@ -1,0 +1,9 @@
+/* A new message: a page out of a field notebook, in pencil, laid on the map. */
+#letter {
+  position: fixed; z-index: 20; inset: 1.6rem 1.6rem auto; padding: 1.4rem 2rem 1.5rem 1.6rem; display: flex; align-items: center; gap: 1.6rem; background: var(--paper); color: var(--ink);
+  border: .25rem solid var(--rule); border-top: 1rem solid var(--fire); box-shadow: 0 .6rem 0 #0005;
+}
+#letter img { flex: none; width: 6rem; height: 6rem; object-fit: contain; }
+#letter div { flex: 1; min-width: 0; }
+#letter b { display: block; font: 600 2.8rem/1.05 Survey, sans-serif; color: var(--soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#letter p { margin-top: .2rem; font: 700 3.8rem/1.02 Pencil, sans-serif; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

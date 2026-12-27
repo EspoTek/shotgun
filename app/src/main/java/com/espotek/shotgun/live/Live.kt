@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * What is going on, for whoever shows it. Each part of [state] has one writer: the voice/ package writes
- * [State.voice] and [State.recent], live/Sources.kt writes media, nav, alarm, phone and warnings, themes/ writes
+ * [State.voice] and [State.recent], live/Sources.kt writes media, nav, alarm, phone and warnings, live/Messages.kt writes message, themes/ writes
  * theme and themes, and phone/ writes shortcuts. Any thread.
  */
 class Live {

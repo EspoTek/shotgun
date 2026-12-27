@@ -6,7 +6,7 @@ import { dice } from './outline.js';
 
 const COLUMN = 5;                // px of floor for each height of the pile
 const shapes = {
-  rainbow: ['rod', 'rod', 'rod', 'rod', 'dot', 'star'],
+  rainbow: ['rod', 'dot', 'rod', 'dot', 'dot', 'star'],
   bubblegum: ['heart', 'dot', 'dot', 'rod', 'rod', 'heart'],
   ocean: ['fish', 'dot', 'rod', 'shell', 'dot', 'rod'],
   dinosaurs: ['bone', 'leaf', 'rod', 'egg', 'bone', 'rod'],
@@ -70,7 +70,7 @@ export class Sprinkles {
       c.scale(this.unit * this.sharp, this.unit * this.sharp);
       c.lineJoin = 'round';
       c.beginPath(); outlines[kind](c);
-      c.save(); c.translate(0.6, 1); c.strokeStyle = line; c.lineWidth = 3; c.stroke(); c.restore();
+      c.save(); c.translate(0.6, 1); c.strokeStyle = line; c.lineWidth = 2; c.stroke(); c.restore();
       c.fillStyle = fill; c.fill('nonzero');
       if (kind === 'rod') { c.beginPath(); c.moveTo(-6, -1.6); c.lineTo(3, -1.6); c.strokeStyle = shine; c.lineWidth = 1.8; c.lineCap = 'round'; c.globalAlpha = 0.75; c.stroke(); }
       return canvas;

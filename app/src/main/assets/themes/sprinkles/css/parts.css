@@ -3,14 +3,14 @@
 /* --- the box round everything: js/outline.js draws it --- */
 
 ink-shape { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.box-line { fill: var(--ink); stroke: var(--ink); stroke-width: calc(7 * var(--u)); stroke-linejoin: round; transform: translate(calc(1 * var(--u)), calc(2 * var(--u))); }
+.box-line { fill: var(--ink); stroke: var(--ink); stroke-width: calc(4.5 * var(--u)); stroke-linejoin: round; transform: translate(calc(1 * var(--u)), calc(2 * var(--u))); }
 .box { fill: var(--box, var(--paper)); }
 .box-shade { fill: var(--shade); }
 .shine-line { fill: none; stroke: var(--shine); stroke-width: calc(5.5 * var(--u)); stroke-linecap: round; }
 
 /* --- jellybeans --- */
 
-.bean { --bean: var(--c1); --box: var(--bean); position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); min-width: 0; }
+.bean { --bean: var(--c1); --box: var(--bean); position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text); min-width: 0; }
 .bean i svg { width: calc(42 * var(--u)); height: calc(42 * var(--u)); }
 /* js/main.js makes each word as big as fits. */
 #beans .bean { padding-bottom: calc(10 * var(--u)); }
@@ -97,7 +97,7 @@ body[data-pressed] #buzzer .dome { transform: translateY(12px); }
 :root[data-knob-birthday=on] .candles { display: block; }
 #balloon { position: absolute; left: 0; top: calc(-2 * var(--u)); width: calc(100 * var(--u)); rotate: -7deg; transform-origin: 50% 100%; }
 #balloon img { position: absolute; left: 13%; top: 7%; width: 74%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: calc(3 * var(--u)) solid var(--ink); z-index: 1; }
-.go { fill: var(--go); } .go2 { fill: color-mix(in oklab, var(--go) 72%, #5a0040); } .plate { fill: var(--glove); } .plate2 { fill: color-mix(in oklab, var(--glove) 74%, var(--ink)); }
+.go { fill: var(--go); } .go2 { fill: color-mix(in oklab, var(--go) 72%, #5a0040); } .plate { fill: var(--glove); }
 :root[data-night=on] #buzzer { --ink: var(--go); color: #ffe3f2; }
 :root[data-night=on] .go { fill: #8c1450; } :root[data-night=on] .go2 { fill: #5d0c36; }
 
@@ -174,7 +174,7 @@ body[data-pressed] #buzzer .dome { transform: translateY(12px); }
 
 #bubble { --out: 0; position: relative; display: flex; flex-direction: column; justify-content: center; gap: calc(6 * var(--u)); padding: calc(20 * var(--u)) calc(26 * var(--u)); transform: scale(var(--out)); transform-origin: var(--from, 0 60%); visibility: hidden; }
 #bubble > svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; --ink: var(--phase); }
-#bubble .box-line { stroke-width: calc(9 * var(--u)); }
+#bubble .box-line { stroke-width: calc(6 * var(--u)); }
 #bubble .big { flex: 0 1 auto; min-height: 0; font: 800 40px / 1.06 Bagel, Grandstander, sans-serif; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; text-align: center; padding-bottom: .14em; }
 #bubble .small { flex: none; font-size: calc(24 * var(--u) * var(--type)); line-height: 1.12; color: var(--soft); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #bubble .small:empty { display: none; }
@@ -235,13 +235,18 @@ body:not([data-scene=working]) .puffs { scale: 0; }
 
 /* --- the land --- */
 
-.hill { position: absolute; border-radius: 50%; border: calc(5 * var(--u)) solid var(--ink); }
+.hill { position: absolute; border-radius: 50%; border: calc(3 * var(--u)) solid var(--ink); }
 .hill.far { background: var(--hill2); width: 110%; height: 70%; left: 24%; top: 58%; }
 .hill.near { background: var(--hill); width: 150%; height: 80%; left: -44%; top: 68%; box-shadow: inset 0 calc(10 * var(--u)) 0 var(--hill3); }
 .grows { position: absolute; }
 .grows.left { left: calc(-34 * var(--u)); top: 41%; width: calc(210 * var(--u)); }
 .grows.right { right: calc(4 * var(--u)); top: 31%; width: calc(150 * var(--u)); }
 :root[data-night=on] :is(.grows, .floats) { filter: brightness(.6) saturate(1.1); }
+:root[data-night=on][data-knob-flavour=rainbow] .grows.left { filter: none; opacity: .5; }
+/* A great soft rainbow behind it all, and glowing dots in the air. */
+.dots { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dots circle { r: calc(var(--r) * var(--u)); }
+.dots .glow { fill: var(--shine); opacity: .32; }
 .floats { position: absolute; width: calc(112 * var(--u)); }
 .floats.one { left: 37.5%; top: calc(var(--ice) + 40 * var(--u)); }
 .floats.two { right: -4%; top: calc(var(--ice) + 88 * var(--u)); }

@@ -1,17 +1,18 @@
 # How Shotgun is put together
 
-Shotgun answers the steering wheel's voice button through **AARE** (github.com/prototux/AARE, the open-source phone
-side of Android Auto; source for reading in `../demo/aare`). It understands a fixed list of commands, with no model
-involved, and hands each to the app that does it. Everything it shows is a web page: the theme.
+The car talks to this app directly: `aare/` and `aap/` are the phone's side of Android Auto, cut out of AARE (see `aare/README.md`). It understands a fixed list of commands, with
+no model involved, and hands each to the app that does it. Everything it shows is a web page: the theme.
 
 ```
+aap/                 Android Auto's protocol. Plain Kotlin.
+aare/                the connection to the car: Bluetooth, Wi-Fi or a cable, picture, sound, microphone, buttons, and another app on the car's screen
 core/                plain Kotlin: what was said → a Command. Tested without Android.
 app/  live/          State and Live: the one state, and what keeps it up to date with the phone
       voice/         Conversation, Dictation, the two microphones, Speaker, FrontActivity
       router/        one file for each thing it can do
       stage/         a theme's page in a WebView: Stage, ThemeServer, Bridge, Actions
       themes/        what is installed, which is in use, its knobs, adding and removing
-      car/           the Car App Library service, its screens, the page on the car's surface, the car's microphone
+      car/           CarScreen: the page, the map and the bar on the car's screen, and the car's microphone
       phone/         MainActivity (the theme on the phone), SettingsActivity (assets/settings), Settings
       notify/        the Shizuku reminder
       assets/        sdk/ (shotgun.js, mock.js), themes/, settings/
@@ -20,50 +21,46 @@ tools/               preview.py, shoot.py, sign and install
 
 `live/State.kt` is the contract between all of these and the page; `docs/THEMES.md` is its description. Change neither alone.
 
-## The car's screen
+## The car
 
-AARE hosts Car App Library apps. A `NavigationTemplate` app is given a raw `Surface` (`AppManager.setSurfaceCallback`),
-and taps, drags, flings and pinches on it. So:
+`ProjectionService` runs only while there is a car or one is on its way. It begins when a paired car that does wireless Android Auto shows up over Bluetooth (`WirelessReceiver`, or
+`CarPresenceService` for a car that was added in the settings, for which Android also lets it start in the background and join the car's Wi-Fi without asking), when a car on a cable turns the
+phone into its accessory, or for a test. `CarSession` is one connection. It asks `CarFront`, which is `car/CarScreen.kt`, for a view to show and tells it about the buttons.
 
-- `car/CarScreens.kt` **StageScreen**: a `NavigationTemplate` with nothing on it. Its action strip has to be set and the builder
-  refuses an empty one, but `ActionStrip`'s private no-argument constructor (its own deserialiser's) makes one, and AARE draws nothing
-  for an empty strip. The map action strip holds only `Action.PAN`: AARE sends drags only to an app that offers it, and doesn't draw that button
-  on a touch screen except while panning. The first drag puts AARE in pan mode, which shows a close button bottom right: when the
-  finger has been still for 300 ms, answer with a template without `Action.PAN` (AARE then leaves pan mode), then one with it again.
-- `car/CarDisplay.kt`: the `Surface` → a private `VirtualDisplay` of its size and density → a `Presentation` → a `Stage`. Kept (with no surface)
-  for ten minutes after the car lets go, so the next press of the button shows at once. AARE gives a new surface for a new size.
-  `onSurfaceDestroyed` must have let go of the surface when it returns.
-- Taps and drags become `MotionEvent`s dispatched to the presentation's window, so the page gets ordinary pointer events and clicks. AARE doesn't say
-  where a drag is, and after a rest sends every pixel of it: the page hears of one only once it is further than a tap may slip, or it would press something.
-- It runs with the phone locked and its screen off: always the case in the car. The page gets 704 × 480 at a density of 1 there, and draws at 60 a second
-  (tried on 2026-12-26 with AARE 1.6.0 and a pretend car of the Pioneer's size).
-- On the owner's Pioneer DMH-Z5350BT the video is 800 × 480 H.264; AARE's own bar takes 96 dp of the width.
+- The picture is a private `VirtualDisplay` that draws into the H.264 encoder, with one window on it. All of it is the app's: 800 × 480 on the owner's Pioneer DMH-Z5350BT. That one says 160 dpi
+  one day and 170 another; near 160 is taken for 160, so that a CSS pixel is a pixel. It works with the phone locked and its screen off, which is always so in the car.
+- A link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off.
+- The wheel's voice button is a key like any other. Pressed while it listens, that was all: `CarMic.hangUp` ends the recording, which counts as `finish`, or as `cancel` once Gemini is what
+  hears the driver. In a phone call it does nothing.
+- When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The voice button.** AARE sends `ACTION_VOICE_COMMAND` to the assistant chosen in its settings: any car app that isn't media or navigation,
-so the service has the `IOT` category and *not* `NAVIGATION` (with the `NAVIGATION_TEMPLATES` permission that would make it a navigation app).
-It arrives in `Session.onCreateScreen` or `onNewIntent`. While the app isn't on screen AARE first shows the assistant as a bar over whatever
-is there, if its screen is a `MessageTemplate`; anything else opens it full screen in the same moment.
+**The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
+view. So nothing has to be done on the phone, locked or not. Found out about it:
 
-- **BarScreen**: a `MessageTemplate` with the same state in words. Used while directions are running (`State.nav`), so that the map stays. AARE closes the bar 9 s
-  after its last change unless it is loading, so whatever is going on counts as loading. Its text comes from `Voice`: `heard…`, `text`, or `Listening…`; its title from the command's label.
-- `Settings.carView`: `AUTO` as above, `FULL` never the bar, `BAR` always the bar for the voice button. Opened from AARE's launcher it is always StageScreen.
-- Pressed again while listening full screen, AARE closes the microphone itself: `read` gives -1, which counts as `finish`,
-  or as `cancel` once Gemini is what hears the driver. In the bar it sends Back, which is `cancel`.
-  Pressed at any other time: a fresh `listen`.
-- Afterwards, when the button opened the app from another screen and the driver hasn't touched it since, `finishCarApp()` once the phase is `idle` again: off the screen,
-  back to AARE's. With `Settings.staysOpen`, opened from the launcher, or when it changed to another theme in sight, it stays. A screen's `invalidate()` before it has started is dropped, so do it again in `onStart`.
-- When the car goes away AARE closes the microphone first, which looks like "that was all", and the app after it. So whatever still needs the driver by then
-  (`listening`, or an open question) is dropped, whether the microphone is open or not.
+- Google Maps drops a `google.navigation:` or `geo:` link while the phone is locked, even on that display. The web form, `https://www.google.com/maps/dir/?api=1&…&dir_action=navigate`, it takes
+  (11.71 on Android 14, 2026-12-27).
+- It sets off by itself only if it knows where the phone is. With no location yet it stops at the route, with a Start button to tap on the car's screen.
+- The rail's ✕ first presses the one button on the map app's notification, which leaves the route, and then removes its task, as when it is swiped away. Only removing it ends the route too, but Google Maps (26.50) then leaves a notification behind that nobody can take down. For the same reason only a notification with a running service behind it counts as a route. When the car goes it is left alone, for a link that only dropped.
+- A route that runs already when the car connects is brought over, with its app's launcher intent.
 
-Only AARE's released build may bind the service in a release build of this app: package `net.prototux.aare`, certificate SHA-256
-`63ef0de1db2c09bb7fb25ce7ea4adc3538af423b885278b59df2889c7f18286f`. A debug build takes any host.
+The page fills the screen. While the map is up there is a rail beside it to come back by, and the way to the map again is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that
+`car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them. The voice button over the map is answered in a small bar or on the
+whole screen: `Settings.overMap`.
+
+**New messages** (`live/Messages.kt`) come from the notifications of any app that posts a `MessagingStyle`, as Android Auto takes them. Only those the phone would sound for: a muted chat and Do Not Disturb keep
+theirs. Apps post a whole conversation again for every change in it, so what counts is a last line that is new and not the owner's. One at a time, up to 12 s, held back while the driver talks or an alarm
+rings, and gone when it is tapped or read on the phone. The page shows `state.message`; over the map, where the page isn't seen, `car/MessageCard.kt` does.
+
+**The certificate.** The Pioneer takes only one that Google issued. `CarCertificate` fetches it and the next ones, 45 days ahead; the state's `warnings` say when none came in time.
+
+**Shizuku** runs four helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), the map (`LaunchHostService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
 
 ## Listening
 
-`Mic` is where the driver is heard. The car's is `CarAudioRecord` (only while AARE shows this app); the phone's an `AudioRecord` with the `MIC` source, never `VOICE_RECOGNITION`,
+`Mic` is where the driver is heard. The car's comes over the connection; the phone's an `AudioRecord` with the `MIC` source, never `VOICE_RECOGNITION`,
 which is what `VoiceFeed` replaces for everyone. Either way the recording is piped into Android's `SpeechRecognizer` (`EXTRA_AUDIO_SOURCE`, 16 kHz mono). Known about it, each found the hard way:
 
-- When the car's Bluetooth started AARE, Android refuses speech recognition to everything AARE runs ("Microphone permission is needed"). `FrontActivity`, invisible, comes to the front
+- When the car's Bluetooth started the app, Android refuses it speech recognition ("Microphone permission is needed"). `FrontActivity`, invisible, comes to the front
   while listening, over the lock screen, and that allows it. Android lets it come only with "display over other apps". What is said meanwhile isn't lost: the recording is under way.
 - The final result of a stream often comes as the last *partial*, followed by an empty final.
 - About once in sixty times it never starts and never says so: start it once more on the same pipe after 3 s.
@@ -76,10 +73,11 @@ Each of these was made to work on the owner's phone.
 
 - **Music**: NewPipe Debug through a `MediaBrowser` connection and `playFromSearch`. Needs notification access. NewPipe takes up to 30 s when YouTube is difficult.
 - **Bible**: the YouVersion app the same way, chapter then seek to the verse, paused at the end of the last.
-- **Messages**: the owner's Android Link hub, at the address `androidLinkHub` in `local.properties` gives, on the tailnet. Said back with the full name and agreed to before it is sent, always, and anything but a plain yes is a no.
-  So is not being able to say it back, as during a call. With no VPN up nothing is sent to the hub, not even the token. A send without an answer is asked about again under its `send_id`.
+- **Messages**: the owner's Android Link hub, at the address `androidLinkHub` in `local.properties` gives, on the tailnet, which it is reached on by way of the shell (`Tailnet`): Tailscale has to leave this app out, or it couldn't use the car's Wi-Fi. Android lets no app have a socket
+  of the shell's, so the helper keeps it and passes everything on through pipes. Said back with the full name and agreed to before it is sent, always, and anything but a plain yes is a no.
+  So is not being able to say it back, as during a call. Nothing is sent, not even the token, unless the connection turns out to come from a Tailscale address. A send without an answer is asked about again under its `send_id`.
   A yes can be tapped too. The page passes that on, and only for a touch on it while the question is open (`stage/Touch.kt`).
-- **Directions**: Google Maps or Waze by intent; needs "display over other apps" and the phone unlocked.
+- **Directions**: Google Maps or Waze, on the car's screen (see The car), or on the phone when there is no car.
 - **Alarms**: the Stop button of the ringing alarm's own notification. Never `ACTION_DISMISS_ALARM`: with nothing ringing it switches off the *next* alarm.
 - **Gemini**: no app can send it words, so it is opened listening (`showAssist`) and hears the driver's recording as its microphone, by an audio policy that Shizuku runs. `VoiceFeed` holds the one copy of how.
 - **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook.

@@ -176,6 +176,8 @@
 
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-do]');
+    // What shows the directions is the way to the map. On the phone, and with directions that aren't in the car, there is none to go to.
+    if (!el && state.nav && e.target.closest('[data-nav],[data-show=nav],[data-text^="nav."],[data-src^="nav."]')) act('map').catch(e => console.log(`map: ${e.message}`));
     if (!el) return;
     let one = el;
     while (one && one.__item === undefined) one = one.parentElement;

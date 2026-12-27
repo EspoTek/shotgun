@@ -28,6 +28,7 @@ window.shotgunMock = (location, manifest) => {
     media: song,
     nav: null,
     alarm: null,
+    message: null,
     phone: { battery: 81, charging: true, clock24: false },
     warnings: [],
     theme: { id, name: id, knobs: Object.fromEntries(manifest.map(k => [k.id, k.default === undefined ? null : k.default])) },
@@ -75,8 +76,10 @@ window.shotgunMock = (location, manifest) => {
     thread: { voice: { ...quiet, phase: 'done', text: 'T3 thread started: fix the login page', command: command('thread', 'T3', T3, 'fix the login page') } },
     themes: { voice: { ...quiet, phase: 'listening', prompt: 'Which theme?', text: 'Which theme?', options: ['Terminal', 'Everyday', 'Sprinkle Party'], command: command('theme', 'Theme', NONE) } },
     alarm: { alarm: { label: 'Get up' } },
+    letter: { message: { app: 'WhatsApp', appIcon: '/_app/com.whatsapp.png', from: 'Mum', text: 'Can you pick up milk on the way home?' } },
+    letters: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' }, message: { app: 'Telegram', appIcon: '/_app/org.telegram.messenger.png', from: 'Aunt Philippa in The Whole Extended Family Christmas Lunch', text: 'We’re doing it at ours this year after all, so bring a salad, folding chairs if you have any, and something for the kids to do in the afternoon because the pool is still green and the…' } },
     nav: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' } },
-    warning: { warnings: ['Shizuku is off, so there is no sound in the car and Gemini can’t hear you.'] },
+    warning: { warnings: ['Shizuku is off, so there is no sound, no map and no messages in the car.'] },
     long: {
       media: { ...song, title: 'Symphony No. 9 in D minor, Op. 125 "Choral": IV. Presto – Allegro assai (Live at the Philharmonie, 1989)', artist: 'Berliner Philharmoniker, Herbert von Karajan & the Vienna Singverein', art: null },
       voice: { ...quiet, phase: 'speaking', heard: `take a note ${LONG.toLowerCase()}`, text: `Saved: ${LONG}`, command: command('note', 'Note', NONE, LONG) },
@@ -165,6 +168,8 @@ window.shotgunMock = (location, manifest) => {
     media: what => put({ media: state.media && { ...state.media, position: what === 'toggle' ? window.car.played : 0, at: Date.now(), playing: what === 'toggle' ? !state.media.playing : true } }),
     stopAlarm: () => put({ alarm: null }),
     leave: () => console.log('off the car’s screen'),
+    map: () => console.log('to the map'),
+    dismiss: () => put({ message: null }),
     settings: () => console.log('the settings open'),
   };
   const heard = m => {

@@ -163,7 +163,7 @@ function directions(nav) {
   const how = fit(nav.text, cols, grid.shape === 'split' ? 2 : 4, [2, 1]);
   return h(
     'div.nav',
-    { style: { '--left': left } },
+    { 'data-nav': '', style: { '--left': left } },
     h('div.far', {}, nav.appIcon && h('img.app', { src: nav.appIcon, alt: nav.app }), h(`p.bright.x${far.size}`, {}, far.lines.join('\n'))),
     h(`p.how.x${how.size}`, {}, how.lines.join('\n')),
   );

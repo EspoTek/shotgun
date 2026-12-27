@@ -34,6 +34,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import net.prototux.aare.DiagAapLog
+import net.prototux.aare.transport.wireless.CarCompanion
+import net.prototux.aare.transport.wireless.WirelessConnector
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuProvider
 import java.io.File
@@ -226,9 +229,21 @@ class SettingsActivity : ComponentActivity() {
                     if (Shizuku.shouldShowRequestPermissionRationale()) openApp(ShizukuProvider.MANAGER_APPLICATION_ID) else Shizuku.requestPermission(0)
                 Permits.ShizukuIs.OFF, Permits.ShizukuIs.READY -> openApp(ShizukuProvider.MANAGER_APPLICATION_ID)
             }
-            "aare" -> if (permits.isInstalled(AARE)) openApp(AARE) else go(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/prototux/AARE/releases")))
+            "nearby" -> if (permits.nearby) openAppInfo() else permission.launch(Permits.NEARBY)
+            "car" -> if (permits.nearby) addCar() else permission.launch(Permits.NEARBY)
+            // Where an app is switched off, or removed.
+            "rival" -> go(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${permits.rival ?: return}")))
             "appInfo" -> openAppInfo()
             else -> error("The settings page asked to allow \"$what\", which there is none of.")
+        }
+    }
+
+    /** Android's own question, whether this app may have the car. It has to be paired with the phone already. */
+    private fun addCar() {
+        val car = WirelessConnector(this, DiagAapLog).findHeadUnits().firstOrNull() ?: throw CantDo("No car with wireless Android Auto is paired with this phone. Pair it in Bluetooth settings first.")
+        CarCompanion.associate(this, car.address, onPending = { ask -> startIntentSender(ask, null, 0, 0, 0) }) { isDone, why ->
+            if (!isDone) page.tell("failed", JsonPrimitive("Android didn't add the car: $why"))
+            page.look()
         }
     }
 

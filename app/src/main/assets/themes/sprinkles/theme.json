@@ -5,8 +5,8 @@
   "say": ["party", "sprinkle", "sprinkles", "party mode", "kids", "birthday"],
   "about": "A doughnut, a cupcake DJ and more sprinkles than anyone needs. For the back seat. In the car it is all still pictures.",
   "author": "Shotgun",
-  "background": "#d9508f",
-  "swatch": ["#ff86bd", "#ffd43b", "#4fd1ea", "#7ddc5c", "#3b1249"],
+  "background": "#7d72e8",
+  "swatch": ["#ff7db4", "#ffe462", "#70dcf2", "#c6a0ff", "#7d72e8"],
   "internet": [],
   "knobs": [
     { "id": "party", "type": "choice", "label": "How many sprinkles and guests", "default": "party", "options": [

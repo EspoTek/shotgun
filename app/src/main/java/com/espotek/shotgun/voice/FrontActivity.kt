@@ -12,9 +12,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Nothing to see. While it is in front, over the lock screen too, Android lets this app have speech
  * recognised.
  *
- * It allows that only to an app that is on the screen, or that one on the screen put to work. AARE
- * shares what it is allowed with the app it shows in the car, but when the car's Bluetooth started it
- * and nobody opened it on the phone, it isn't allowed that itself. Main thread only.
+ * It allows that only to an app that is on the phone's screen, or was when it was put to work, and in
+ * the car it was the car's Bluetooth that started this one. Main thread only.
  */
 class FrontActivity : Activity() {
 

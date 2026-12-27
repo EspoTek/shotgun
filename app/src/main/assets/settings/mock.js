@@ -18,9 +18,9 @@ let state = {
     { id: 'note', icon: 'note', label: 'Note', say: 'take a note' },
     { id: 'gemini', icon: 'gemini', label: 'Gemini', say: 'Gemini' },
   ],
-  mostShortcuts: 12, carView: 'auto', staysOpen: false,
-  permits: { microphone: !off, notifications: !off, notificationAccess: !off, overApps: !off, shizuku: off ? 'missing' : ask.get('shizuku') || 'ready' },
-  hasAare: !off, hasLinkToken: ask.has('set'), hasT3Webhook: ask.has('set'), version: '1.0',
+  mostShortcuts: 12, overMap: 'bar',
+  permits: { nearby: !off, car: !off, microphone: !off, notifications: !off, notificationAccess: !off, overApps: !off, shizuku: off ? 'missing' : ask.get('shizuku') || 'ready' },
+  car: { name: ask.has('connected') ? 'Pioneer DMH-Z5350BT' : null, trouble: null, until: off ? null : '18 March 2027', rival: off ? 'AARE' : null, inVpn: off }, hasLinkToken: ask.has('set'), hasT3Webhook: ask.has('set'), version: '1.0',
 };
 
 const find = id => state.themes.find(t => t.manifest.id === id);
@@ -40,9 +40,8 @@ const does = {
   shareTheme: () => {},
   removeTheme: id => { state = { ...state, themes: state.themes.filter(t => t.manifest.id !== id) }; },
   shortcuts: list => { state = { ...state, shortcuts: list }; },
-  carView: view => { state = { ...state, carView: view }; },
-  staysOpen: on => { state = { ...state, staysOpen: on }; },
-  allow: what => { if (what in state.permits) state = { ...state, permits: { ...state.permits, [what]: what === 'shizuku' ? 'ready' : true } }; else if (what === 'aare') state = { ...state, hasAare: true }; },
+  overMap: how => { state = { ...state, overMap: how }; },
+  allow: what => { if (what in state.permits) state = { ...state, permits: { ...state.permits, [what]: what === 'shizuku' ? 'ready' : true } }; else if (what === 'rival') state = { ...state, car: { ...state.car, rival: null } }; },
   linkToken: value => { state = { ...state, hasLinkToken: value !== '' }; },
   t3Webhook: value => { if (value && !value.startsWith('https://')) no('That isn’t a web address. It has to start with “https://”.'); state = { ...state, hasT3Webhook: value !== '' }; },
   tryLinkToken: async () => { await later(900); return 214; },

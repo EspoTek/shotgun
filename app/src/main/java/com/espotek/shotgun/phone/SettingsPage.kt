@@ -31,7 +31,10 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import net.prototux.aare.cert.CarCertificate
+import net.prototux.aare.service.ProjectionService
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.text.DateFormat
 
 /** "" to forget it. What is copied can bring along what can't be seen, and no request can carry that. */
 internal fun token(typed: String) = typed.trim().also {
@@ -51,10 +54,9 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
         val theme: String,
         val shortcuts: List<Shortcut>,
         val mostShortcuts: Int,
-        val carView: String,
-        val staysOpen: Boolean,
+        val overMap: String,
         val permits: Allowed,
-        val hasAare: Boolean,
+        val car: OfCar,
         val hasLinkToken: Boolean,
         val hasT3Webhook: Boolean,
         val version: String,
@@ -63,8 +65,14 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
     @Serializable
     private class Shown(val manifest: Manifest, val builtIn: Boolean, val knobs: JsonObject)
 
+    /** [name] of the one that is connected, [trouble] the last time one didn't, [until] the day its certificate runs out, [rival] what else would take the car. Null for none. [inVpn]: a VPN keeps this app off its Wi-Fi. */
+    @Serializable
+    private class OfCar(val name: String?, val trouble: String?, val until: String?, val rival: String?, val inVpn: Boolean)
+
     @Serializable
     private class Allowed(
+        val nearby: Boolean,
+        val car: Boolean,
         val microphone: Boolean,
         val notifications: Boolean,
         val notificationAccess: Boolean,
@@ -114,7 +122,7 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             early.toList().also { early.clear() }.forEach(::send)
             sending?.cancel()
             sending = activity.lifecycleScope.launch {
-                combine(app.themes.installed, app.live.state.map { it.theme }.distinctUntilChanged(), app.settings.values, looked) { _, _, _, _ -> now() }
+                combine(app.themes.installed, app.live.state.map { it.theme }.distinctUntilChanged(), app.settings.values, looked, ProjectionService.state) { _, _, _, _, _ -> now() }
                     .distinctUntilChanged().collect { tell("now", it) }
             }
             return
@@ -141,10 +149,15 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             theme = app.themes.current.value.id,
             shortcuts = app.settings.shortcuts,
             mostShortcuts = Settings.MOST_SHORTCUTS,
-            carView = app.settings.carView.name.lowercase(),
-            staysOpen = app.settings.staysOpen,
-            permits = Allowed(permits.microphone, permits.notifications, permits.notificationAccess, permits.overApps, permits.shizuku),
-            hasAare = permits.isInstalled(AARE),
+            overMap = app.settings.overMap.name.lowercase(),
+            permits = Allowed(permits.nearby, permits.isCarKnown, permits.microphone, permits.notifications, permits.notificationAccess, permits.overApps, permits.shizuku),
+            car = ProjectionService.state.value.let { car ->
+                OfCar(
+                    car.car, car.trouble, CarCertificate.goodUntil(app)?.let { DateFormat.getDateInstance(DateFormat.LONG).format(it) },
+                    permits.rival?.let { app.packageManager.getApplicationLabel(app.packageManager.getApplicationInfo(it, 0)).toString() },
+                    permits.isInVpn,
+                )
+            },
             hasLinkToken = app.settings.androidLinkToken.isNotEmpty(),
             hasT3Webhook = app.settings.t3Webhook.isNotEmpty(),
             version = BuildConfig.VERSION_NAME,
@@ -167,8 +180,7 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             "shareTheme" -> activity.share(app.themes.installed.value.first { it.id == text() })
             "removeTheme" -> app.themes.remove(text())
             "shortcuts" -> app.settings.shortcuts = Live.json.decodeFromJsonElement(arg)
-            "carView" -> app.settings.carView = Settings.CarView.valueOf(text().uppercase())
-            "staysOpen" -> app.settings.staysOpen = arg.jsonPrimitive.boolean
+            "overMap" -> app.settings.overMap = Settings.OverMap.valueOf(text().uppercase())
             "allow" -> activity.allow(text())
             "linkToken" -> app.settings.androidLinkToken = token(text())
             "t3Webhook" -> app.settings.t3Webhook = webhook(text().trim())

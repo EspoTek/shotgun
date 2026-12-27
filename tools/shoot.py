@@ -28,7 +28,7 @@ AT_ONCE = 6
 
 # A page in the car has this long to show another scene. After that it may not change. The rest of the check takes 3 s.
 SETTLED = 300
-SIZES = {"car": (704, 480, 1), "wide": (1184, 720, 1), "split": (340, 480, 1), "phone": (393, 851, 2)}
+SIZES = {"car": (800, 480, 1), "wide": (1280, 720, 1), "phone": (393, 851, 2)}
 
 # Text smaller than the car can show, buttons too small to hit, and anything sticking out.
 CHECK = """() => {

@@ -52,7 +52,7 @@ body[data-mode=hello] :is(#star, #title) { z-index: 2; }
 
 /* What is behind it all: a colour for each, which is what the driver learns, and a pattern so faint that it is
    gone at a glance. js/sky.js says where the star is. */
-.sky { --x: 50%; --y: 50%; background: var(--home); }
+.sky { --x: 50%; --y: 50%; background: linear-gradient(var(--home), var(--home2) 72%); }
 .sky[data-is=listening] { background: repeating-radial-gradient(circle at var(--x) var(--y), var(--listening) 0 calc(78 * var(--u)), var(--listening2) calc(79 * var(--u)) calc(156 * var(--u)), var(--listening) calc(157 * var(--u))); }
 .sky[data-is=working] { background: repeating-linear-gradient(118deg, var(--working) 0 calc(90 * var(--u)), var(--working2) calc(91 * var(--u)) calc(180 * var(--u)), var(--working) calc(181 * var(--u))); }
 .sky[data-is=speaking] { background: conic-gradient(from 90deg at 50% 50%, var(--speaking) 25%, var(--speaking2) 0 50%, var(--speaking) 0 75%, var(--speaking2) 0) 0 0 / calc(176 * var(--u)) calc(176 * var(--u)); }

@@ -15,6 +15,7 @@ data class State(
     val media: Media? = null,
     val nav: Nav? = null,
     val alarm: Alarm? = null,
+    val message: Message? = null,
     val phone: Phone = Phone(),
     val warnings: List<String> = emptyList(),
     val theme: ThemeInUse = ThemeInUse(),
@@ -80,6 +81,10 @@ data class Nav(val app: String, val appIcon: String?, val title: String, val tex
 
 @Serializable
 data class Alarm(val label: String)
+
+/** One that has just come in, for as long as it is up. In the car only: the phone shows its own. */
+@Serializable
+data class Message(val app: String?, val appIcon: String?, val from: String, val text: String)
 
 @Serializable
 data class Phone(val battery: Int = 100, val charging: Boolean = false, val clock24: Boolean = false)

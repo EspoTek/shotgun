@@ -1,0 +1,6 @@
+/* A new message: a strip pasted over the top of the poster, in the colour of the dot. */
+#letter { position: fixed; z-index: 20; inset: 0 0 auto; padding: 2.2rem var(--margin) 2.4rem; display: flex; align-items: center; gap: 2rem; background: var(--talk); color: var(--on-talk); }
+#letter img { flex: none; width: 7rem; height: 7rem; }
+#letter div { flex: 1; min-width: 0; display: grid; gap: 1rem; }
+#letter b { font-size: 3rem; line-height: 1.1; font-weight: 650; font-stretch: 85%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#letter p { font-size: 4.4rem; line-height: 1.1; font-weight: 850; font-stretch: 75%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

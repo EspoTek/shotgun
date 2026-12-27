@@ -13,6 +13,9 @@ interface Host {
     /** `leave`. */
     fun leave()
 
+    /** `map`. */
+    fun openMap()
+
     /** `settings`. */
     fun openSettings()
 }
@@ -42,7 +45,9 @@ class Actions(private val app: App) {
             "theme" -> app.themes.use(words(name, arg))
             "media" -> app.sources.media(words(name, arg))
             "stopAlarm" -> say("stop the alarm", host)
+            "dismiss" -> app.messages.dismiss()
             "leave" -> host.leave()
+            "map" -> host.openMap()
             "settings" -> host.openSettings()
             else -> throw CantDo("There is no \"$name\" to do.")
         }

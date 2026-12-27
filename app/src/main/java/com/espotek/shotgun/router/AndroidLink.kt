@@ -1,8 +1,6 @@
 package com.espotek.shotgun.router
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import com.espotek.shotgun.App
 import com.espotek.shotgun.BuildConfig
 import com.espotek.shotgun.CantDo
 import okhttp3.MediaType.Companion.toMediaType
@@ -19,14 +17,12 @@ import java.util.concurrent.TimeUnit
  * sends through them without anything being tapped on the phone. [token] is one made for this app on
  * the hub, and only needs to read and send messages.
  */
-class AndroidLink(context: Context, private val token: String) {
+class AndroidLink(app: App, private val token: String) {
 
-    private val networks = context.getSystemService(ConnectivityManager::class.java)
     private val http = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
-        // Its own retry would skip the look at the network that [ask] takes first.
-        .retryOnConnectionFailure(false)
+        .run(Tailnet.through(app))
         .build()
 
     /**
@@ -40,7 +36,7 @@ class AndroidLink(context: Context, private val token: String) {
             val reply = try {
                 ask(Request.Builder().url("$HUB/v1/conversations?limit=$PAGE$before"))
             } catch (e: IOException) {
-                throw CantDo("I can't reach your messages. Is Tailscale on?", e)
+                throw CantDo("I can't reach your messages. ${e.message}.", e)
             }
             val page = read(reply).getJSONArray("conversations")
             for (i in 0 until page.length()) page.getJSONObject(i).let { chats[it.getString("id")] = it }
@@ -67,11 +63,7 @@ class AndroidLink(context: Context, private val token: String) {
         read(reply)
     }
 
-    private suspend fun ask(request: Request.Builder): Reply {
-        // With Tailscale off, whatever network this is on would get the token, in the open.
-        if (networks.getNetworkCapabilities(networks.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true) throw IOException("There is no VPN")
-        return http.fetch(request.header("Authorization", "Bearer $token").build())
-    }
+    private suspend fun ask(request: Request.Builder): Reply = http.fetch(request.header("Authorization", "Bearer $token").build())
 
     private fun read(reply: Reply): JSONObject {
         if (reply.code == 401 || reply.code == 403) throw CantDo("Android Link refused me. Check its token in Shotgun's settings.")
@@ -81,7 +73,7 @@ class AndroidLink(context: Context, private val token: String) {
 
     companion object {
         /**
-         * Its address on the tailnet, which is what encrypts this: [ask] makes sure there is a VPN. It comes from local.properties, and
+         * Its address on the tailnet, which is what encrypts this: [Tailnet] makes sure it is used. It comes from local.properties, and
          * app/build.gradle.kts allows plain HTTP to it alone.
          */
         private const val HUB = BuildConfig.ANDROID_LINK_HUB

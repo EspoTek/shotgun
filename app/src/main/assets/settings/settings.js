@@ -36,11 +36,11 @@ on('window', ({ top, bottom, text }) => {
 });
 
 on('now', state => {
-  const { themes, theme, shortcuts, carView, staysOpen, permits, hasAare, hasLinkToken, hasT3Webhook } = state;
+  const { themes, theme, shortcuts, overMap, permits, car: link, hasLinkToken, hasT3Webhook } = state;
   if (changed('themes', [themes, theme])) showThemes(state);
   if (changed('buttons', shortcuts)) buttons(state);
-  if (changed('car', [carView, staysOpen])) car(state);
-  if (changed('permits', [permits, hasAare])) { allowed(state); notice(missing(state)); }
+  if (changed('car', overMap)) car(state);
+  if (changed('permits', [permits, link])) { allowed(state); notice(missing(state)); }
   if (changed('accounts', [hasLinkToken, hasT3Webhook])) accounts(state);
   if (changed('say', themes.map(t => t.manifest))) sayings(state);
   document.querySelector('.end').textContent = `Shotgun ${state.version}. Icons by Phosphor, lettering Overpass.`;

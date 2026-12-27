@@ -15,13 +15,13 @@ import kotlinx.serialization.encodeToString
 
 /** What the owner has set. Kept in the app's own private storage, which no backup copies. Any thread. */
 class Settings(private val app: App) {
-    /** What the car shows for the voice button: see car/CarScreens.kt. */
-    enum class CarView { AUTO, FULL, BAR }
+    /** How the voice button is answered over the map: see car/CarScreen.kt. */
+    enum class OverMap { BAR, FULL }
 
     /** All of it at one moment. */
-    data class Values(val androidLinkToken: String, val t3Webhook: String, val carView: CarView, val staysOpen: Boolean, val shortcuts: List<Shortcut>) {
+    data class Values(val androidLinkToken: String, val t3Webhook: String, val overMap: OverMap, val shortcuts: List<Shortcut>) {
         /** Two of them are secrets, and this is what a log or a crash report would print. */
-        override fun toString() = "Values(carView=$carView, staysOpen=$staysOpen, shortcuts=$shortcuts)"
+        override fun toString() = "Values(overMap=$overMap, shortcuts=$shortcuts)"
     }
 
     private val kept = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -29,8 +29,7 @@ class Settings(private val app: App) {
         Values(
             androidLinkToken = kept.getString(LINK, null).orEmpty(),
             t3Webhook = kept.getString(T3, null).orEmpty(),
-            carView = kept.getString(VIEW, null)?.let(CarView::valueOf) ?: CarView.AUTO,
-            staysOpen = kept.getBoolean(STAYS, false),
+            overMap = kept.getString(OVER_MAP, null)?.let(OverMap::valueOf) ?: OverMap.BAR,
             shortcuts = kept.getString(SHORTCUTS, null)?.let { Live.json.decodeFromString(it) } ?: firstShortcuts,
         ),
     )
@@ -48,14 +47,9 @@ class Settings(private val app: App) {
         get() = now.value.t3Webhook
         set(value) = change { it.copy(t3Webhook = value) }
 
-    var carView: CarView
-        get() = now.value.carView
-        set(value) = change { it.copy(carView = value) }
-
-    /** After a voice command from another screen, whether the car stays on this app instead of going back. */
-    var staysOpen: Boolean
-        get() = now.value.staysOpen
-        set(value) = change { it.copy(staysOpen = value) }
+    var overMap: OverMap
+        get() = now.value.overMap
+        set(value) = change { it.copy(overMap = value) }
 
     /** The owner's buttons, at most [MOST_SHORTCUTS], in the order a theme shows them. */
     var shortcuts: List<Shortcut>
@@ -80,8 +74,7 @@ class Settings(private val app: App) {
         kept.edit {
             putString(LINK, new.androidLinkToken)
             putString(T3, new.t3Webhook)
-            putString(VIEW, new.carView.name)
-            putBoolean(STAYS, new.staysOpen)
+            putString(OVER_MAP, new.overMap.name)
             putString(SHORTCUTS, Live.json.encodeToString(new.shortcuts))
         }
         now.value = new
@@ -92,8 +85,7 @@ class Settings(private val app: App) {
 
         private const val LINK = "androidLinkToken"
         private const val T3 = "t3Webhook"
-        private const val VIEW = "carView"
-        private const val STAYS = "staysOpen"
+        private const val OVER_MAP = "overMap"
         private const val SHORTCUTS = "shortcuts"
 
         private val firstShortcuts = listOf(

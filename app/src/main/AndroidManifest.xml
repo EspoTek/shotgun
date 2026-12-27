@@ -7,12 +7,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Never draws anything: it is what lets the app come up from the background, to hear the driver while the phone is locked and to open Maps, Waze or Gemini. -->
+    <!-- Never draws anything: it is what lets the app come up from the background, to hear the driver while the phone is locked and to open Gemini. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- The car's screen to draw on, and the empty template over it. -->
-    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
-    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
-
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
@@ -31,6 +27,7 @@
         <package android:name="com.google.android.deskclock" />
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="net.prototux.aare" />
+        <package android:name="com.google.android.projection.gearhead" />
     </queries>
 
     <application
@@ -42,10 +39,6 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Shotgun">
-
-        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="7" />
-        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
-
 
         <!-- The page fits itself to any size and to the dark, so none of that starts it again. -->
         <activity
@@ -92,17 +85,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
-        <!-- Not a navigation app, whatever its template: AARE sends the voice button only to an app that isn't one. -->
-        <service
-            android:name=".car.ShotgunCarAppService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.IOT" />
-            </intent-filter>
-        </service>
-
 
         <!-- Nothing to see: lets the car's voice button have speech recognised while the phone is locked or shows something else. -->
         <activity

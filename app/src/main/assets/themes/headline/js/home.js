@@ -67,6 +67,8 @@ export function show(state, scene, type) {
 
   // The time is somewhere small when something else is the big thing. The phone has the date and the settings too.
   $('turn').hidden = is !== 'turn' || !nav.title;
+  // The way to the map.
+  for (const el of [$('turn'), headline]) el.toggleAttribute('data-nav', is === 'turn');
   $('top').hidden = !phone && (is === 'clock' || (!$('turn').hidden && !upright));
   $('settings').hidden = !phone;
   if (phone) word($('settings').firstChild, 'Settings', type);

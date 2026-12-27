@@ -21,4 +21,12 @@ class ConcernsTest {
 
     @Test
     fun `an alarm that is shown can end as another kind`() = assertTrue(concerns("com.google.android.deskclock", "missed_call", isAlarmShown = true))
+
+    /** The flags are Google Maps' own (26.50, Android 14): on the way, at the next turn, and what it left behind when it was closed. */
+    @Test fun `a route has a service behind it`() {
+        assertTrue(isRoute("navigation", 0x14a))
+        assertTrue(isRoute("navigation", 0x142))
+        assertFalse(isRoute("navigation", 0x10a))
+        assertFalse(isRoute(null, 0x14a))
+    }
 }
