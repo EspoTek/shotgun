@@ -40,8 +40,8 @@ import net.prototux.aare.auto.AutoView
 import net.prototux.aare.privileged.Privileged
 
 /**
- * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the right. A [Rail] on the left of the map
- * makes the page fill the screen again, and what it then shows of the directions is the way back to the map. Main thread only.
+ * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the right. A [SizeButton] on the map
+ * has it fill the screen, and makes room for the page again. Main thread only.
  */
 class CarScreen(private val app: App) : CarFront, Host {
     private var car: Car? = null
@@ -50,13 +50,13 @@ class CarScreen(private val app: App) : CarFront, Host {
     /** What there is while it is on a car's screen. */
     private inner class Shown(val window: Context) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        val rail = Rail(window, onHome = ::shrink, onClose = ::closeMap)
+        val size = SizeButton(window, onClick = ::swap).also { it.night(isNight) }
         val stage = Stage(window, Surface.CAR, this@CarScreen).also { it.night = isNight }
 
         /** Black, all round the page: the owner's Pioneer hides a few pixels of the picture at its edges, and doesn't say so. */
         val edge = (EDGE_DP * window.resources.displayMetrics.density).toInt()
 
-        /** How wide the page is with the map beside it: 320 on the owner's car, which leaves the map as wide as a phone. */
+        /** How wide the page is with the map beside it: 320 on the owner's car, which leaves 480 for the map. */
         val beside = window.resources.displayMetrics.widthPixels * 2 / 5
         var map: AutoView? = null
         var which: MapApp? = null
@@ -65,12 +65,15 @@ class CarScreen(private val app: App) : CarFront, Host {
         /** The map has the page's place too. */
         var isMapWide = false
 
+        /** The page is needed: somebody speaks, or something is said. */
+        var isTalking = false
+
         /** There is a list to choose from, of names that need the width of the screen. */
         var isChoosing = false
 
         val root = FrameLayout(window).apply {
             addView(stage)
-            addView(rail, FrameLayout.LayoutParams(rail.wide, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(size)
         }
 
         /** Over all of it. Not when the link only dropped: that is in the middle of a drive. */
@@ -102,8 +105,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         now.scope.launch {
             app.live.state.map { (it.voice.options.size > A_FEW) to (it.voice.phase != Phase.IDLE) }.distinctUntilChanged().collect { (isChoosing, isTalking) ->
                 now.isChoosing = isChoosing
-                // The page is needed then. It stays: Android Auto loses the map when its size changes twice in a few seconds.
-                if (isTalking) now.isMapWide = false
+                now.isTalking = isTalking
                 arrange(now)
             }
         }
@@ -196,6 +198,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         this.isNight = isNight
         shown?.stage?.night = isNight
         shown?.map?.night(isNight)
+        shown?.size?.night(isNight)
     }
 
     // --- from the page
@@ -222,6 +225,8 @@ class CarScreen(private val app: App) : CarFront, Host {
         val now = shown ?: throw CantDo("The car isn't connected.")
         if (!Privileged.now()) throw CantDo("Shizuku is off on your phone, so I can't open ${which.title} here.")
         val link = place?.let(which::link)
+        // Or it would only be one more stop on the way.
+        if (link != null) now.which?.let { PhoneAccess.connected.value?.leaveRoute(it.packageName) }
         now.which = which
         now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
         now.map?.let { map ->
@@ -229,14 +234,14 @@ class CarScreen(private val app: App) : CarFront, Host {
             return show(map = true)
         }
         val there = CompletableDeferred<AutoView.Is>()
-        val map = AutoView(now.window, now.window.resources.displayMetrics.widthPixels - now.rail.wide, isNight, onGrow = ::grow) {
+        val map = AutoView(now.window, now.window.resources.displayMetrics.widthPixels, isNight) {
             there.complete(it)
             if (it is AutoView.Is.Gone) mapGone(it)
         }
         link?.let { map.open(which.packageName, it) }
         now.map = map
         // Under the page. It is there when it isn't seen, too: a new one takes a few seconds.
-        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { setMargins(now.rail.wide, 0, now.beside, 0) })
+        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { rightMargin = now.beside })
         show(map = true)
         when (val outcome = withTimeoutOrNull(MAP_MS) { there.await() }) {
             AutoView.Is.There -> return
@@ -253,7 +258,11 @@ class CarScreen(private val app: App) : CarFront, Host {
         closeMap()
     }
 
-    private fun closeMap() {
+    /** The one there is, seen or not. */
+    val mapApp get() = shown?.which
+
+    /** Only when the driver says so: it stays when they have arrived, and when they have left the route. */
+    fun closeMap() {
         val now = shown ?: return
         val map = now.map ?: return
         val which = now.which!!
@@ -279,27 +288,20 @@ class CarScreen(private val app: App) : CarFront, Host {
         arrange(now)
     }
 
-    private fun grow() {
+    private fun swap() {
         val now = shown ?: return
-        now.isMapWide = true
-        arrange(now)
-    }
-
-    /** From the map alone to the page beside it, and from there to the page alone. */
-    private fun shrink() {
-        val now = shown ?: return
-        if (!now.isMapWide) return show(map = false)
-        now.isMapWide = false
+        now.isMapWide = !now.isMapWide
         arrange(now)
     }
 
     private fun arrange(now: Shown) {
         val isBeside = now.isMapSeen && !now.isChoosing
-        val isAlone = isBeside && now.isMapWide
-        now.stage.visibility = if (isAlone) View.INVISIBLE else View.VISIBLE
+        val isWide = isBeside && now.isMapWide
+        // While somebody speaks the page lies over the map. The map keeps its size: it takes a second or two to get used to another.
+        now.stage.visibility = if (isWide && !now.isTalking) View.INVISIBLE else View.VISIBLE
         now.map?.let { map ->
             val margins = map.layoutParams as FrameLayout.LayoutParams
-            val right = if (isAlone) 0 else now.beside
+            val right = if (now.isMapWide) 0 else now.beside
             if (margins.rightMargin != right) map.layoutParams = margins.apply { rightMargin = right }
         }
         now.stage.isBesideMap = isBeside
@@ -308,7 +310,8 @@ class CarScreen(private val app: App) : CarFront, Host {
         now.stage.layoutParams = FrameLayout.LayoutParams(if (isBeside) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
         // Not gone: its surface would go with it, and the map would start again.
         now.map?.visibility = if (isBeside) View.VISIBLE else View.INVISIBLE
-        now.rail.visibility = if (isBeside) View.VISIBLE else View.GONE
+        now.size.visibility = if (isBeside) View.VISIBLE else View.GONE
+        now.size.place(isWide, now.beside)
     }
 
     private companion object {

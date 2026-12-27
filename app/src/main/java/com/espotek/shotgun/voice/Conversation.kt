@@ -351,7 +351,7 @@ class Conversation internal constructor(
 
         /** How long the driver is kept waiting for what gets done without them. */
         private const val PATIENCE_MS = 3_000L
-        private const val MENU = "I can play something, show your playlists, play a Bible verse, make a call, send a message, navigate, take a note, start a T3 thread, stop an alarm, " +
+        private const val MENU = "I can play something, show your playlists, play a Bible verse, make a call, send a message, navigate, close the map, take a note, start a T3 thread, stop an alarm, " +
             "change the theme, ask Claude, or get Gemini. Which one?"
 
         /** How long an outcome stays up: about as long as it takes to read. */

@@ -15,6 +15,8 @@ sealed interface Command {
     /** [to] still holds the name and the words together: only the chat list can tell where one ends. See [address]. */
     data class Message(val service: Service?, val to: String) : Command
     data class Navigate(val place: String, val app: MapApp) : Command
+    /** The one on the car's screen, and the route with it. */
+    data object CloseMap : Command
     data class Thread(val about: String) : Command
     data class Note(val text: String) : Command
     /** The one ringing now, never one set for later. */
@@ -43,7 +45,7 @@ sealed interface Command {
             question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
-            val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: videos(text) ?: play(text)
+            val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: videos(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
             val isDoubtful = theme is SetTheme && theme.among.isEmpty() && theme.called.isNotEmpty()
             val understood = if (isDoubtful) other ?: theme else theme ?: other
@@ -132,9 +134,15 @@ sealed interface Command {
 
         private const val ALARM = "(?:the |my |that |this |an |all )?(?:the |my )?alarms?(?: clock)?"
         private const val STOP = "(?:dismiss|stop|cancel|silence|end|kill|mute|(?:turn|switch|shut) off)"
-        private val stopsAlarm = Regex("(?:$STOP $ALARM|(?:turn|switch|shut) $ALARM off|$ALARM off)(?: now)?(?: please)?", RegexOption.IGNORE_CASE)
+        private val stopsAlarm = Regex("(?:$STOP $ALARM|(?:turn|switch|shut) $ALARM off|$ALARM off)(?: now)?(?:,? please)?", RegexOption.IGNORE_CASE)
 
         private fun stopAlarm(text: String) = StopAlarm.takeIf { stopsAlarm.matches(text) }
+
+        private const val MAP = "(?:the |my |that |this )?(?:maps?|${MapApp.SPOKEN}|navigation|navigating|directions|route|sat ?nav)"
+        private const val CLOSE = "(?:close|hide|end|stop|exit|quit|cancel|kill|leave|get rid of|(?:turn|switch|shut) off)"
+        private val closesMap = Regex("(?:$CLOSE $MAP|(?:turn|switch|shut) $MAP off)(?: now)?(?:,? please)?", RegexOption.IGNORE_CASE)
+
+        private fun closeMap(text: String) = CloseMap.takeIf { closesMap.matches(text) }
 
         // "T3" as speech recognition writes it.
         private const val T3 = "(?:t|tea|tee)[ -]?(?:3|three|free)(?: code)?"

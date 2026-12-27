@@ -5,6 +5,6 @@
     <string name="channel_reminders">Reminders</string>
     <string name="shizuku_stopped">Start Shizuku before you drive</string>
     <string name="shizuku_stopped_text">It stopped, so in the car there is no sound, no map and no messages. Plug this phone into a computer, then tap here for how to start it.</string>
-    <string name="rail_home">Shotgun</string>
-    <string name="rail_close">Close the map</string>
+    <string name="map_larger">Map on the whole screen</string>
+    <string name="map_smaller">Map beside the page</string>
 </resources>

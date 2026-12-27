@@ -81,6 +81,9 @@ class HeadUnit(private val transport: Transport, identity: PhoneIdentity, @Volat
         /** The map is up, and says whether it shows the way somewhere: each time that changes. */
         fun navigates(isOn: Boolean)
 
+        /** What was asked with [resize] is done, and drawn. */
+        fun resized()
+
         /** A piece of H.264: [isConfig] when it says how to read what follows. Read it before returning. */
         fun video(data: ByteArray, offset: Int, length: Int, isConfig: Boolean)
 
@@ -202,6 +205,7 @@ class HeadUnit(private val transport: Transport, identity: PhoneIdentity, @Volat
                 if (m.channel == VIDEO) listener.started()
             }
             MediaMsg.VIDEO_FOCUS_REQUEST -> focus()
+            MediaMsg.UPDATE_UI_CONFIG_REPLY -> listener.resized()
             MediaMsg.CODEC_CONFIG -> listener.video(m.body, m.bodyOffset, m.bodyLength, isConfig = true)
             MediaMsg.DATA -> {
                 // The time it was made comes first.

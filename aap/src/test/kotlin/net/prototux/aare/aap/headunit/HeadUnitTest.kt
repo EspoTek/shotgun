@@ -48,6 +48,7 @@ class HeadUnitTest {
     private val sensors = LinkedBlockingQueue<SensorBatch>()
     private val pictures = LinkedBlockingQueue<Pair<Boolean, ByteArray>>()
     private val ways = LinkedBlockingQueue<Boolean>()
+    private val resizes = LinkedBlockingQueue<Unit>()
     private val ends = LinkedBlockingQueue<String>()
 
     private fun <T> BlockingQueue<T>.next(): T = checkNotNull(poll(5, TimeUnit.SECONDS)) { "nothing came" }
@@ -104,6 +105,7 @@ class HeadUnitTest {
         })
         car = HeadUnit(SocketTransport(carEnd), identity("car"), 408, 552, 144, object : HeadUnit.Listener {
             override fun started() = Unit
+            override fun resized() = resizes.put(Unit)
             override fun navigates(isOn: Boolean) {
                 ways += isOn
             }
@@ -144,6 +146,7 @@ class HeadUnitTest {
         car.resize(728)
         val margins = layouts.next().margins
         assertEquals(listOf(276, 276, 84, 84), listOf(margins.left, margins.right, margins.top, margins.bottom))
+        resizes.next()
     }
 
     @Test

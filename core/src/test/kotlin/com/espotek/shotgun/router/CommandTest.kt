@@ -1,5 +1,6 @@
 package com.espotek.shotgun.router
 
+import com.espotek.shotgun.router.Command.CloseMap
 import com.espotek.shotgun.router.Command.Ask
 import com.espotek.shotgun.router.Command.Bible
 import com.espotek.shotgun.router.Command.Gemini
@@ -124,9 +125,28 @@ class CommandTest {
     )
 
     @Test
+    fun closeMap() = check(
+        "close the map" to CloseMap,
+        "Close the map, please." to CloseMap,
+        "close map" to CloseMap,
+        "stop navigation" to CloseMap,
+        "stop navigating" to CloseMap,
+        "cancel the route" to CloseMap,
+        "close Google Maps" to CloseMap,
+        "exit Waze" to CloseMap,
+        "turn the map off" to CloseMap,
+        "turn off the directions" to CloseMap,
+        // Not everything with a map in it.
+        "navigate to the map shop" to Navigate("the map shop", MapApp.GOOGLE_MAPS),
+        "stop the map song" to Unknown,
+        "play Close the Map" to Play("Close the Map"),
+    )
+
+    @Test
     fun stopAlarm() = check(
         "dismiss the alarm" to StopAlarm,
         "Stop the alarm." to StopAlarm,
+        "Stop the alarm, please." to StopAlarm,
         "hey, turn off my alarm please" to StopAlarm,
         "please turn off my alarm" to StopAlarm,
         "turn that alarm off" to StopAlarm,

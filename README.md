@@ -15,6 +15,7 @@ handed to the app that does it, and asks Claude about anything else. Everything 
 | "Play John 3:16" | plays that verse in the Bible app |
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | has Astra write it down, reads it back, and sends it once you say yes |
 | "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked |
+| "Close the map" | ends the route and gives the screen back; until then the map stays |
 | "Take a note ring the plumber" | saves it in Documents/Car notes, and has Astra write it down properly a few seconds later |
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |

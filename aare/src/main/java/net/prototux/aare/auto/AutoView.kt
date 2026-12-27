@@ -10,6 +10,7 @@ import android.media.MediaCodec
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.Surface
@@ -35,8 +36,6 @@ class AutoView(
     /** As wide as it ever gets. */
     widest: Int,
     private val isNight: Boolean,
-    /** A finger on a map that is too small to be used: Google Maps takes none before it is [ROOMY_DP] wide. */
-    private val onGrow: () -> Unit,
     private val onChange: (Is) -> Unit,
 ) : TextureView(context) {
     sealed interface Is {
@@ -51,13 +50,13 @@ class AutoView(
     @Volatile private var isClosed = false
     private var isThere = false
 
-    /** Where to, before there is a map to tell it to. */
+    /** Where to, until the map is on its way there. */
     private var next: Intent? = null
+    private var toldAt = 0L
 
-    /** As large as the car's own, or as small as it takes for the map to be usable when it is at its widest. */
+    /** As large as the car's own, or as small as it takes for Google Maps to have all of its buttons when it is at its widest: that is from [ROOMY_DP] on. */
     private val dpi = minOf(context.resources.displayMetrics.densityDpi, widest * 160 / ROOMY_DP)
     private val strip = STRIP_DP * dpi / 160
-    private val isRoomy get() = width * 160 / dpi >= ROOMY_DP
 
     /** The main thread may not write to a socket. */
     private val sending = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
@@ -106,7 +105,11 @@ class AutoView(
 
             override fun navigates(isOn: Boolean) {
                 Log.i(TAG, "The map ${if (isOn) "shows the way" else "waits"}")
-                main.post(::there)
+                main.post { navigates(isOn) }
+            }
+
+            override fun resized() {
+                main.post(::again)
             }
 
             override fun video(data: ByteArray, offset: Int, length: Int, isConfig: Boolean) = picture!!.take(data, offset, length, isConfig)
@@ -130,12 +133,25 @@ class AutoView(
         }
     }
 
-    /** The map speaks for the first time. It would have lost what it was told before. */
-    private fun there() {
-        if (isThere) return
-        isThere = true
+    private fun navigates(isOn: Boolean) {
+        if (isClosed) return
+        if (isOn) next = null
+        if (!isThere) {
+            // It speaks for the first time. It would have lost what it was told before.
+            isThere = true
+            tell()
+            onChange(Is.There)
+        }
+    }
+
+    private fun tell() {
+        toldAt = SystemClock.elapsedRealtime()
         next?.let(context.applicationContext::startActivity)
-        onChange(Is.There)
+    }
+
+    /** With another size the map forgets where it was to go, unless it is on its way. Later than this the driver has turned the place down. */
+    private fun again() {
+        if (!isClosed && isThere && SystemClock.elapsedRealtime() - toldAt < SETS_OFF_MS) tell()
     }
 
     private fun gone(why: String) {
@@ -155,7 +171,8 @@ class AutoView(
     /** [app] takes [link] on the phone, locked or not, and shows it here. */
     fun open(app: String, link: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (isThere) context.applicationContext.startActivity(intent) else next = intent
+        next = intent
+        if (isThere) tell()
     }
 
     fun night(isNight: Boolean) = send { night(isNight) }
@@ -174,10 +191,6 @@ class AutoView(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!isRoomy) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) onGrow()
-            return true
-        }
         val action = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> PointerAction.ACTION_DOWN
             MotionEvent.ACTION_MOVE -> PointerAction.ACTION_MOVED
@@ -198,5 +211,8 @@ class AutoView(
         const val STRIP_DP = 80
         const val ROOMY_DP = 808
         const val LEAVE_MS = 1_000L
+
+        /** It shows the place for 14 seconds and then sets off by itself. */
+        const val SETS_OFF_MS = 20_000L
     }
 }
