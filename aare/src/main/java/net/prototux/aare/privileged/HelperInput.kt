@@ -9,27 +9,6 @@ import net.prototux.aare.audio.MEDIA_USAGES
  * only what AARE itself sends. Pure, so tested on the JVM; each helper refuses the rest.
  */
 object HelperInput {
-    private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
-
-    /** Whether [name] has the form of an Android package name (whether it is installed is the helper's to ask). */
-    fun packageName(name: String?): Boolean = name != null && PACKAGE_NAME.matches(name)
-
-    // KeyEvent.ACTION_DOWN, ACTION_UP; MotionEvent.ACTION_DOWN, ACTION_UP, ACTION_MOVE, ACTION_CANCEL
-    private val KEY_ACTIONS = setOf(0, 1)
-    private val TOUCH_ACTIONS = setOf(0, 1, 2, 3)
-
-    /** A key press or release of a real key: 1 (KEYCODE_UNKNOWN is 0) up to [maxKeyCode] (KeyEvent.getMaxKeyCode). */
-    fun key(action: Int, keyCode: Int, maxKeyCode: Int): Boolean = action in KEY_ACTIONS && keyCode in 1..maxKeyCode
-
-    /** One finger's down, move, up or cancel, at finite coordinates. */
-    fun touch(action: Int, x: Float, y: Float): Boolean = action in TOUCH_ACTIONS && x.isFinite() && y.isFinite()
-
-    /**
-     * [v] kept on a display [size] pixels across: a drag that leaves the car's view goes on along
-     * its edge (its up comes there too) rather than reaching past the display.
-     */
-    fun onDisplay(v: Float, size: Int): Float = v.coerceIn(0f, (size - 1).coerceAtLeast(0).toFloat())
-
     /**
      * The usages an audio policy of AARE's may take from the phone: those of the car's media and
      * guidance channels ([CaptureMethods]). Never a call's (USAGE_VOICE_COMMUNICATION and its

@@ -15,7 +15,7 @@ val MapApp.packageName
 
 /** What opens the app with the way to [place]. */
 fun MapApp.link(place: String) = when (this) {
-    // Not "google.navigation:", which Google Maps drops while the phone is locked, even on a display that isn't.
+    // Not "google.navigation:", which Google Maps drops while the phone is locked.
     MapApp.GOOGLE_MAPS -> "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(place)}&travelmode=driving&dir_action=navigate"
     MapApp.WAZE -> "https://waze.com/ul?q=${Uri.encode(place)}&navigate=yes"
 }
@@ -26,9 +26,9 @@ fun MapApp.link(place: String) = when (this) {
  */
 suspend fun navigate(app: App, to: Command.Navigate) {
     if (app.packageManager.getLaunchIntentForPackage(to.app.packageName) == null) throw CantDo("${to.app.title} isn't installed.")
-    if (app.carFront.isThere) return app.carFront.directions(to.app, to.place)
     // Android silently drops an app that is opened from the background, unless the owner has allowed it.
     if (!Settings.canDrawOverlays(app)) throw CantDo("On your phone, open Shotgun's settings and let it open ${to.app.title}.")
+    if (app.carFront.isThere) return app.carFront.directions(to.app, to.place)
     try {
         app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(to.app.link(to.place))).setPackage(to.app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {

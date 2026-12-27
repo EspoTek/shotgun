@@ -5,7 +5,7 @@ hands each to the app that does it. What fits none of them goes to Claude. Every
 
 ```
 aap/                 Android Auto's protocol. Plain Kotlin.
-aare/                the connection to the car: Bluetooth, Wi-Fi or a cable, picture, sound, microphone, buttons, calls, and another app on the car's screen
+aare/                the connection to the car: Bluetooth, Wi-Fi or a cable, picture, sound, microphone, buttons, calls, and Android Auto for the map
 core/                plain Kotlin: what was said → a Command. Tested without Android.
 app/  live/          State and Live: the one state, and what keeps it up to date with the phone
       voice/         Conversation, Dictation, the two microphones, Speaker, FrontActivity
@@ -44,17 +44,22 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 - `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
-view. So nothing has to be done on the phone, locked or not. Found out about it:
+**The map** is the car version of Google Maps or Waze. Both show it to Google's Android Auto alone: Google Maps talks to it over a private connection, and Waze asks Android's library, which since 1.9 believes only what Google signed.
+So Android Auto it is, on the same phone, and Shotgun plays a car for it. `auto/AutoView` is that car's screen (`aap`'s `HeadUnit` is its end of the protocol), and `auto/AutoService` what switches Android Auto on and off, as the shell.
+All of it was found out on the owner's Pixel 5 with Android Auto 18.2 (2026-12-27):
 
-- Google Maps drops a `google.navigation:` or `geo:` link while the phone is locked, even on that display. The web form, `https://www.google.com/maps/dir/?api=1&…&dir_action=navigate`, it takes
-  (11.71 on Android 14, 2026-12-27).
-- It sets off by itself only if it knows where the phone is. With no location yet it stops at the route, with a Start button to tap on the car's screen.
-- The rail's ✕ first presses the one button on the map app's notification, which leaves the route, and then removes its task, as when it is swiped away. Only removing it ends the route too, but Google Maps (26.50) then leaves a notification behind that nobody can take down. For the same reason only a notification with a running service behind it counts as a route. When the car goes it is left alone, for a link that only dropped.
-- Both apps have a version made for cars, and both show it to Google's Android Auto alone. Google Maps talks to it over a private connection. Waze uses Android's public library, and until version 1.8 of that anybody
-  who held `android.car.permission.TEMPLATE_RENDERER` was believed; Waze 5.30 has 1.9 and refused (2026-12-27). An app with an older one, as CoMaps has, can be shown: that worked, with AARE's host, in commit 075f0a8.
-- It draws about 20 pictures a second on the owner's Pixel 5, on a `TextureView` and on a `SurfaceView` alike. A display hands on up to 60 whatever a car asked for, so the encoder drops what is over the car's 30.
-- A route that runs already when the car connects is brought over, with its app's launcher intent.
+- It waits for a car on this phone only in its test mode, the "head unit server" on port 5277, and that starts from the menu of its settings and nowhere else. `AutoService` opens them on a display that nobody sees, which counts as unlocked,
+  and uses the menu by what is written in it. That takes 1.2 s, and 4.5 s until there is a map. The display has to stay: a message Android Auto shows on it afterwards crashes Android's SystemUI if it is gone.
+- The server takes one car, once. A second gets "Already connected", and Android Auto crashes. So it is stopped and started for each.
+- It wants a certificate from Google, a speaker and a microphone. The microphone refuses to be opened. The speaker has nothing to say: `ShellAudioService` has taken the voice before Android Auto can, if it was there first.
+- It draws at a few sizes only. The rest is a margin, and margins may change while it runs: twice within a few seconds, with a new place in between, and the map stayed black. That is why the page stays once somebody has spoken.
+- Google Maps takes a finger only from 800 dp of width on. Smaller, it asks for more room at every touch, so a touch there gives it the screen. 728 pixels are 809 dp at 144 dpi, which is what `AutoView` says it has.
+- A place goes to the map app as a link, on the phone, locked or not, and Android Auto shows it in the car. Before the map has said anything of its own (`navigates`), it is lost. Google Maps drops `google.navigation:` links while the phone is
+  locked, and takes the web form. It sets off by itself after a few seconds, if it knows where the phone is.
+- It starts the last music by itself, which is a switch in its settings. `AutoService` turns that off on its way.
+- It draws 23 to 28 pictures a second, in the drive of a pretend GPS too. The app on a display of its own, which this was before, made about 20.
+- With it on, a car would find Android Auto before it finds Shotgun. It is on only for as long as there is a map.
+- The rail's ✕ first presses the one button on the map app's notification, which leaves the route. When the car goes that is left alone, for a link that only dropped: the route goes on, and is there again when the car is.
 
 The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 on the owner's Pioneer, with a rail of 72 on the left and 408 for the map. Round the page is a black edge of 12 (`EDGE_DP`), because that car hides a few pixels at the edges of the picture without saying so. It is the same page, which lays itself out again
 as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. A list to choose from has the whole screen while it is up. The rail makes the page fill the screen, or closes the map. The way to the map again
@@ -66,7 +71,7 @@ rings, and gone when it is tapped or read on the phone. The page shows `state.me
 
 **The certificate.** The Pioneer takes only one that Google issued. `CarCertificate` fetches it and the next ones, 45 days ahead; the state's `warnings` say when none came in time.
 
-**Shizuku** runs five helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), the map (`LaunchHostService`), the car's Bluetooth for calls (`HandsFreeService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
+**Shizuku** runs five helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), Android Auto, for the map (`AutoService`), the car's Bluetooth for calls (`HandsFreeService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
 
 ## Listening
 

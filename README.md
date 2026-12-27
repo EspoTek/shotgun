@@ -62,8 +62,17 @@ How it works inside is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## On the phone, once
 
 Settings > What it may do lists it all, and opens the right place for each: nearby devices (to find the car), the car itself (so that it connects without asking), the microphone,
-notifications, notification access (to control players and stop alarms), display over other apps (to hear you while the phone is locked, and to open Gemini), and
+notifications, notification access (to control players and stop alarms), display over other apps (to hear you while the phone is locked, and to open maps and Gemini), and
 [Shizuku](https://shizuku.rikka.app/), which carries the sound, the map and the messages in the car. It also says when Google's Android Auto or AARE is still switched on: they would take the car first.
+
+The map in the car is the car version of Google Maps or Waze, which only Google's Android Auto can show. So Shotgun switches that on while there is a map, has it draw for a car that Shotgun plays, and switches it off again.
+It has to be set up once, with the phone in your hand:
+
+1. Switch Android Auto on in the phone's settings, open its settings there, and tap Version ten times for its developer settings.
+2. In a car, or with the pretend one below, ask for directions. The phone says "Welcome to Android Auto, connected to Shotgun": tap Continue.
+
+Shotgun gives it access to your notifications, without which it shows nothing, and turns off its "Start music automatically". What it does with what it sees is in its own settings, under Notifications.
+It takes only a car with a certificate that Google issued: that is the one the free head units share, fetched once from [opencardev/aasdk](https://github.com/opencardev/aasdk).
 
 Many cars take only a certificate that Google issued. The app fetches the one in Google's own Android Auto from
 [iscle/android-auto-certificates](https://github.com/iscle/android-auto-certificates), checks it, and gets the next one before it runs out.

@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import net.prototux.aare.audio.SHELL_PACKAGE
 import net.prototux.aare.audio.ShellContext
 import net.prototux.aare.privileged.HiddenApi
+import net.prototux.aare.privileged.runFixed
 import kotlin.system.exitProcess
 
 /**
@@ -64,12 +65,15 @@ class AutoService(private val context: Context) : IAuto.Stub() {
         run("pm", "disable-user", AUTO)
     }
 
-    override fun destroy(): Unit = exitProcess(0)
+    /** The app is gone, and may have crashed with a map up. */
+    override fun destroy() {
+        if (hidden != null) stop()
+        exitProcess(0)
+    }
 
     private fun run(vararg command: String) {
-        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-        val said = process.inputStream.bufferedReader().readText().trim()
-        check(process.waitFor() == 0) { "${command.take(2).joinToString(" ")}: $said" }
+        val ran = runFixed(command.toList(), 10_000)
+        check(ran.ok) { "${command.take(2).joinToString(" ")}: ${ran.outcome}, ${ran.output}" }
     }
 
     /** What Android Auto itself calls it, in the phone's language. */
@@ -147,7 +151,7 @@ class AutoService(private val context: Context) : IAuto.Stub() {
         const val DPI = 240
         const val THERE_MS = 8_000L
 
-        /** See LaunchHostService: public, a presentation, only its own content, trusted, in its own group, always unlocked. */
+        /** Public, a presentation, only its own content, trusted, in its own group, always unlocked, whatever the phone is. Most of these are the shell's alone. */
         const val FLAGS = 1 or 2 or 8 or (1 shl 10) or (1 shl 11) or (1 shl 12)
     }
 }
