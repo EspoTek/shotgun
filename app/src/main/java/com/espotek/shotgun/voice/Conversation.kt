@@ -22,14 +22,16 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.OutputStream
 
 /**
  * One exchange with the driver at a time: it listens, works out which of a fixed set of things was asked for,
- * has it done, and keeps [com.espotek.shotgun.live.State.voice] in step. No model is involved: it asks for whatever
+ * has it done, and keeps [com.espotek.shotgun.live.State.voice] in step. It asks for whatever
  * was left out, and says so when it doesn't understand. Main thread only.
  */
 class Conversation internal constructor(
@@ -63,10 +65,17 @@ class Conversation internal constructor(
     private var job: Job? = null
 
     /** Listens to [mic] for a fresh command, dropping whatever was under way. */
-    fun listen(mic: Mic) = begin(Exchange(mic), said = null, Voice(Phase.LISTENING))
+    fun listen(mic: Mic) = begin(Exchange(mic), Voice(Phase.LISTENING)) { run(null) }
 
     /** Does [said] as though it had been said; [mic] is for the questions that may follow. */
-    fun say(said: String, mic: Mic) = begin(Exchange(mic), said, Voice(Phase.WORKING, heard = said))
+    fun say(said: String, mic: Mic) = begin(Exchange(mic), Voice(Phase.WORKING, heard = said)) { run(said) }
+
+    /** Tells the driver of what became of [asked], which they no longer wait for, once nothing else is going on. */
+    private fun announce(asked: Asked, outcome: Outcome) = scope.launch {
+        live.state.first { it.voice.phase == Phase.IDLE }
+        val told = outcome.copy(text = "${asked.label}: ${outcome.text}")
+        begin(Exchange { throw CantDo("There is nothing to ask") }.also { it.asked = asked }, Voice(Phase.SPEAKING, text = told.text, command = asked)) { end(told) }
+    }
 
     /** Answers the open question. Does nothing when there is none. */
     fun answer(text: String) {
@@ -79,8 +88,8 @@ class Conversation internal constructor(
     }
 
     /**
-     * The voice button. While this listens it was all the driver had to say, and nothing else ever ends that; while a question is read out they have heard
-     * enough of it, and answer; while Gemini hears them, it is over. False when it is for a fresh command.
+     * The voice button. While this listens it was all the driver had to say, and nothing else ever ends that; while a question or an outcome is read out they
+     * have heard enough of it, and answer; while Gemini hears them, it is over. False when it is for a fresh command.
      */
     fun press(): Boolean = exchange?.press() == true
 
@@ -91,7 +100,7 @@ class Conversation internal constructor(
         live.change { it.copy(voice = Voice()) }
     }
 
-    private fun begin(next: Exchange, said: String?, first: Voice) {
+    private fun begin(next: Exchange, first: Voice, body: suspend Exchange.() -> Unit) {
         var before = job
         exchange = next
         before?.cancel()
@@ -102,7 +111,7 @@ class Conversation internal constructor(
             before = null
             // It may have been dropped while it waited.
             ensureActive()
-            next.run(said)
+            next.body()
             if (exchange === next) cancel()
         }
         // Known before it shows or starts: either runs others at once, who may drop it before this returns.
@@ -121,7 +130,7 @@ class Conversation internal constructor(
         /** What the driver says is for Gemini to hear from now on. */
         private var geminiHears = false
 
-        /** The question, while it is read out and needn't be heard to its end. */
+        /** The question or the outcome, while it is read out and needn't be heard to its end. */
         private var reading: Job? = null
 
         /** Where a tapped answer to the open question goes. */
@@ -134,8 +143,15 @@ class Conversation internal constructor(
                 ears?.close()
                 ears = null
             }
-            record(outcome)
-            if (outcome.isSaid) speak(outcome.text)
+            if (outcome.isOver) record(outcome)
+            end(outcome)
+        }
+
+        suspend fun end(outcome: Outcome) {
+            if (outcome.isSaid) {
+                show(Voice(Phase.SPEAKING, heard, text = outcome.text, command = asked))
+                readOut(outcome.text)
+            }
             show(Voice(if (outcome.isDone) Phase.DONE else Phase.FAILED, heard, text = outcome.text, command = asked))
             delay(glance(outcome.text))
         }
@@ -167,12 +183,15 @@ class Conversation internal constructor(
         }
 
         private suspend fun understand(said: String?): Command {
-            heard = said ?: hear(prompt = null, options = emptyList(), orGemini = true)
+            heard = said ?: Command.likelier(hear(prompt = null, options = emptyList(), orGemini = true))
             if (Answers.isStop(heard)) throw CantDo(STOPPED)
             val command = Command.parse(heard, themes())
-            if (command != Command.Unknown && command != Command.Help) return command
-            return Command.parse(ask(MENU, emptyList(), orGemini = true), themes()).also { if (it == Command.Unknown || it == Command.Help) throw CantDo("Sorry, I can't do that.") }
+            if (command == Command.Help) return orClaude(Command.parse(ask(MENU, emptyList(), orGemini = true), themes()))
+            return orClaude(command)
         }
+
+        /** What none of the fixed phrases fits is for Claude to make sense of. */
+        private fun orClaude(command: Command) = if (command == Command.Unknown) Command.Ask(heard, isQuestion = false) else command
 
         /** The one place where what went wrong becomes words. */
         private suspend fun attempt(doing: suspend () -> Outcome): Outcome = try {
@@ -229,13 +248,18 @@ class Conversation internal constructor(
         }
 
         override suspend fun surely(doing: suspend () -> Outcome): Outcome {
+            val asked = asked
             val ending = scope.async { attempt(doing) }
-            try {
-                return ending.await()
-            } catch (e: CancellationException) {
-                scope.launch { record(ending.await()) }
-                throw e
+            val outcome = try {
+                withTimeoutOrNull(PATIENCE_MS) { ending.await() }
+            } finally {
+                if (!ending.isCompleted) scope.launch {
+                    val after = ending.await()
+                    record(after)
+                    if (!after.isDone && asked != null) announce(asked, after)
+                }
             }
+            return outcome ?: Outcome("On its way.", isOver = false)
         }
 
         override fun passOn(to: OutputStream, all: Boolean) {
@@ -270,8 +294,8 @@ class Conversation internal constructor(
         }?.also { heard = it }
 
         /** Returns early when [press] cuts it short. */
-        private suspend fun readOut(question: String) = coroutineScope {
-            val saying = launch { say(question) }
+        private suspend fun readOut(text: String) = coroutineScope {
+            val saying = launch { say(text) }
             reading = saying
             try {
                 saying.join()
@@ -305,8 +329,11 @@ class Conversation internal constructor(
     internal companion object {
         private const val TAG = "Conversation"
         private const val STOPPED = "Okay, never mind."
+
+        /** How long the driver is kept waiting for what gets done without them. */
+        private const val PATIENCE_MS = 3_000L
         private const val MENU = "I can play something, show your playlists, play a Bible verse, make a call, send a message, navigate, take a note, start a T3 thread, stop an alarm, " +
-            "change the theme, or get Gemini. Which one?"
+            "change the theme, ask Claude, or get Gemini. Which one?"
 
         /** How long an outcome stays up: about as long as it takes to read. */
         fun glance(text: String): Long = (2_500L + (text.length - 40) * 45L).coerceIn(2_500L, 6_000L)

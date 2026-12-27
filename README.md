@@ -3,25 +3,27 @@
 Rides along and does what you say: fills the car's screen, answers the steering wheel's voice button, and looks however you like.
 
 It takes the place of Android Auto on the phone. The car connects to it, by cable or wirelessly, and there is nothing else to install in between: that half is cut out of
-[AARE](https://github.com/prototux/AARE), the open-source phone side of Android Auto ([aare/README.md](aare/README.md)). No AI is involved: a fixed list of commands, each
-handed to the app that does it. Everything it shows is a **theme**, which is an ordinary web page.
+[AARE](https://github.com/prototux/AARE), the open-source phone side of Android Auto ([aare/README.md](aare/README.md)). It knows a fixed list of commands, each
+handed to the app that does it, and asks Claude about anything else. Everything it shows is a **theme**, which is an ordinary web page.
 
 | Say | It |
 |---|---|
 | "Play Sultans of Swing" | plays it in NewPipe |
 | "Show my playlists", "Play my road trip playlist" | your playlists in NewPipe: say which one, or touch it |
-| "Call Mum", "Ring Dave at work" | says who, and calls them |
+| "Call Mum", "Ring Dave at work" | says who, and calls them through the car; the voice button hangs up |
 | "Play John 3:16" | plays that verse in the Bible app |
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | reads it back, and sends it once you say yes |
-| "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked |
+| "Navigate to Bunnings", "Waze to the airport" | starts directions, on the car's screen, with the phone locked: Waze in its car version, Google Maps as on the phone |
 | "Take a note ring the plumber" | saves it in Documents/Car notes |
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |
+| "Ask Claude why the sky is blue" | reads out the answer |
+| anything else | asks Claude which of these was meant, and does that; or Claude answers |
 | "Gemini, turn on the lights" | hands the sentence to the phone's Gemini |
 | "Help", "what can I say" | reads out what it can do; the voice button cuts in |
 | "Set theme sprinkle party", "next theme", "what themes are there" | changes how it all looks |
 
-It listens until you press the voice button again, however long you pause.
+It listens until you press the voice button again, however long you pause. While something is read back to you, a press silences it.
 
 ## Themes
 
@@ -41,9 +43,17 @@ uv run tools/shoot.py tui        # pictures of one in every scene, and what is t
 
 It needs Java 17, the Android SDK, and two files that are never committed:
 
-- `local.properties`: `sdk.dir`, and `androidLinkHub`, the `http://` address of an Android Link hub. That is a private server which sends the messages.
+- `local.properties`: `sdk.dir`, `shotgunHelper`, where `helper/helper.py` runs (see below), and `androidLinkHub`, the `http://` address of an Android Link hub. That is a private server which sends the messages.
   Without one, give any address: messages won't work, and everything else will.
 - `keystore.properties`: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Android takes an update only from the key the installed copy has.
+
+For Claude, run [helper/helper.py](helper/helper.py) on a computer that is always on, where Claude Code is signed in, and put it on your tailnet. It keeps Claude Code open, because
+starting that takes five seconds and an answer one:
+
+```sh
+OWNER=you@example.com uv run helper/helper.py --port 8533
+tailscale serve --bg --https=8533 http://127.0.0.1:8533     # shotgunHelper=https://<that computer>.<your tailnet>.ts.net:8533
+```
 
 How it works inside is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -57,6 +67,8 @@ Many cars take only a certificate that Google issued. The app fetches the one in
 [iscle/android-auto-certificates](https://github.com/iscle/android-auto-certificates), checks it, and gets the next one before it runs out.
 
 With Tailscale, exclude Shotgun under App split tunneling: an app inside a VPN may not use the car's Wi-Fi. It reaches the tailnet all the same, by way of Shizuku.
+
+AARE itself has to be uninstalled, not only switched off: both make the permission by which Waze knows who may show its car version.
 
 To try it without a car: `adb shell am start-foreground-service -n com.espotek.shotgun/net.prototux.aare.service.ProjectionService -a net.prototux.aare.TEST`, then
 `adb forward tcp:5277 localabstract:aare_hu`, and AARE's desktop head unit.

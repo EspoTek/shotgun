@@ -11,4 +11,31 @@
     <string name="car_stranger">A new car is on the cable</string>
     <string name="car_stranger_why">Trust it only if this phone is plugged into a car you know, then plug it in again. Its certificate begins with %1$s.</string>
     <string name="car_trust">Trust</string>
+
+    <!-- For another app's car version. From AARE. -->
+    <string name="carapp_error_api_level">%1$s needs car API level %2$d; Shotgun has %3$d</string>
+    <string name="carapp_error_cant_start">%1$s couldn\'t start: %2$s</string>
+    <string name="carapp_error_google_only">%1$s only accepts Google\'s Android Auto.</string>
+    <string name="carapp_error_no_answer">%1$s didn\'t answer. It may only accept Google\'s Android Auto.</string>
+    <string name="carapp_error_refused">%1$s refused the connection</string>
+    <string name="carapp_error_start">Could not start %1$s</string>
+    <string name="carapp_error_stopped">%1$s stopped</string>
+    <string name="carapp_error_stopped_repeatedly">%1$s crashed three times in a row and is no longer restarted</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_no_items">No items</string>
+    <string name="common_nothing_to_show">Nothing to show</string>
+    <string name="common_something_went_wrong">Something went wrong</string>
+    <string name="common_try_again">Try again</string>
+    <string name="common_unsupported_screen">This screen isn\'t supported yet</string>
+    <string name="kbd_letters_label">ABC</string>
+    <string name="kbd_symbols_label">\?123</string>
+    <string name="media_action_search">Search</string>
+    <string name="media_playing_from">Playing from %1$s</string>
+    <string name="msg_message_count_many">%1$d messages</string>
+    <string name="msg_message_count_one">1 message</string>
+    <string name="nav_next_step_then">Then</string>
+    <string name="tpl_no_results">No results</string>
+    <string name="tpl_parked_only">Available when parked</string>
+    <string name="tpl_password_hint">Password</string>
+    <string name="tpl_sign_in_parked_only">You can sign in when parked</string>
 </resources>

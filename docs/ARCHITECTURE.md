@@ -1,11 +1,11 @@
 # How Shotgun is put together
 
-The car talks to this app directly: `aare/` and `aap/` are the phone's side of Android Auto, cut out of AARE (see `aare/README.md`). It understands a fixed list of commands, with
-no model involved, and hands each to the app that does it. Everything it shows is a web page: the theme.
+The car talks to this app directly: `aare/` and `aap/` are the phone's side of Android Auto, cut out of AARE (see `aare/README.md`). It understands a fixed list of commands, and
+hands each to the app that does it. What fits none of them goes to Claude. Everything it shows is a web page: the theme.
 
 ```
 aap/                 Android Auto's protocol. Plain Kotlin.
-aare/                the connection to the car: Bluetooth, Wi-Fi or a cable, picture, sound, microphone, buttons, and another app on the car's screen
+aare/                the connection to the car: Bluetooth, Wi-Fi or a cable, picture, sound, microphone, buttons, calls, and another app on the car's screen
 core/                plain Kotlin: what was said → a Command. Tested without Android.
 app/  live/          State and Live: the one state, and what keeps it up to date with the phone
       voice/         Conversation, Dictation, the two microphones, Speaker, FrontActivity
@@ -16,6 +16,7 @@ app/  live/          State and Live: the one state, and what keeps it up to date
       phone/         MainActivity (the theme on the phone), SettingsActivity (assets/settings), Settings
       notify/        the Shizuku reminder
       assets/        sdk/ (shotgun.js, mock.js), themes/, settings/
+helper/              helper.py, which asks Claude and runs on a computer of the owner's
 tools/               preview.py, shoot.py, sign and install
 ```
 
@@ -29,13 +30,26 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 
 - The picture is a private `VirtualDisplay` that draws into the H.264 encoder, with one window on it. All of it is the app's: 800 × 480 on the owner's Pioneer DMH-Z5350BT. That one says 160 dpi
   one day and 170 another; near 160 is taken for 160, so that a CSS pixel is a pixel. It works with the phone locked and its screen off, which is always so in the car.
-- A link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off.
+- A wireless link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off. A car that has called is called back for three minutes, whatever
+  goes wrong: on the owner's second drive (2026-12-27) the adapter let the phone onto its Wi-Fi and then had no server behind the port it had named, twice.
+- It may not call at all: on the second trip of that day it didn't. So `CarLookout` calls it, whenever the phone starts to move and when the app is opened, with a question for its services,
+  which is enough to make it connect.
+- **Phone calls** have no channel in Android Auto. The car names the address of its own Bluetooth, and the phone connects to that (`calls/HandsFree`, by way of the shell) and has calls go there. Without it
+  they are on the phone's earpiece. An adapter can say `SKIP_THIS_BLUETOOTH` there. If the car can't be had, the call is on the phone's speaker, and that is said first.
 - The wheel's voice button is a key like any other, and `Conversation.press` says what it means: while this listens, that was all; while a question is read out, that is cut short and the answer
-  listened for (never the reading back of a message: what wasn't read out to its end isn't agreed to); while Gemini hears the driver, it is over; otherwise a fresh command. In a phone call it does nothing.
+  listened for (never the reading back of a message: what wasn't read out to its end isn't agreed to); while Gemini hears the driver, it is over; while an outcome is read out, silence; otherwise a fresh command, or in a phone call, the end of it.
+  AARE ignores the button during a call, which left the owner's note without an end.
 - `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
+**The map** is Waze or Google Maps (`car/CarMap.kt`).
+
+Waze comes in its car version, made with Android's own library for that (`androidx.car.app`): `aare/host/` plays the part of Android Auto, and is AARE's, without its knobs and dashboards. The app gets a
+surface of the car's screen and draws its map on it, and says what goes over it (a turn, a list, buttons), which `host/templates` draws with Compose. It trusts whoever holds
+`android.car.permission.TEMPLATE_RENDERER`, which no phone has, so this app makes it. From version 1.8 of the library on apps won't believe that any more, and then need their own list of hosts to have this one in it.
+Google Maps has a car version too, but over a private connection that only Google's Android Auto can make.
+
+So Google Maps is the phone's own, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the
 view. So nothing has to be done on the phone, locked or not. Found out about it:
 
 - Google Maps drops a `google.navigation:` or `geo:` link while the phone is locked, even on that display. The web form, `https://www.google.com/maps/dir/?api=1&…&dir_action=navigate`, it takes
@@ -54,7 +68,7 @@ rings, and gone when it is tapped or read on the phone. The page shows `state.me
 
 **The certificate.** The Pioneer takes only one that Google issued. `CarCertificate` fetches it and the next ones, 45 days ahead; the state's `warnings` say when none came in time.
 
-**Shizuku** runs four helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), the map (`LaunchHostService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
+**Shizuku** runs five helpers, each a process of its own with adb's rights: the sound (`ShellAudioService`), Google Maps (`LaunchHostService`), the car's Bluetooth for calls (`HandsFreeService`), Gemini's ear (`VoiceFeedService`) and the tailnet (`TailnetService`).
 
 ## Listening
 
@@ -80,8 +94,11 @@ Each of these was made to work on the owner's phone.
 - **Messages**: the owner's Android Link hub, at the address `androidLinkHub` in `local.properties` gives, on the tailnet, which it is reached on by way of the shell (`Tailnet`): Tailscale has to leave this app out, or it couldn't use the car's Wi-Fi. Android lets no app have a socket
   of the shell's, so the helper keeps it and passes everything on through pipes. Said back with the full name and agreed to before it is sent, always, and anything but a plain yes is a no.
   So is not being able to say it back, as during a call. Nothing is sent, not even the token, unless the connection turns out to come from a Tailscale address. A send without an answer is asked about again under its `send_id`.
+  One that takes longer than three seconds goes on by itself, and only a failure is told of. OkHttp asks a connection that was idle for ten seconds for a read of one millisecond before it posts on it: the pipes
+  that stand in for a socket have to keep to that, or the post hangs for good (a message of the owner's left 38 minutes late).
   A yes can be tapped too. The page passes that on, and only for a touch on it while the question is open (`stage/Touch.kt`).
 - **Directions**: Google Maps or Waze, on the car's screen (see The car), or on the phone when there is no car.
+- **Claude**: `helper/helper.py` on the tailnet, which gets what was said and gives back an answer, or a command in words that `Command.parse` knows. That one goes the same way as if it had been said, questions and all.
 - **Alarms**: the Stop button of the ringing alarm's own notification. Never `ACTION_DISMISS_ALARM`: with nothing ringing it switches off the *next* alarm.
 - **Gemini**: no app can send it words, so it is opened listening (`showAssist`) and hears the driver's recording as its microphone, by an audio policy that Shizuku runs. `VoiceFeed` holds the one copy of how.
 - **Notes**: text files in Documents/Car notes. **Threads**: a T3 webhook.

@@ -19,6 +19,12 @@ interface CarFront {
     /** The wheel's voice button. */
     fun voiceButton()
 
+    /** The wheel's button that ends a call, where it has one and doesn't see to that by itself. */
+    fun endCallButton()
+
+    /** The one that takes a call. */
+    fun takeCallButton()
+
     /** The car's Home and Back buttons, where it has them. */
     fun homeButton()
     fun backButton()
@@ -44,6 +50,9 @@ interface Car {
      * car ends it. Null when it won't open.
      */
     fun openMicrophone(sink: (ByteArray, Int, Int) -> Unit, onStopped: () -> Unit): MicHandle?
+
+    /** Sees to it that a phone call goes through the car, which can take some seconds. False when it can't. */
+    suspend fun callsThroughCar(): Boolean
 }
 
 enum class MediaButton { PLAY, PAUSE, TOGGLE, NEXT, PREVIOUS }

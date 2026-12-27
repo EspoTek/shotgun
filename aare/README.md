@@ -11,9 +11,10 @@ The files kept their names and their package, `net.prototux.aare`, so that a fix
 | as they were, or nearly | `transport/`, `video/` but for its display, most of `privileged/`, `audio/CarAudioOut`, `car/CarAudioFocus`, `car/TouchMapper`, `launch/Launch…` |
 | cut down | `audio/PcmSources`, `audio/ShellAudioService`, `audio/MicRouter`, `launch/LaunchHostService`, `launch/AppLauncher` |
 | written again, on the same lines | `car/CarSession`, `service/ProjectionService`, `video/ProjectionDisplay` |
-| new | `car/CarFront` (what the app in front of this is asked for), `cert/CarCertificate`, `launch/AppView`, `transport/AdbHeadUnit` |
+| cut down, and brought in later (`host/` at `9a82bb05` of 2026-12-24) | `host/`, `car/CarData`, `media/ArtLoader`, `ui/` |
+| new | `calls/`, `host/HostedApp`, `transport/wireless/CarLookout`, `car/CarFront` (what the app in front of this is asked for), `cert/CarCertificate`, `launch/AppView`, `transport/AdbHeadUnit` |
 
-Left out: AARE's own screens, hosting other car apps, root, screen capture, instrument clusters, knobs, OBD, and its rules for particular cars (`vehicles.json`).
+Left out: AARE's own screens, root, screen capture, instrument clusters, knobs, OBD, and its rules for particular cars (`vehicles.json`).
 If a car other than the owner's doesn't work, that last one is where to look first.
 
 There is one way for each thing. Sound goes through Shizuku, as an audio policy with music and voices apart. The picture is H.264. A wireless car is taken for one with an adapter

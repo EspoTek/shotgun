@@ -369,6 +369,58 @@ class ConversationTest {
     }
 
     @Test
+    fun aSlowSendGoesOnByItselfAndIsRememberedOnce() = test {
+        val sending = CompletableDeferred<Unit>()
+        carryOut = { _, talk -> talk.asked = toMum; talk.surely { sending.await(); Outcome("Sent.", isSaid = true, record = "hi") } }
+        conversation.say("tell Mum hi", mic)
+        assertEquals("On its way.", until(Phase.DONE).text)
+        until(Phase.IDLE)
+        assertEquals(emptyList<Did>(), done)
+        sending.complete(Unit)
+        settle()
+        assertEquals(listOf(Triple("Mum", "hi", true)), done.map { Triple(it.subject, it.text, it.ok) })
+        assertEquals("nothing more to say", emptyList<String>(), said)
+        assertLetGo()
+    }
+
+    @Test
+    fun aSlowSendThatFailsIsToldOfOnceNothingElseGoesOn() = test {
+        val sending = CompletableDeferred<Unit>()
+        carryOut = { command, talk -> if (command is Command.Play) Outcome("jazz") else { talk.asked = toMum; talk.surely { sending.await(); throw CantDo("It wasn't sent.") } } }
+        conversation.say("tell Mum hi", mic)
+        until(Phase.DONE)
+        conversation.listen(mic)
+        settle()
+        sending.complete(Unit)
+        settle()
+        assertEquals("the driver is speaking", emptyList<String>(), said)
+        opened.single().result.complete("play jazz")
+        assertEquals("jazz", until(Phase.DONE).text)
+        until { it.text == "WhatsApp to Mum: It wasn't sent." }
+        until(Phase.FAILED)
+        assertEquals(listOf("WhatsApp to Mum: It wasn't sent."), said)
+        assertEquals(listOf(false), done.map { it.ok })
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    @Test
+    fun theButtonSilencesWhatIsReadBack() = test {
+        carryOut = { _, _ -> Outcome("Saved: ring the plumber", isSaid = true) }
+        speech = CompletableDeferred()
+        conversation.say("take a note", mic)
+        until(Phase.SPEAKING)
+        settle()
+        assertTrue(conversation.press())
+        until(Phase.DONE)
+        assertEquals(listOf("Saved: ring the plumber"), cutOff)
+        assertTrue("it listens at the next press, not at this one", opened.isEmpty())
+        assertFalse(conversation.press())
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    @Test
     fun whatCantBeTakenBackIsRememberedOnceWhenAllGoesWell() = test {
         carryOut = { _, talk -> talk.asked = toMum; talk.surely { throw CantDo("I can't reach your messages.") } }
         conversation.say("tell Mum hi", mic)
@@ -483,15 +535,29 @@ class ConversationTest {
     }
 
     @Test
-    fun whatIsntUnderstoodIsAskedAboutOnce() = test {
+    fun whatNoPhraseFitsIsForClaude() = test {
         conversation.listen(mic)
         settle()
         opened[0].result.complete("mumble")
-        assertTrue(until { it.phase == Phase.LISTENING && it.prompt != null }.prompt!!.contains("Which one?"))
+        assertEquals("${Command.Ask("mumble", isQuestion = false)}", until(Phase.DONE).text)
+        conversation.say("help", mic)
+        until { it.phase == Phase.LISTENING }
         settle()
         opened[1].result.complete("mumble again")
-        assertEquals("Sorry, I can't do that.", until(Phase.FAILED).text)
-        assertNull(now().command)
+        assertEquals("${Command.Ask("mumble again", isQuestion = false)}", until(Phase.DONE).text)
+    }
+
+    @Test
+    fun aNoteThatWasMisheardIsStillANote() = test {
+        carryOut = { command, talk -> Outcome(if (command == Command.Note("")) talk.ask("What's the note?") else "$command") }
+        conversation.listen(mic)
+        settle()
+        opened[0].result.complete("I don't know")
+        until { it.phase == Phase.LISTENING && it.prompt == "What's the note?" }
+        settle()
+        // But only as the first thing said: an answer stays what it is.
+        opened[1].result.complete("I don't know")
+        assertEquals("I don't know", until(Phase.DONE).text)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.espotek.shotgun.router
 
+import com.espotek.shotgun.router.Command.Ask
 import com.espotek.shotgun.router.Command.Bible
 import com.espotek.shotgun.router.Command.Gemini
 import com.espotek.shotgun.router.Command.Message
@@ -153,6 +154,19 @@ class CommandTest {
         // It is handed over at the first words, so these must not look like it yet.
         "ask" to Unknown,
         "Gem" to Unknown,
+    )
+
+    @Test
+    fun askClaude() = check(
+        "ask Claude why the sky is blue" to Ask("why the sky is blue", isQuestion = true),
+        "Hey, ask Claude: what's a tapir?" to Ask("what's a tapir", isQuestion = true),
+        "ask cloud about the moon" to Ask("the moon", isQuestion = true),
+        "question for Claude, who sang Fame" to Ask("who sang Fame", isQuestion = true),
+        "I have a question" to Ask("", isQuestion = true),
+        "ask Claude" to Ask("", isQuestion = true),
+        "Claude, play jazz" to Play("jazz"),
+        "take a note ask Claude about tyres" to Note("ask Claude about tyres"),
+        "questionable" to Unknown,
     )
 
     @Test

@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity(), Host {
     override fun onStart() {
         super.onStart()
         stage.shown(true)
+        // Perhaps that is what they opened it for.
+        app.carLookout.look()
     }
 
     override fun onStop() {

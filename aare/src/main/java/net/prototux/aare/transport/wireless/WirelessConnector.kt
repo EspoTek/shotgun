@@ -76,9 +76,9 @@ class WirelessConnector(context: Context, private val log: AapLog, private val o
         val rfcommAttempts: Int = 3,
         /** Joining the head unit's network, including the time the user takes to approve it. */
         val joinTimeoutMs: Long = 40_000,
-        /** Gearhead: 10 s, 3 tries. The head unit's server may come up a bit after its Wi-Fi. */
+        /** Gearhead: 10 s, 3 tries. The head unit's server may come up a bit after its Wi-Fi: the owner's adapter had none for two seconds and more. */
         val tcpConnectTimeoutMs: Int = 10_000,
-        val tcpAttempts: Int = 3,
+        val tcpAttempts: Int = 8,
         /** Pin the BSSID the head unit sent: lets Android skip the approval dialog next time. */
         val matchBssid: Boolean = true,
         val bootstrap: WirelessBootstrap.Options = WirelessBootstrap.Options(),

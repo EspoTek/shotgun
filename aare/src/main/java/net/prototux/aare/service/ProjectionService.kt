@@ -62,6 +62,7 @@ class ProjectionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: CarSession? = null
     private var sessionSince = 0L
+    private var isWireless = false
 
     /** Dialling the car over Bluetooth, for as long as it takes: the first time, or again after the link dropped. */
     private var dialling: Job? = null
@@ -147,6 +148,7 @@ class ProjectionService : Service() {
         val missing = connector.missingPermissions()
         if (missing.isNotEmpty()) return failed("The car can't connect: Shotgun isn't allowed ${missing.joinToString { it.substringAfterLast('.') }}")
         DiagLog.add("wireless: connecting to $address")
+        val since = SystemClock.elapsedRealtime()
         dialling = scope.launch {
             delay(after)
             var retries = 0
@@ -170,6 +172,14 @@ class ProjectionService : Service() {
                         delay(next.waitMs)
                     }
                     is WirelessRetry.Step.GiveUp -> {
+                        // An adapter starts up with the car, twice over sometimes, and has nothing behind the door it names until it has found the car's
+                        // screen: on the owner's second drive it turned the phone away for a minute. It is there, so it will be ready.
+                        if (after == 0L && !next.vpnBlocked && SystemClock.elapsedRealtime() - since < PERSIST_MS) {
+                            retries = 0
+                            restarts = 0
+                            delay(AGAIN_MS)
+                            continue
+                        }
                         dialling = null
                         // A link that dropped is dialled a few times more.
                         if (after > 0 && dialAgain(address)) return@launch
@@ -201,6 +211,9 @@ class ProjectionService : Service() {
         } catch (e: IOException) {
             return failed("The car's cable can't be opened: ${e.message}")
         }
+        // The cable it is, then.
+        dialling?.cancel()
+        dialling = null
         begin(transport, wireless = false, trustedAs = UsbPeerKey.of(accessory.manufacturer, accessory.model, accessory.serial))
     }
 
@@ -230,6 +243,7 @@ class ProjectionService : Service() {
         DiagLog.add("connecting ${transport.name}, with a certificate good until ${certificate.certificate.notAfter}")
         awake.acquire()
         sessionSince = SystemClock.elapsedRealtime()
+        isWireless = wireless
         bluetoothWentAt = null
         session = CarSession(this, transport, certificate, instanceId(this), (application as HasCarFront).carFront, wireless, trustedAs, listener).also { it.start() }
     }
@@ -255,7 +269,8 @@ class ProjectionService : Service() {
             when {
                 stranger != null -> askToTrust(stranger)
                 refused != null -> failed(getString(R.string.car_refused))
-                address != null && WirelessReconnect.linkDropped(session.closedDuring, error, reconnecting = redials > 0, refused = false) && dialAgain(address) -> Unit
+                // A cable that comes loose is plugged in again, or it isn't.
+                isWireless && address != null && WirelessReconnect.linkDropped(session.closedDuring, error, reconnecting = redials > 0, refused = false) && dialAgain(address) -> Unit
             }
             stopIfIdle()
         }
@@ -307,6 +322,10 @@ class ProjectionService : Service() {
 
         /** How often a car that isn't ready yet is tried again. */
         const val RETRIES = 2
+
+        /** How long a car that has called is called back, and how soon after each time. */
+        private const val PERSIST_MS = 3 * 60_000L
+        private const val AGAIN_MS = 3_000L
         private val now = MutableStateFlow(State(null, null))
         val state = now.asStateFlow()
 

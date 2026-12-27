@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import net.prototux.aare.DiagLog
 import net.prototux.aare.car.HasCarFront
 import net.prototux.aare.cert.CarCertificate
+import net.prototux.aare.transport.wireless.CarLookout
 
 /** The one of each thing the app has. */
 class App : Application(), HasCarFront {
@@ -30,6 +31,7 @@ class App : Application(), HasCarFront {
     val sources by lazy { Sources(this) }
     val messages by lazy { Messages(this) }
     override val carFront by lazy { CarScreen(this) }
+    val carLookout by lazy { CarLookout(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -40,6 +42,7 @@ class App : Application(), HasCarFront {
         settings.start()
         sources.start()
         messages.start()
+        carLookout.start()
         // It has what was done before to show, from the start.
         conversation
         scope.launch(Dispatchers.IO) {

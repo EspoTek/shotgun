@@ -2,12 +2,13 @@ package net.prototux.aare.launch
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.SurfaceTexture
+import android.os.Parcel
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 
 /**
  * An ordinary app of the phone's, [packageName], in a view, opened with [first] (see [launcherMayView]), or as it is without: it runs on a display of its own that the launcher's helper makes, by way of
@@ -15,7 +16,7 @@ import android.view.TextureView
  * Main thread only.
  */
 @SuppressLint("ViewConstructor") // Never made from a layout file.
-class AppView(context: Context, val packageName: String, first: String?, private val dpi: Int, private val onChange: (Is) -> Unit) : TextureView(context) {
+class AppView(context: Context, val packageName: String, first: String?, private val dpi: Int, private val onChange: (Is) -> Unit) : SurfaceView(context) {
     sealed interface Is {
         data object Starting : Is
         data object There : Is
@@ -36,17 +37,26 @@ class AppView(context: Context, val packageName: String, first: String?, private
     private var downAt = 0L
 
     init {
-        surfaceTextureListener = object : SurfaceTextureListener {
-            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+        // Kept while it isn't seen, or the app would have to start drawing all over again.
+        setSurfaceLifecycle(SURFACE_LIFECYCLE_FOLLOWS_ATTACHMENT)
+        holder.addCallback(object : SurfaceHolder.Callback {
+            private var isStarted = false
+
+            override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                val picture = Picture(own(holder.surface), width, height)
+                if (isStarted) return session.surfaceResized(picture, dpi)
+                isStarted = true
                 send(LaunchEvent.SurfaceShown)
                 number = state.surface
                 onChange(Is.Starting)
                 session.surfaceAvailable(
-                    LaunchEvent.SurfaceAvailable(number, resumeAfterDrive = true, audioOnly = false), Picture(Surface(texture), width, height), dpi,
-                    start = { helper, picture ->
+                    LaunchEvent.SurfaceAvailable(number, resumeAfterDrive = true, audioOnly = false), picture, dpi,
+                    start = { helper, given ->
                         // Nobody types in a car: what is said goes there, and a keyboard would hide the map.
                         helper.keyboardInCar(false)
-                        helper.start(picture.surface, picture.width, picture.height, dpi, packageName, uri)
+                        helper.start(given.surface, given.width, given.height, dpi, packageName, uri)
                     },
                     onStarted = { isStarted ->
                         onChange(if (isStarted) Is.There else Is.Gone("it didn't start: ${state.failure}"))
@@ -54,14 +64,21 @@ class AppView(context: Context, val packageName: String, first: String?, private
                 )
             }
 
-            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = session.surfaceResized(Picture(Surface(texture), width, height), dpi)
-
-            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
                 send(LaunchEvent.SurfaceDestroyed)
-                return true
             }
+        })
+    }
 
-            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+    /** The session lets go of what it is given, once the helper has it. The view's own has to stay. */
+    private fun own(surface: Surface): Surface {
+        val parcel = Parcel.obtain()
+        try {
+            surface.writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            return Surface.CREATOR.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
         }
     }
 

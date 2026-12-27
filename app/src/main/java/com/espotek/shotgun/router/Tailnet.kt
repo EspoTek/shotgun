@@ -3,6 +3,10 @@ package com.espotek.shotgun.router
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
 import android.util.Log
 import com.espotek.shotgun.App
 import net.prototux.aare.privileged.HelperBinding
@@ -18,6 +22,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketAddress
+import java.net.SocketTimeoutException
 import javax.net.SocketFactory
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
@@ -67,20 +72,44 @@ object Tailnet {
         private fun no(): Socket = throw UnsupportedOperationException("OkHttp makes them without an address")
     }
 
-    /** What OkHttp uses of a socket, with the socket itself in the helper. It keeps time by itself, and closes this when it has waited long enough. */
+    /** Waits for something to read as long as [patience] says, in ms, or for ever when that is 0, as a socket's own does. A pipe alone never gives up. */
+    private class Hearing(private val pipe: ParcelFileDescriptor.AutoCloseInputStream, private val patience: () -> Int) : InputStream() {
+        override fun read() = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 0xff }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val waiting = StructPollfd().apply {
+                fd = pipe.fd
+                events = OsConstants.POLLIN.toShort()
+            }
+            val ready = try {
+                Os.poll(arrayOf(waiting), patience().let { if (it == 0) -1 else it })
+            } catch (e: ErrnoException) {
+                throw IOException(e)
+            }
+            if (ready == 0) throw SocketTimeoutException("Nothing came")
+            return pipe.read(buffer, offset, length)
+        }
+
+        override fun close() = pipe.close()
+    }
+
+    /**
+     * What OkHttp uses of a socket, with the socket itself in the helper. OkHttp closes it when it has waited long enough for an answer. But before it
+     * uses one again that has been idle for ten seconds, it asks it for a read of one millisecond, and nothing would ever end that but this.
+     */
     private class Handed(private val app: App) : Socket() {
-        private class Pipes(val say: ParcelFileDescriptor.AutoCloseOutputStream, val hear: ParcelFileDescriptor.AutoCloseInputStream)
+        private class Pipes(val say: ParcelFileDescriptor.AutoCloseOutputStream, val hear: Hearing)
 
         @Volatile private var pipes: Pipes? = null
         @Volatile private var isOver = false
-        private var patience = 0
+        @Volatile private var patience = 0
         private fun open() = pipes ?: throw IOException("It isn't connected")
 
         override fun connect(endpoint: SocketAddress, timeout: Int) {
             val to = endpoint as InetSocketAddress
             val (theirSay, say) = ParcelFileDescriptor.createPipe()
             val (hear, theirHear) = ParcelFileDescriptor.createPipe()
-            val made = Pipes(ParcelFileDescriptor.AutoCloseOutputStream(say), ParcelFileDescriptor.AutoCloseInputStream(hear))
+            val made = Pipes(ParcelFileDescriptor.AutoCloseOutputStream(say), Hearing(ParcelFileDescriptor.AutoCloseInputStream(hear), ::patience))
             try {
                 theirSay.use { theirHear.use { connect(app, to.hostName, to.port, timeout, theirSay, theirHear) } }
             } catch (e: IOException) {

@@ -19,6 +19,8 @@ sealed interface Command {
     data object StopAlarm : Command
     /** It hears for itself what is wanted, which was said already unless its name was all there was ([alone]). */
     data class Gemini(val alone: Boolean) : Command
+    /** For Claude to answer; or, unless it [isQuestion], to say first which of these was meant by it, as none of them fitted. */
+    data class Ask(val said: String, val isQuestion: Boolean) : Command
     /** To the theme that [called] can mean, of those there are: [among] is empty for one there isn't. [called] is "" when none was named. */
     data class SetTheme(val called: String, val among: List<ThemeName>) : Command
     /** To the one after this in the list, or before it. */
@@ -36,6 +38,7 @@ sealed interface Command {
         fun parse(said: String, themes: List<ThemeName>): Command {
             val text = said.trim().replace(Regex("\\s+"), " ").replace(politeness, "").trimEnd('.', '?', '!', ' ')
             gemini(text)?.let { return it }
+            question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
             val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: play(text)
@@ -61,6 +64,18 @@ sealed interface Command {
         private val toGemini = Regex("^(?:(?:ask|tell|get|open|start|use|talk to|over to) )?(?:geminis?|jiminy|jimini)\\b(?:'s)?[ ,.:]*(.*)", RegexOption.IGNORE_CASE)
 
         private fun gemini(text: String) = toGemini.matchEntire(text)?.let { Gemini(alone = it.groupValues[1].isEmpty()) }
+
+        // As it is said, and what speech recognition makes of the name.
+        private const val CLAUDE = "(?:claude|clawed|claud|clod|cloud)"
+        private val questions = arrayOf(
+            pattern("(?:ask|tell) $CLAUDE(?: (?:about|to))?((?: |,|:).*)?"),
+            pattern("(?:(?:ask|i have|i've got) )?(?:a )?question(?: for $CLAUDE)?((?: |,|:).*)?"),
+        )
+
+        private fun question(text: String) = rest(text, *questions)?.let { Ask(it, isQuestion = true) }
+
+        /** What the first words after the button nearly always are when they come out as these: it was "add a note" each time on the owner's second drive. */
+        fun likelier(said: String) = if (Regex("(?:i|and i) don'?t know\\.?", RegexOption.IGNORE_CASE).matches(said.trim().replace('’', '\''))) "add a note" else said
 
         private val asksForHelp = pattern("help(?: me)?|(?:what are )?(?:the |my |your )?(?:commands|options)|what (?:can|do) (?:i|you|we) (?:say|do|ask)(?: here)?")
 

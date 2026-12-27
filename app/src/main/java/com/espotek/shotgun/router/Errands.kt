@@ -20,6 +20,7 @@ internal class Errands(private val app: App) {
     private val newPipe = Doer("NewPipe", MediaApp.NEWPIPE.packageName)
     private val bible = Doer("Bible", MediaApp.BIBLE.packageName)
     private val gemini = Doer("Gemini", "com.google.android.apps.bard")
+    private val claude = Doer("Claude", "com.anthropic.claude")
     private val t3 = Doer("T3 Code", "com.t3tools.t3code")
     private val Service.doer
         get() = when (this) {
@@ -39,6 +40,7 @@ internal class Errands(private val app: App) {
         is Command.Note -> talk.takeNote(command.text)
         Command.StopAlarm -> talk.stopTheAlarm()
         is Command.Gemini -> talk.toGemini(command)
+        is Command.Ask -> talk.askClaude(command)
         is Command.SetTheme -> talk.setTheme(command)
         is Command.StepTheme -> talk.stepTheme(command.by)
         Command.ListThemes -> talk.listThemes()
@@ -123,8 +125,10 @@ internal class Errands(private val app: App) {
         }
         asked = asked(Kind.CALL, "Call", dialer, name)
         // Said before it rings, so that a press of the button is in time to stop the wrong one.
-        tell("Calling $name.")
-        startCall(app, dialled)
+        working("Calling $name…")
+        val isAloud = app.carFront.isThere && !app.carFront.callsThroughCar()
+        tell(if (isAloud) "Calling $name. The car's Bluetooth isn't connected, so it will be on your phone's speaker." else "Calling $name.")
+        startCall(app, dialled, aloud = isAloud)
         return Outcome("Calling $name")
     }
 
@@ -199,6 +203,23 @@ internal class Errands(private val app: App) {
         working("Opening…")
         talkToGemini(app, { passOn(it, all = !said.alone) }, ::working)
         return Outcome("")
+    }
+
+    private suspend fun Talk.askClaude(said: Command.Ask): Outcome {
+        // Of the same kind as Gemini, to a theme: somebody else who answers.
+        if (said.isQuestion) asked = asked(Kind.GEMINI, "Claude", claude, said.said)
+        val question = said.said.ifEmpty { ask("What do you want to know?") }
+        working("Asking Claude…")
+        return when (val reply = Claude(app).ask(question, said.isQuestion)) {
+            is Claude.Reply.Says -> {
+                asked = asked(Kind.GEMINI, "Claude", claude, question)
+                Outcome(reply.text, isSaid = true)
+            }
+            is Claude.Reply.Means -> when (val meant = Command.parse(reply.command, app.themeNames())) {
+                Command.Unknown, Command.Help, is Command.Ask, is Command.Gemini -> throw CantDo("Sorry, I can't do that.")
+                else -> carryOut(meant, this)
+            }
+        }
     }
 
     private suspend fun Talk.setTheme(said: Command.SetTheme): Outcome {

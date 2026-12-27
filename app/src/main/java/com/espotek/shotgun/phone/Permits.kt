@@ -42,7 +42,7 @@ class Permits(private val context: Context) {
             else -> ShizukuIs.MISSING
         }
 
-    /** To find somebody's number, and call it. */
+    /** To find somebody's number, call it, and hang up. */
     val calls get() = CALLS.all(::has)
 
     /** To find the car over Bluetooth, and join its Wi-Fi. */
@@ -69,7 +69,7 @@ class Permits(private val context: Context) {
     fun isInstalled(packageName: String) = context.packageManager.getLaunchIntentForPackage(packageName) != null
 
     companion object {
-        val CALLS = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
+        val CALLS = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS)
         val NEARBY = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.NEARBY_WIFI_DEVICES)
     }
 

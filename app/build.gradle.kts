@@ -12,7 +12,11 @@ plugins {
 val signing = Properties().apply { rootProject.file("keystore.properties").inputStream().use(::load) }
 
 // Where the Android Link hub is: "androidLinkHub=http://…:8765" in local.properties, as it is somebody's own machine.
-val hub = URI(Properties().apply { rootProject.file("local.properties").inputStream().use(::load) }.getValue("androidLinkHub").toString())
+val local = Properties().apply { rootProject.file("local.properties").inputStream().use(::load) }
+val hub = URI(local.getValue("androidLinkHub").toString())
+
+// Where helper/helper.py is, which asks Claude: "shotgunHelper=https://…", likewise.
+val helper = URI(local.getValue("shotgunHelper").toString())
 
 /** No plain HTTP, but for the hub: it only listens on a tailnet, where Tailscale encrypts everything. router/AndroidLink.kt sends nothing to it while there is no VPN. */
 abstract class NetworkRules : DefaultTask() {
@@ -49,6 +53,7 @@ android {
         versionCode = 2
         versionName = "2.0"
         buildConfigField("String", "ANDROID_LINK_HUB", "\"$hub\"")
+        buildConfigField("String", "HELPER", "\"$helper\"")
     }
 
     signingConfigs {

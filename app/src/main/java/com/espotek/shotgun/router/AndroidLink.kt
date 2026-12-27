@@ -22,6 +22,8 @@ class AndroidLink(app: App, private val token: String) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        // Whatever it is that hangs: a message once left 38 minutes late.
+        .callTimeout(45, TimeUnit.SECONDS)
         .run(Tailnet.through(app))
         .build()
 

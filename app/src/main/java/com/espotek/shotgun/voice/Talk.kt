@@ -25,7 +25,8 @@ internal interface Talk {
 
     /**
      * Does [doing] to its end, and remembers how it went, even if the driver asks for something else in the middle of it.
-     * For what can't be taken back: dropped half way, nobody could say whether it happened.
+     * For what can't be taken back: dropped half way, nobody could say whether it happened. When it takes long, it goes on by itself and this returns
+     * without it; should it fail after all, the driver is told as soon as nothing else is going on.
      */
     suspend fun surely(doing: suspend () -> Outcome): Outcome
 
@@ -33,5 +34,5 @@ internal interface Talk {
     fun passOn(to: OutputStream, all: Boolean)
 }
 
-/** How it went. [text] is shown, and said first if it [isSaid]; [record] is what the list of what was done has for it. */
-internal data class Outcome(val text: String, val isSaid: Boolean = false, val record: String = text, val isDone: Boolean = true)
+/** How it went, or with [isOver] false only that it goes on. [text] is shown, and said first if it [isSaid]; [record] is what the list of what was done has for it. */
+internal data class Outcome(val text: String, val isSaid: Boolean = false, val record: String = text, val isDone: Boolean = true, val isOver: Boolean = true)

@@ -16,10 +16,10 @@ import aap_protobuf.service.media.video.message.VideoFocusModeOuterClass.VideoFo
 import aap_protobuf.service.mediaplayback.message.MediaPlaybackMetadataOuterClass.MediaPlaybackMetadata
 import aap_protobuf.service.mediaplayback.message.MediaPlaybackStatusOuterClass.MediaPlaybackStatus
 import aap_protobuf.service.sensorsource.message.SensorBatchOuterClass.SensorBatch
+import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -59,6 +59,7 @@ import net.prototux.aare.audio.MicHandle
 import net.prototux.aare.audio.MicRouter
 import net.prototux.aare.audio.PolicySource
 import net.prototux.aare.audio.StartSilence
+import net.prototux.aare.calls.HandsFree
 import net.prototux.aare.privileged.Privileged
 import net.prototux.aare.video.BitrateController
 import net.prototux.aare.video.ProjectionDisplay
@@ -126,6 +127,7 @@ class CarSession(
 
     private var video: VideoChannel? = null
     private var playback: MediaPlaybackChannel? = null
+    private var bluetooth: BluetoothChannel? = null
     @Volatile private var mic: MicrophoneChannel? = null
 
     override fun onServiceDiscovery(session: AapSession, response: ServiceDiscoveryResponse): List<ServiceChannel> {
@@ -149,8 +151,8 @@ class CarSession(
                 s.hasInputSourceService() -> inputs += s
                 s.hasSensorSourceService() -> channels += SensorChannel(s, sensorListener)
                 s.hasMediaPlaybackService() -> playback = MediaPlaybackChannel(s).also { channels += it }
-                // The phone doesn't know its own address, and they are paired already.
-                s.hasBluetoothService() -> channels += BluetoothChannel(s, null, object : BluetoothChannel.Listener {})
+                // It is only told the phone's address once there is Shizuku to ask: see callsThroughCar.
+                s.hasBluetoothService() -> bluetooth = BluetoothChannel(s, null, bluetoothListener).also { channels += it }
             }
         }
         // A car with several screens lists an input for each, some of them empty.
@@ -167,8 +169,33 @@ class CarSession(
         main.post {
             if (closed) return@post
             scope.launch { front.playing.collect(::tellPlaying) }
+            scope.launch { callsThroughCar() }
         }
     }
+
+    // --- phone calls, which go by the car's own Bluetooth
+
+    private val bluetoothListener = object : BluetoothChannel.Listener {
+        override fun onPairingResponse(alreadyPaired: Boolean, ok: Boolean) = DiagLog.add("calls: the car ${if (!ok) "won't pair" else if (alreadyPaired) "knows this phone" else "is ready to pair"}")
+    }
+
+    /** Null for a car that says nothing of a Bluetooth of its own, or that says, in the place of an address, to leave it alone. */
+    private val handsFree by lazy { bluetooth?.let { BluetoothChannel.canonicalAddress(it.carAddress) }?.takeIf(BluetoothAdapter::checkBluetoothAddress)?.let { HandsFree(context, it) } }
+
+    override suspend fun callsThroughCar(): Boolean {
+        val handsFree = handsFree ?: return false.also { DiagLog.add("calls: the car names no Bluetooth to go through") }
+        if (!isAnnounced) {
+            try {
+                bluetooth!!.requestPairing(handsFree.phoneAddress())
+                isAnnounced = true
+            } catch (e: IllegalStateException) {
+                DiagLog.add("calls: the car isn't told which phone this is: ${e.message}")
+            }
+        }
+        return handsFree.ready()
+    }
+
+    private var isAnnounced = false
 
     // --- the picture
 
@@ -331,8 +358,9 @@ class CarSession(
         // Some head units send "play" by themselves while they connect.
         if (display == null) return
         when (code) {
-            // In a call the car's microphone is the call's.
-            KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST -> if (!inCall()) front.voiceButton()
+            KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST -> front.voiceButton()
+            KeyEvent.KEYCODE_ENDCALL -> front.endCallButton()
+            KeyEvent.KEYCODE_CALL -> front.takeCallButton()
             KeyEvent.KEYCODE_HOME -> front.homeButton()
             KeyEvent.KEYCODE_BACK -> front.backButton()
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> front.media(MediaButton.TOGGLE)
@@ -342,8 +370,6 @@ class CarSession(
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> front.media(MediaButton.PREVIOUS)
         }
     }
-
-    private fun inCall() = context.getSystemService(AudioManager::class.java).mode in setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
 
     private val sensorListener = object : SensorChannel.Listener {
         override fun onSensors(batch: SensorBatch) {
