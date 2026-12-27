@@ -38,7 +38,7 @@ internal class Errands(private val app: App) {
         is Command.SetTheme -> talk.setTheme(command)
         is Command.StepTheme -> talk.stepTheme(command.by)
         Command.ListThemes -> talk.listThemes()
-        Command.Unknown -> error("A command that wasn't understood is never carried out")
+        Command.Help, Command.Unknown -> error("The conversation answers $command itself")
     }
 
     private suspend fun Talk.play(said: String): Outcome {

@@ -2,7 +2,7 @@ import { ask, on, start } from './bridge.js';
 import { back, changed, h, icon, toast } from './dom.js';
 import { added, offered, showThemes } from './tiles.js';
 import { buttons } from './buttons.js';
-import { accounts, allowed, car, missing, sayings } from './parts.js';
+import { accounts, allowed, car, missing, unset, sayings } from './parts.js';
 
 const PARTS = { themes: 'Themes', buttons: 'Buttons', car: 'Car', permits: 'Permissions', accounts: 'Accounts', say: 'Say' };
 const root = document.documentElement;
@@ -40,18 +40,20 @@ on('now', state => {
   if (changed('themes', [themes, theme])) showThemes(state);
   if (changed('buttons', shortcuts)) buttons(state);
   if (changed('car', overMap)) car(state);
-  if (changed('permits', [permits, link])) { allowed(state); notice(missing(state)); }
+  if (changed('permits', [permits, link])) allowed(state);
+  if (changed('notice', [permits, link, hasLinkToken, hasT3Webhook])) notice(missing(state), unset(state));
   if (changed('accounts', [hasLinkToken, hasT3Webhook])) accounts(state);
   if (changed('say', themes.map(t => t.manifest))) sayings(state);
   document.querySelector('.end').textContent = `Shotgun ${state.version}. Icons by Phosphor, lettering Overpass.`;
   root.classList.add('there');
 });
 
-const notice = names => {
+const notice = (refused, secrets) => {
+  const names = [...refused, ...secrets];
   const el = document.querySelector('.notice');
   el.hidden = !names.length;
   const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(names);
-  el.replaceChildren(icon('warning'), h('p', {}, h('b', {}, names.length === 1 ? 'One thing is missing' : `${names.length} things are missing`), h('span', {}, list)), h('button', { onclick: () => goTo('permits') }, 'See'));
+  el.replaceChildren(icon('warning'), h('p', {}, h('b', {}, names.length === 1 ? 'One thing is missing' : `${names.length} things are missing`), h('span', {}, list)), h('button', { onclick: () => goTo(refused.length ? 'permits' : 'accounts') }, 'See'));
 };
 
 on('open', part => requestAnimationFrame(() => goTo(part)));

@@ -16,6 +16,7 @@ handed to the app that does it. Everything it shows is a **theme**, which is an 
 | "Open a thread about the login page" | starts one in T3 Code |
 | "Stop the alarm" | stops the one that is ringing |
 | "Gemini, turn on the lights" | hands the sentence to the phone's Gemini |
+| "Help", "what can I say" | reads out what it can do; the voice button cuts in |
 | "Set theme sprinkle party", "next theme", "what themes are there" | changes how it all looks |
 
 ## Themes

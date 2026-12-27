@@ -78,6 +78,9 @@ class Conversation internal constructor(
         exchange?.finish()
     }
 
+    /** Cuts the question that is being read out short, and listens for its answer. False when there is none that may be. */
+    fun skipQuestion(): Boolean = exchange?.skipQuestion() == true
+
     /** Drops what is under way, at once and silently. */
     fun cancel() {
         exchange = null
@@ -118,6 +121,9 @@ class Conversation internal constructor(
         /** What the driver says is for Gemini to hear from now on. */
         private var geminiHears = false
 
+        /** The question, while it is read out and needn't be heard to its end. */
+        private var reading: Job? = null
+
         /** Where a tapped answer to the open question goes. */
         private var tapped: CompletableDeferred<String>? = null
 
@@ -142,6 +148,12 @@ class Conversation internal constructor(
             ears?.finish()
         }
 
+        fun skipQuestion(): Boolean {
+            val reading = reading ?: return false
+            reading.cancel()
+            return true
+        }
+
         private fun open(): Ears {
             isClosed = false
             return listenTo(mic, ::closed).also { ears = it }
@@ -157,8 +169,8 @@ class Conversation internal constructor(
             heard = said ?: hear(prompt = null, options = emptyList(), orGemini = true)
             if (Answers.isStop(heard)) throw CantDo(STOPPED)
             val command = Command.parse(heard, themes())
-            if (command != Command.Unknown) return command
-            return Command.parse(ask(MENU, emptyList(), orGemini = true), themes()).also { if (it == Command.Unknown) throw CantDo("Sorry, I can't do that.") }
+            if (command != Command.Unknown && command != Command.Help) return command
+            return Command.parse(ask(MENU, emptyList(), orGemini = true), themes()).also { if (it == Command.Unknown || it == Command.Help) throw CantDo("Sorry, I can't do that.") }
         }
 
         /** The one place where what went wrong becomes words. */
@@ -243,8 +255,12 @@ class Conversation internal constructor(
             val tap = CompletableDeferred<String>().also { tapped = it }
             val spoken = async {
                 show(Voice(Phase.SPEAKING, heard, prompt = question, text = question, options = options, command = asked))
-                val isSaid = say(question)
-                if (isSaid || !mustBeHeard) hear(question, options, orGemini) else null
+                if (mustBeHeard) {
+                    if (!say(question)) return@async null
+                } else {
+                    readOut(question)
+                }
+                hear(question, options, orGemini)
             }
             try {
                 select {
@@ -256,6 +272,17 @@ class Conversation internal constructor(
                 spoken.cancel()
             }
         }?.also { heard = it }
+
+        /** Returns early when [skipQuestion] cuts it short. */
+        private suspend fun readOut(question: String) = coroutineScope {
+            val saying = launch { say(question) }
+            reading = saying
+            try {
+                saying.join()
+            } finally {
+                reading = null
+            }
+        }
 
         /**
          * The driver's next words. With [orGemini], doesn't wait for the end of what is meant for Gemini: that goes on

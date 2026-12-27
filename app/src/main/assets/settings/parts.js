@@ -46,6 +46,9 @@ const permits = ({ permits: p }) => [
 ];
 export const missing = state => permits(state).filter(p => !p.ok).map(p => p.name).concat(state.car.rival ? [`${state.car.rival}, which is still on`] : [], state.car.inVpn ? ['Tailscale, which keeps it off the car’s Wi-Fi'] : [], state.car.until ? [] : ['The car’s certificate']);
 
+/** What has to be typed in before the car can use it: at the wheel it's too late. */
+export const unset = state => [state.hasLinkToken ? null : 'Your Android Link token', state.hasT3Webhook ? null : 'Your T3 address'].filter(Boolean);
+
 export const allowed = state => {
   at('#permits .card').replaceChildren(...permits(state).map(p => h('div.permit', { class: p.ok ? 'permit' : 'permit off' },
     p.icon === 'bell' ? sign('bell') : icon(p.icon),
@@ -134,6 +137,7 @@ const SAYINGS = [
   ['thread', 'T3', ['Open a thread about the login page', 'Ask T3 to check the backups']],
   ['alarm', 'Alarms', ['Stop the alarm'], 'Only one that is ringing.'],
   ['gemini', 'Gemini', ['Gemini, turn on the lights'], 'Anything else you would ask it works too.'],
+  ['mic', 'Help', ['Help', 'What can I say?'], 'It reads out what it can do. Press the voice button to cut in.'],
 ];
 
 export const sayings = state => {

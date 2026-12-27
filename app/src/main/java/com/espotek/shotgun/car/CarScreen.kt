@@ -119,9 +119,9 @@ class CarScreen(private val app: App) : CarFront, Host {
         gone.stage.close()
     }
 
-    /** Pressed while it listens, that was all. */
+    /** Pressed while it listens, that was all; while it asks something, the driver has heard enough and answers. */
     override fun voiceButton() {
-        if (!carMic.hangUp()) app.actions.listen(this)
+        if (!carMic.hangUp() && !app.conversation.skipQuestion()) app.actions.listen(this)
     }
 
     override fun homeButton() = show(map = false)

@@ -115,6 +115,52 @@ class ConversationTest {
     private val toMum = Asked(Kind.MESSAGE, "WhatsApp to Mum", "WhatsApp", null, "Mum")
 
     @Test
+    fun theButtonCutsAQuestionShortAndHearsItsAnswer() = test {
+        carryOut = { _, talk -> Outcome(talk.ask("What's the note?")) }
+        speech = CompletableDeferred()
+        conversation.say("take a note", mic)
+        until { it.prompt == "What's the note?" && it.phase == Phase.SPEAKING }
+        settle()
+        assertTrue(opened.isEmpty())
+        assertTrue(conversation.skipQuestion())
+        until { it.prompt == "What's the note?" && it.phase == Phase.LISTENING }
+        assertEquals(listOf("What's the note?"), cutOff)
+        assertFalse("there is nothing left to cut short", conversation.skipQuestion())
+        settle()
+        speech = CompletableDeferred(Unit)
+        opened.single().result.complete("ring the plumber")
+        assertEquals("ring the plumber", until(Phase.DONE).text)
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    @Test
+    fun theReadingBackOfAMessageIsNotCutShort() = test {
+        carryOut = { _, talk -> Outcome(if (talk.agreed("WhatsApp to Mum: late. Send it?")) "sent" else "not sent") }
+        speech = CompletableDeferred()
+        conversation.say("message Mum late", mic)
+        until { it.phase == Phase.SPEAKING }
+        settle()
+        assertFalse(conversation.skipQuestion())
+        assertTrue(cutOff.isEmpty())
+        conversation.cancel()
+        settle()
+        assertLetGo()
+    }
+
+    @Test
+    fun helpSaysWhatThereIsAndThenDoesIt() = test {
+        conversation.say("help", mic)
+        until { it.phase == Phase.LISTENING }
+        assertTrue(said.single().startsWith("I can play something"))
+        settle()
+        opened.single().result.complete("play jazz")
+        assertEquals("${Command.Play("jazz")}", until(Phase.DONE).text)
+        until(Phase.IDLE)
+        assertLetGo()
+    }
+
+    @Test
     fun aCommandFromStartToFinish() = test {
         val finding = CompletableDeferred<Unit>()
         carryOut = { command, talk ->

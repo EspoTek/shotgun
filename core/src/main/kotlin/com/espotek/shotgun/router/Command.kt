@@ -20,6 +20,8 @@ sealed interface Command {
     /** To the one after this in the list, or before it. */
     data class StepTheme(val by: Int) : Command
     data object ListThemes : Command
+    /** What there is to say. */
+    data object Help : Command
     data object Unknown : Command
 
     companion object {
@@ -30,6 +32,7 @@ sealed interface Command {
         fun parse(said: String, themes: List<ThemeName>): Command {
             val text = said.trim().replace(Regex("\\s+"), " ").replace(politeness, "").trimEnd('.', '?', '!', ' ')
             gemini(text)?.let { return it }
+            if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
             val other = stopAlarm(text) ?: thread(text) ?: note(text) ?: message(text) ?: navigate(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
@@ -54,6 +57,8 @@ sealed interface Command {
         private val toGemini = Regex("^(?:(?:ask|tell|get|open|start|use|talk to|over to) )?(?:geminis?|jiminy|jimini)\\b(?:'s)?[ ,.:]*(.*)", RegexOption.IGNORE_CASE)
 
         private fun gemini(text: String) = toGemini.matchEntire(text)?.let { Gemini(alone = it.groupValues[1].isEmpty()) }
+
+        private val asksForHelp = pattern("help(?: me)?|(?:what are )?(?:the |my |your )?(?:commands|options)|what (?:can|do) (?:i|you|we) (?:say|do|ask)(?: here)?")
 
         private const val THEME = "(?:themes?|theme's|skins?|looks?)"
 

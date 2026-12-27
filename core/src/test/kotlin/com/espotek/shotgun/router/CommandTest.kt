@@ -7,6 +7,7 @@ import com.espotek.shotgun.router.Command.Navigate
 import com.espotek.shotgun.router.Command.Note
 import com.espotek.shotgun.router.Command.Play
 import com.espotek.shotgun.router.Command.StopAlarm
+import com.espotek.shotgun.router.Command.Help
 import com.espotek.shotgun.router.Command.Unknown
 import com.espotek.shotgun.router.MapApp.GOOGLE_MAPS
 import com.espotek.shotgun.router.MapApp.WAZE
@@ -169,6 +170,19 @@ class CommandTest {
         "tell Mum that I'm late" to Message(null, "Mum that I'm late"),
         "send a message" to Message(null, ""),
         "send a text message" to Message(SMS, ""),
+    )
+
+    @Test
+    fun help() = check(
+        "help" to Help,
+        "Can you help me?" to Help,
+        "what can I say" to Help,
+        "What can you do?" to Help,
+        "what are my options" to Help,
+        "play Help" to Play("Help"),
+        "message Mum help" to Message(null, "Mum help"),
+        "take a note help Dad move" to Note("help Dad move"),
+        "help Dad move" to Unknown,
     )
 
     @Test
