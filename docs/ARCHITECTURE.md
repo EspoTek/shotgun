@@ -12,7 +12,7 @@ app/  live/          State and Live: the one state, and what keeps it up to date
       router/        one file for each thing it can do
       stage/         a theme's page in a WebView: Stage, ThemeServer, Bridge, Actions
       themes/        what is installed, which is in use, its knobs, adding and removing
-      car/           CarScreen: the page, the map and the bar on the car's screen, and the car's microphone
+      car/           CarScreen: the page and the map on the car's screen, and the car's microphone
       phone/         MainActivity (the theme on the phone), SettingsActivity (assets/settings), Settings
       notify/        the Shizuku reminder
       assets/        sdk/ (shotgun.js, mock.js), themes/, settings/
@@ -43,13 +43,13 @@ view. So nothing has to be done on the phone, locked or not. Found out about it:
 - The rail's ✕ first presses the one button on the map app's notification, which leaves the route, and then removes its task, as when it is swiped away. Only removing it ends the route too, but Google Maps (26.50) then leaves a notification behind that nobody can take down. For the same reason only a notification with a running service behind it counts as a route. When the car goes it is left alone, for a link that only dropped.
 - A route that runs already when the car connects is brought over, with its app's launcher intent.
 
-The page fills the screen. While the map is up there is a rail beside it to come back by, and the way to the map again is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that
-`car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them. The voice button over the map is answered in a small bar or on the
-whole screen: `Settings.overMap`.
+The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 × 480 on the owner's Pioneer, with a rail of 72 on the left and 408 for the map. It is the same page, which lays itself out again
+as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. The rail makes the page fill the screen, or closes the map. The way to the map again
+is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that `car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them.
 
 **New messages** (`live/Messages.kt`) come from the notifications of any app that posts a `MessagingStyle`, as Android Auto takes them. Only those the phone would sound for: a muted chat and Do Not Disturb keep
 theirs. Apps post a whole conversation again for every change in it, so what counts is a last line that is new and not the owner's. One at a time, up to 12 s, held back while the driver talks or an alarm
-rings, and gone when it is tapped or read on the phone. The page shows `state.message`; over the map, where the page isn't seen, `car/MessageCard.kt` does.
+rings, and gone when it is tapped or read on the phone. The page shows `state.message`.
 
 **The certificate.** The Pioneer takes only one that Google issued. `CarCertificate` fetches it and the next ones, 45 days ahead; the state's `warnings` say when none came in time.
 

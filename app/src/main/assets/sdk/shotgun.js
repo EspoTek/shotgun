@@ -13,6 +13,11 @@
   let bridge = null;
   const early = [];
 
+  // The page gets narrower when the map comes up beside it. What was laid out for the old width would have the browser zoom out to show all of it,
+  // and say that the page is that wide: then it is laid out for that, and stays too big.
+  const viewport = document.querySelector('meta[name=viewport]');
+  if (viewport) viewport.content += ', minimum-scale=1';
+
   const send = message => (bridge ? bridge.postMessage(JSON.stringify(message)) : early.push(message));
   // One listener's mistake must not keep the others, or the page, from the news. It still reaches the console.
   const tell = (kind, ...news) => listeners[kind].forEach(f => { try { f(...news); } catch (e) { console.error(e); } });

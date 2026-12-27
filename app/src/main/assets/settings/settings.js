@@ -2,9 +2,9 @@ import { ask, on, start } from './bridge.js';
 import { back, changed, h, icon, toast } from './dom.js';
 import { added, offered, showThemes } from './tiles.js';
 import { buttons } from './buttons.js';
-import { accounts, allowed, car, missing, unset, sayings } from './parts.js';
+import { accounts, allowed, missing, unset, sayings } from './parts.js';
 
-const PARTS = { themes: 'Themes', buttons: 'Buttons', car: 'Car', permits: 'Permissions', accounts: 'Accounts', say: 'Say' };
+const PARTS = { themes: 'Themes', buttons: 'Buttons', permits: 'Permissions', accounts: 'Accounts', say: 'Say' };
 const root = document.documentElement;
 const bar = document.querySelector('.jump');
 
@@ -36,10 +36,9 @@ on('window', ({ top, bottom, text }) => {
 });
 
 on('now', state => {
-  const { themes, theme, shortcuts, overMap, permits, car: link, hasLinkToken, hasT3Webhook } = state;
+  const { themes, theme, shortcuts, permits, car: link, hasLinkToken, hasT3Webhook } = state;
   if (changed('themes', [themes, theme])) showThemes(state);
   if (changed('buttons', shortcuts)) buttons(state);
-  if (changed('car', overMap)) car(state);
   if (changed('permits', [permits, link])) allowed(state);
   if (changed('notice', [permits, link, hasLinkToken, hasT3Webhook])) notice(missing(state), unset(state));
   if (changed('accounts', [hasLinkToken, hasT3Webhook])) accounts(state);

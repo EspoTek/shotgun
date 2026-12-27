@@ -131,7 +131,7 @@ That script gives the page `car`:
 ```
 
 `message` is there for 12 seconds at most, and only in the car while `voice` is `idle` and nothing rings, so it can lie over everything. Show who it is from and
-what it says, large, and let a tap `dismiss` it: a theme that doesn't show it keeps it from the driver. Over the map the app shows it itself.
+what it says, large, and let a tap `dismiss` it: a theme that doesn't show it keeps it from the driver.
 
 How a command goes: `listening` (words arrive in `heard`) → `working` (`command` is known, `text` says what is
 happening) → `done` or `failed` for a few seconds → `idle`. When something is missing or has to be agreed to:
@@ -210,6 +210,8 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 - **The car.** 800 × 480, all of it, at one pixel to a CSS pixel on the owner's Pioneer: a small, coarse screen at arm's length.
   Nothing that matters under 22 px, what matters most over 40 px. Buttons at least 76 × 76 px with 12 px between them.
   Other cars are wider and finer: 1280 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
+- **Beside the map.** While there are directions the page has only the right of the screen: 320 × 480 on the owner's car. It is the same page, so it has to lay itself out again on `resize`,
+  and `nav` is null, because the map is right there. This is what is seen for most of a drive: talking and the music come first.
 - **The phone.** Upright, about 393 × 851, with a status bar over the top: keep clear with `env(safe-area-inset-top)`.
 - **Someone is driving.** One glance has to say what is going on, so each phase looks different from across the
   room, not only in its words. Nothing to read that isn't needed. No scrolling for anything that matters.

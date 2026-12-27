@@ -15,13 +15,10 @@ import kotlinx.serialization.encodeToString
 
 /** What the owner has set. Kept in the app's own private storage, which no backup copies. Any thread. */
 class Settings(private val app: App) {
-    /** How the voice button is answered over the map: see car/CarScreen.kt. */
-    enum class OverMap { BAR, FULL }
-
     /** All of it at one moment. */
-    data class Values(val androidLinkToken: String, val t3Webhook: String, val overMap: OverMap, val shortcuts: List<Shortcut>) {
+    data class Values(val androidLinkToken: String, val t3Webhook: String, val shortcuts: List<Shortcut>) {
         /** Two of them are secrets, and this is what a log or a crash report would print. */
-        override fun toString() = "Values(overMap=$overMap, shortcuts=$shortcuts)"
+        override fun toString() = "Values(shortcuts=$shortcuts)"
     }
 
     private val kept = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -29,7 +26,6 @@ class Settings(private val app: App) {
         Values(
             androidLinkToken = kept.getString(LINK, null).orEmpty(),
             t3Webhook = kept.getString(T3, null).orEmpty(),
-            overMap = kept.getString(OVER_MAP, null)?.let(OverMap::valueOf) ?: OverMap.BAR,
             shortcuts = kept.getString(SHORTCUTS, null)?.let { Live.json.decodeFromString(it) } ?: firstShortcuts,
         ),
     )
@@ -46,10 +42,6 @@ class Settings(private val app: App) {
     var t3Webhook: String
         get() = now.value.t3Webhook
         set(value) = change { it.copy(t3Webhook = value) }
-
-    var overMap: OverMap
-        get() = now.value.overMap
-        set(value) = change { it.copy(overMap = value) }
 
     /** The owner's buttons, at most [MOST_SHORTCUTS], in the order a theme shows them. */
     var shortcuts: List<Shortcut>
@@ -72,9 +64,10 @@ class Settings(private val app: App) {
     private fun change(to: (Values) -> Values) {
         val new = to(now.value)
         kept.edit {
+            // All there is, so that nothing stays behind of what there no longer is.
+            clear()
             putString(LINK, new.androidLinkToken)
             putString(T3, new.t3Webhook)
-            putString(OVER_MAP, new.overMap.name)
             putString(SHORTCUTS, Live.json.encodeToString(new.shortcuts))
         }
         now.value = new
@@ -85,7 +78,6 @@ class Settings(private val app: App) {
 
         private const val LINK = "androidLinkToken"
         private const val T3 = "t3Webhook"
-        private const val OVER_MAP = "overMap"
         private const val SHORTCUTS = "shortcuts"
 
         private val firstShortcuts = listOf(

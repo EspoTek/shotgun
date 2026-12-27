@@ -277,6 +277,8 @@ class CarSession(
     private fun layOut(config: VideoConfiguration) {
         val (width, height) = resolution(config.codecResolution)
         val layout = ProjectionLayout.of(config, width, height)
+        // What the car hides of the picture, by its own account.
+        DiagLog.add("picture: kept clear of${layout.describe().ifEmpty { " nothing" }}")
         display?.layOut(layout)
         val largest = video!!.configs.map { resolution(it.codecResolution) }.maxBy { (w, h) -> w * h }
         touch = TouchMapper(panel?.first ?: 0, panel?.second ?: 0, layout, largest.first, largest.second)

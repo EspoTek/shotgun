@@ -8,3 +8,11 @@
 #letter div { flex: 1; min-width: 0; }
 #letter b { display: block; color: var(--ask); font-size: calc(var(--ch) * 1.5); line-height: 1.1; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #letter p { margin: calc(var(--ch) * .2) 0 0; color: var(--bright); font-size: calc(var(--ch) * 1.5); line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Beside the map there is little width and plenty of height: the words go under the name, smaller, and more of them. */
+@media (max-width: 480px) {
+  #letter { display: block; }
+  #letter img { float: left; width: 40px; height: 40px; margin-right: 12px; }
+  #letter b { font-size: 26px; line-height: 40px; }
+  #letter p { clear: both; padding-top: 6px; font-size: 26px; line-height: 1.15; -webkit-line-clamp: 7; }
+}

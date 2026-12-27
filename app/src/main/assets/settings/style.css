@@ -169,20 +169,6 @@ input::placeholder { color: color-mix(in srgb, var(--soft) 85%, transparent); }
 .sorting .grip { background: none; }
 .sorting .held { position: relative; z-index: 1; transition: none; border-radius: 14px; box-shadow: 0 8px 28px #0006; }
 
-/* --- the car */
-
-.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-.view { padding: 8px 8px 12px; border-radius: 16px; background: var(--card); text-align: center; font-size: .9375rem; transition: box-shadow .15s; }
-.view b { font-weight: 650; }
-.view svg { display: block; width: 100%; margin-bottom: 10px; }
-.view[aria-checked=true] { box-shadow: 0 0 0 3px var(--go); }
-.view .land { fill: color-mix(in srgb, var(--soft) 28%, var(--card)); }
-.view .route { fill: none; stroke: #3f8cff; stroke-width: 6; }
-.view .ours { fill: #000; }
-.view .mark { fill: #34d98b; }
-.view .gap { fill: var(--card); }
-.view-about { grid-column: 1 / -1; padding: 4px 2px; color: var(--soft); }
-
 /* --- what it may do */
 
 .permit { display: flex; align-items: center; gap: 14px; padding: 14px 12px 14px 18px; min-height: 76px; }

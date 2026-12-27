@@ -1,30 +1,8 @@
-// The car, what the app may do, the accounts, and what can be said.
+// What the app may do, the accounts, and what can be said.
 import { ask } from './bridge.js';
 import { attempt, fill, h, icon, sign, sure } from './dom.js';
 
 const at = selector => document.querySelector(selector);
-
-// --- the car
-
-/** A car screen, with the map in it, or this app. */
-const screen = (...inside) => `<svg viewBox="0 0 96 64" aria-hidden="true">${inside.join('')}</svg>`;
-const MAP = '<path class="land" d="M8 0h80a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><path class="route" d="M22 64c0-22 10-24 26-28s20-14 20-36"/>';
-const BAR = '<rect class="ours" x="8" y="42" width="80" height="15" rx="5"/><circle class="mark" cx="18" cy="49.500" r="3.500"/><path class="mark" d="M27 47.500h34v4H27z"/>';
-const FULL = '<rect class="ours" width="96" height="64" rx="8"/><circle class="mark" cx="48" cy="26" r="11"/><path class="mark" d="M26 45h44v5H26z"/>';
-const VIEWS = [
-  ['bar', 'Small bar', screen(MAP, BAR), 'A small bar, so the map stays.'],
-  ['full', 'Whole screen', screen(FULL), 'Your theme, on the whole screen. The map comes back after.'],
-];
-
-export const car = state => {
-  const about = h('p.view-about', {}, VIEWS.find(([id]) => id === state.overMap)[3]);
-  at('.views').replaceChildren(...VIEWS.map(([id, name, picture]) => {
-    const el = h('button.view', { role: 'radio', 'aria-checked': id === state.overMap, onclick: () => attempt(() => ask('overMap', id)) });
-    el.innerHTML = picture;
-    el.append(h('b', {}, name));
-    return el;
-  }), about);
-};
 
 // --- what it may do
 

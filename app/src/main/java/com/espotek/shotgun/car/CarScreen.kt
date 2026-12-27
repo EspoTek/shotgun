@@ -3,6 +3,7 @@ package com.espotek.shotgun.car
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import com.espotek.shotgun.App
@@ -11,7 +12,6 @@ import com.espotek.shotgun.live.Nav
 import com.espotek.shotgun.live.Phase
 import com.espotek.shotgun.live.Surface
 import com.espotek.shotgun.live.Voice
-import com.espotek.shotgun.phone.Settings
 import com.espotek.shotgun.router.MapApp
 import com.espotek.shotgun.router.PhoneAccess
 import com.espotek.shotgun.router.packageName
@@ -36,8 +36,8 @@ import net.prototux.aare.launch.AppView
 import net.prototux.aare.privileged.Privileged
 
 /**
- * All of the car's screen: the theme's page, which fills it, or once there have been directions the map app, with a [Rail] to come back.
- * The way to the map again is what the page shows of the directions. Main thread only.
+ * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the right. A [Rail] on the left of the map
+ * makes the page fill the screen again, and what it then shows of the directions is the way back to the map. Main thread only.
  */
 class CarScreen(private val app: App) : CarFront, Host {
     private var car: Car? = null
@@ -48,8 +48,9 @@ class CarScreen(private val app: App) : CarFront, Host {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val rail = Rail(window, onHome = { show(map = false) }, onClose = ::closeMap)
         val stage = Stage(window, Surface.CAR, this@CarScreen).also { it.night = isNight }
-        val bar = VoiceBar(window, onDone = { app.conversation.finish() }, onAnswer = { app.conversation.answer(it) })
-        val card = MessageCard(window, onTap = app.messages::dismiss)
+
+        /** How wide the page is with the map beside it: 320 on the owner's car, which leaves the map as wide as a phone. */
+        val beside = window.resources.displayMetrics.widthPixels * 2 / 5
         var map: AppView? = null
         var which: MapApp? = null
         var isMapSeen = false
@@ -57,8 +58,6 @@ class CarScreen(private val app: App) : CarFront, Host {
         val root = FrameLayout(window).apply {
             addView(stage)
             addView(rail, FrameLayout.LayoutParams(rail.wide, FrameLayout.LayoutParams.MATCH_PARENT))
-            addView(bar, VoiceBar.place(window, rail.wide))
-            addView(card, MessageCard.place(window, rail.wide))
         }
     }
 
@@ -74,13 +73,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         this.car = car
         val now = Shown(window)
         shown = now
-        now.scope.launch { app.live.state.map { it.voice }.distinctUntilChanged().collect(::said) }
-        now.scope.launch {
-            app.live.state.map { it.message }.distinctUntilChanged().collect { message ->
-                message?.let(now.card::show)
-                arrange(now)
-            }
-        }
+        now.stage.shown(true)
         arrange(now)
         // Directions that are running already, from before the link dropped or from the phone, belong here now.
         val before = left?.takeIf { SystemClock.elapsedRealtime() - it.at < DROPPED_MS }?.map
@@ -184,8 +177,8 @@ class CarScreen(private val app: App) : CarFront, Host {
             }
             now.map = map
             now.which = which
-            // Over the page, under the rest. It keeps its size when it isn't seen: a new one would have it draw itself all over again.
-            now.root.addView(map, 1, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = now.rail.wide })
+            // Under the page. It keeps its size when it isn't seen: a new one would have it draw itself all over again.
+            now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { setMargins(now.rail.wide, 0, now.beside, 0) })
             now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
             show(map = true)
             when (val outcome = withTimeoutOrNull(MAP_MS) { there.await() }) {
@@ -230,22 +223,12 @@ class CarScreen(private val app: App) : CarFront, Host {
         arrange(now)
     }
 
-    private fun said(voice: Voice) {
-        val now = shown ?: return
-        now.bar.show(voice)
-        arrange(now)
-    }
-
     private fun arrange(now: Shown) {
-        val isTalking = app.live.state.value.voice.phase != Phase.IDLE
-        val seen = seen(now.isMapSeen, isTalking, app.settings.overMap)
-        now.stage.visibility = if (seen.page) View.VISIBLE else View.INVISIBLE
-        now.stage.shown(seen.page)
+        now.stage.isBesideMap = now.isMapSeen
+        now.stage.layoutParams = FrameLayout.LayoutParams(if (now.isMapSeen) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
         // Not gone: its surface would go with it, and the map would start again.
-        now.map?.visibility = if (seen.page) View.INVISIBLE else View.VISIBLE
-        now.bar.visibility = if (seen.bar) View.VISIBLE else View.GONE
-        now.card.visibility = if (seen.page || app.live.state.value.message == null) View.GONE else View.VISIBLE
-        now.rail.visibility = if (seen.page) View.GONE else View.VISIBLE
+        now.map?.visibility = if (now.isMapSeen) View.VISIBLE else View.INVISIBLE
+        now.rail.visibility = if (now.isMapSeen) View.VISIBLE else View.GONE
     }
 
     private companion object {
@@ -257,16 +240,6 @@ class CarScreen(private val app: App) : CarFront, Host {
         /** A car that comes back sooner than this never really went. */
         const val DROPPED_MS = 5 * 60_000L
     }
-}
-
-internal data class Seen(val page: Boolean, val bar: Boolean)
-
-/** While the driver talks over the map, it is answered as they chose: in a bar on it, or on the whole screen, which then goes back to the map. */
-internal fun seen(isMapSeen: Boolean, isTalking: Boolean, overMap: Settings.OverMap) = when {
-    !isMapSeen -> Seen(page = true, bar = false)
-    !isTalking -> Seen(page = false, bar = false)
-    overMap == Settings.OverMap.BAR -> Seen(page = false, bar = true)
-    else -> Seen(page = true, bar = false)
 }
 
 /**

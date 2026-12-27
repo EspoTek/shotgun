@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["playwright==1.56.0", "pillow"]
 # ///
-"""Pictures of a theme in every scene: uv run tools/shoot.py tui [--scenes idle,listening] [--sizes car,phone] [--day] [--wait 1.5]
+"""Pictures of a theme in every scene: uv run tools/shoot.py tui [--scenes idle,listening] [--sizes car,beside,phone] [--day] [--wait 1.5]
 
 They go to shots/<theme>/<size>-<scene>.png, with a contact sheet beside them (sheet-<size>.png). What the page
 logs as an error, anything that moves in the car, and any text or button that breaks a rule of docs/THEMES.md that
@@ -28,7 +28,7 @@ AT_ONCE = 6
 
 # A page in the car has this long to show another scene. After that it may not change. The rest of the check takes 3 s.
 SETTLED = 300
-SIZES = {"car": (800, 480, 1), "wide": (1280, 720, 1), "phone": (393, 851, 2)}
+SIZES = {"car": (800, 480, 1), "beside": (320, 480, 1), "wide": (1280, 720, 1), "phone": (393, 851, 2)}
 
 # Text smaller than the car can show, buttons too small to hit, and anything sticking out.
 CHECK = """() => {
@@ -83,7 +83,7 @@ async def main() -> None:
     ask = argparse.ArgumentParser()
     ask.add_argument("theme")
     ask.add_argument("--scenes", default="")
-    ask.add_argument("--sizes", default="car,phone")
+    ask.add_argument("--sizes", default="car,beside,phone")
     ask.add_argument("--day", action="store_true")
     ask.add_argument("--wait", type=float, default=1.5, help="seconds in a scene before its picture, on the phone")
     ask.add_argument("--knob", action="append", default=[], help="id=value")
@@ -130,6 +130,8 @@ async def main() -> None:
                 while todo:
                     i, scene = todo.pop(0)
                     await page.evaluate("s => mockCar.scene(s)", scene)
+                    if size == "beside":
+                        await page.evaluate("mockCar.put({nav: null})")  # the map is next to it
                     if size == "phone":
                         await page.wait_for_timeout(a.wait * 1000)
                     else:

@@ -54,7 +54,6 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
         val theme: String,
         val shortcuts: List<Shortcut>,
         val mostShortcuts: Int,
-        val overMap: String,
         val permits: Allowed,
         val car: OfCar,
         val hasLinkToken: Boolean,
@@ -149,7 +148,6 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             theme = app.themes.current.value.id,
             shortcuts = app.settings.shortcuts,
             mostShortcuts = Settings.MOST_SHORTCUTS,
-            overMap = app.settings.overMap.name.lowercase(),
             permits = Allowed(permits.nearby, permits.isCarKnown, permits.microphone, permits.notifications, permits.notificationAccess, permits.overApps, permits.shizuku),
             car = ProjectionService.state.value.let { car ->
                 OfCar(
@@ -180,7 +178,6 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             "shareTheme" -> activity.share(app.themes.installed.value.first { it.id == text() })
             "removeTheme" -> app.themes.remove(text())
             "shortcuts" -> app.settings.shortcuts = Live.json.decodeFromJsonElement(arg)
-            "overMap" -> app.settings.overMap = Settings.OverMap.valueOf(text().uppercase())
             "allow" -> activity.allow(text())
             "linkToken" -> app.settings.androidLinkToken = token(text())
             "t3Webhook" -> app.settings.t3Webhook = webhook(text().trim())

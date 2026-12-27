@@ -49,6 +49,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
         }
     private val nightNow = MutableStateFlow(true)
     private val mapNow = MutableStateFlow<Nav?>(null)
+    private val besideNow = MutableStateFlow(false)
 
     /** How long one theme takes to give way to the next. In the car it is hardly seen: nothing moves there. */
     private val crossing = if (surface == Surface.CAR) 120L else 350L
@@ -65,6 +66,13 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
         get() = mapNow.value
         set(value) {
             mapNow.value = value
+        }
+
+    /** The map is right next to this and shows the way itself, so the page is told of no directions and has the room for the rest. */
+    var isBesideMap: Boolean
+        get() = besideNow.value
+        set(value) {
+            besideNow.value = value
         }
 
     private val owner = object : Page.Owner {
@@ -127,7 +135,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
     init {
         scope.launch { app.themes.current.collect(::change) }
         scope.launch {
-            merge(app.live.state, nightNow, mapNow).conflate().collect {
+            merge(app.live.state, nightNow, mapNow, besideNow).conflate().collect {
                 val state = state()
                 pages().forEach { it.show(state) }
                 delay(FRAME_MS)
@@ -142,7 +150,7 @@ class Stage(context: Context, private val surface: Surface, private val host: Ho
         }
     }
 
-    private fun state(): State = app.live.state.value.let { it.copy(surface = surface, night = night, nav = it.nav ?: map, message = it.message.takeIf { surface == Surface.CAR }) }
+    private fun state(): State = app.live.state.value.let { it.copy(surface = surface, night = night, nav = if (isBesideMap) null else it.nav ?: map, message = it.message.takeIf { surface == Surface.CAR }) }
     private fun pages() = listOfNotNull(page, next) + leaving
 
     /** It is on a screen, or not: a page nobody sees stops moving. It is still told what goes on, to be right at once when it is seen again. */
