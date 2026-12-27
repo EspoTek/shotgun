@@ -44,7 +44,7 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 - `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The map** is the car version of Google Maps or Waze. Both show it to Google's Android Auto alone: Google Maps talks to it over a private connection, and Waze asks Android's library, which since 1.9 believes only what Google signed.
+**The map** is the car version of Google Maps. Waze has one too, and isn't shown yet: Android Auto stays with Google Maps when Waze is given a place on the phone. Both show it to Google's Android Auto alone: Google Maps talks to it over a private connection, and Waze asks Android's library, which since 1.9 believes only what Google signed.
 So Android Auto it is, on the same phone, and Shotgun plays a car for it. `auto/AutoView` is that car's screen (`aap`'s `HeadUnit` is its end of the protocol), and `auto/AutoService` what switches Android Auto on and off, as the shell.
 All of it was found out on the owner's Pixel 5 with Android Auto 18.2 (2026-12-27):
 

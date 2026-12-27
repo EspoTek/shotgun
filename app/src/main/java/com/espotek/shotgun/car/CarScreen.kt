@@ -227,6 +227,8 @@ class CarScreen(private val app: App) : CarFront, Host {
     suspend fun directions(which: MapApp, place: String?) {
         val now = shown ?: throw CantDo("The car isn't connected.")
         if (!Privileged.now()) throw CantDo("Shizuku is off on your phone, so I can't open ${which.title} here.")
+        // Android Auto goes on showing Google Maps, whatever Waze is told on the phone (2026-12-28).
+        if (which == MapApp.WAZE) throw CantDo("Waze doesn't work in the car yet. Ask for Google Maps.")
         val link = place?.let(which::link)
         // Or it would only be one more stop on the way. The route may be one from before this car.
         if (link != null) MapApp.entries.forEach { PhoneAccess.connected.value?.leaveRoute(it.packageName) }
