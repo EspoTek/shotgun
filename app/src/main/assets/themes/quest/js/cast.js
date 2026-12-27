@@ -81,6 +81,18 @@ const HEADS = {
   },
 };
 
+/** Where each has ears, and how high the hat or the hair is between them: headphones go from [x, y] over `top` to [x, y] on the far side. */
+const EARS = { knight: [-9, -12, -30, 14, -14], wizard: [-12, -11, -34, 13, -12], badger: [-13, -13, -28, 13, -15], dog: [-13, -13, -28, 13, -15] };
+const phones = (p, who) => {
+  const [x, y, top, X, Y] = EARS[who], middle = (x + X) / 2;
+  p.part(() => p.oval(X + 0.5, Y, 2.6, 5, 'rR'));
+  p.part(() => { p.limb(x - 1, y - 2, x - 1, top + 8, 3, 3, 'wad'); p.limb(x - 1, top + 8, middle - 5, top, 3, 3, 'wad'); p.limb(middle - 5, top, middle + 5, top, 3, 3, 'wad'); p.limb(middle + 5, top, X, top + 8, 3, 3, 'wad'); p.limb(X, top + 8, X + 0.5, Y - 4, 3, 3, 'wad'); });
+  p.part(() => p.oval(x, y, 4.6, 6.4, 'orR'));
+  p.oval(x - 0.5, y, 1.8, 3, 'R');
+};
+/** A head, with headphones on if it is to have them. */
+const top = (p, who, how) => { HEADS[who](p, how); if (how.phones) phones(p, who); };
+
 // --- bodies
 
 /** What each wears: coat, sleeves, hands, legs, boots, and the cape if there is one. */
@@ -105,7 +117,7 @@ const POSES = {
 };
 
 /**
- * Someone of the cast. `how` is { pose, eyes, mouth, sit }; `held` draws what is in their hands, before the near arm.
+ * Someone of the cast. `how` is { pose, eyes, mouth, sit, phones }; `held` draws what is in their hands, before the near arm.
  */
 export const figure = (paper, who, x, y, how = {}, held = null) => {
   const p = new Pen(paper, x, y, how.size || 1, how.flip), wear = WEARS[who], pose = POSES[how.pose || 'stand'];
@@ -128,11 +140,11 @@ export const figure = (paper, who, x, y, how = {}, held = null) => {
   if (who === 'fox') { b.rect(-10, -13, 20, 2, 'N'); }
   // Sitting down, the soles of the boots come first.
   if (how.sit) for (const side of [-1, 1]) { p.part(() => p.limb(side * 5, -3, side * 9, -2.5, 6, 6, wear.leg)); p.part(() => p.oval(side * 11 + 0.5, -4, 3.9, 5, wear.boot)); p.oval(side * 11 + 1, -4, 1.8, 3, wear.boot[wear.boot.length - 1]); }
-  HEADS[who](b.at(0, -25), how);
+  top(b.at(0, -25), who, how);
   if (held) held(b);
   arm([-8, -22], pose.near);
   return p;
 };
 
 /** Only the head, for a window or a picture in a frame. */
-export const head = (paper, who, x, y, how = {}) => HEADS[who](new Pen(paper, x, y, how.size || 1, how.flip), how);
+export const head = (paper, who, x, y, how = {}) => top(new Pen(paper, x, y, how.size || 1, how.flip), who, how);

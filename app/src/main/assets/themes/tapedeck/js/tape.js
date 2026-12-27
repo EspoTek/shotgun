@@ -5,6 +5,7 @@ const { car } = window;
 const tape = document.getElementById('tape');
 const cover = document.getElementById('cover');
 const speaker = document.getElementById('speaker');
+const pad = document.getElementById('pad');
 
 // --- the cassette, drawn once. It is 400 wide, as a real one is 100 mm.
 
@@ -16,7 +17,12 @@ const hub = ([, x]) => `<g transform="translate(${x} ${ROW})">
   <g class="spin">${[20, 40, 80, 100, 140, 160, 200, 220, 260, 280, 320, 340].map(a => `<path d="M-2.6 -18.5h5.2v7h-5.2z" fill="#e9e7df" fill-opacity=".4" transform="rotate(${a + 12})"/>`).join('')}</g>
   <circle r="8" fill="#9a9d9d"/><circle r="3.4" fill="#444"/></g>`;
 
+/** Foam headphones, for while it plays: their band goes round behind the cassette, and the pads are on its sides. */
+const PADS = [-6, 406];
+const foam = x => `<g transform="translate(${x} 122)"><rect x="-10" y="-58" width="20" height="40" rx="5" fill="#1c1f20"/><circle r="37" fill="#0009" cy="3"/><circle r="35" fill="#f0701c"/><circle r="35" fill="url(#foam)"/><circle r="17" fill="#1c1f20"/><circle r="17" fill="none" stroke="#565b5d" stroke-width="3"/><circle r="6" fill="#8d9395"/></g>`;
+
 tape.innerHTML = `
+<svg class="band phones" viewBox="0 0 400 254" aria-hidden="true"><path d="M-6 96V52Q-6-6 60-6H340Q406-6 406 52V96" fill="none" stroke="#0b0c0c" stroke-width="13"/><path d="M-6 96V52Q-6-6 60-6H340Q406-6 406 52V96" fill="none" stroke="#c6cbcc" stroke-width="8"/></svg>
 <svg viewBox="0 0 400 254" aria-hidden="true">
   <defs>
     <linearGradient id="sheen" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".06" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
@@ -50,6 +56,7 @@ tape.innerHTML = `
   ${REELS.map(hub).join('')}
 </svg>
 <div class="label"><img alt="" hidden><div><b class="title"></b><span class="by"></span></div></div>
+<svg class="phones" viewBox="0 0 400 254" aria-hidden="true"><defs><radialGradient id="foam" cx=".36" cy=".3"><stop stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs>${PADS.map(foam).join('')}</svg>
 <svg class="tick" viewBox="0 0 400 254" aria-hidden="true"><path d="M209 157C212 142 231 137 240 149C254 168 266 187 276 207C300 158 341 111 398 77C409 71 417 84 408 92C359 134 321 184 297 241C291 255 270 256 262 242C248 214 232 189 212 169C208 165 207 161 209 157Z"/><path class="dry" d="M283 236C306 184 344 134 394 95M226 158C240 176 252 194 262 213"/></svg>`;
 
 const [sticker, title, by] = ['img', '.title', '.by'].map(s => tape.querySelector(s));
@@ -105,6 +112,22 @@ function slip(art, icon) {
   if (art) img.src = art; else card();
 }
 
+// --- the pad a note is on, beside the loudspeaker that reads it out and then beside the cassette
+
+/** A note has just been taken, rather than asked for. */
+const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
+
+function jot(voice) {
+  const noted = isNoted(voice);
+  document.documentElement.toggleAttribute('data-noted', noted);
+  if (!noted || !pad.clientHeight) return;
+  const words = pad.firstElementChild, { paddingTop, paddingBottom } = getComputedStyle(pad), high = pad.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+  if (!changed('pad', [voice.command.subject, pad.clientWidth, high, document.documentElement.dataset.knobHand])) return;
+  words.textContent = voice.command.subject;
+  const size = fit(words, Math.min(34, high * .4), 18, high);
+  pad.style.setProperty('--line', `${(size * 1.06).toFixed(2)}px`);
+}
+
 // --- which of them, and what is written on it
 
 export function show({ media, voice }, scene) {
@@ -114,6 +137,7 @@ export function show({ media, voice }, scene) {
   // nothing changes in between. A tape that isn't the song that plays is at its start.
   tape.style.setProperty('--wound', home && media?.duration ? Math.min(1, car.played / media.duration).toFixed(2) : 0);
   const { command } = voice;
+  jot(voice);
   if (home) {
     write(...(media ? [media.title, media.artist || media.app || ''] : ['Say “play”', 'and the name of a song', null]));
   } else if (command) {

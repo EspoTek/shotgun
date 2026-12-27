@@ -125,6 +125,9 @@ function alarm(el, type) {
   print(el.querySelector('.set'), 'Stop', { ...type, most: 1, middle: true });
 }
 
+/** A note has just been taken, rather than asked for. */
+const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
+
 export function show(state, scene, type) {
   const { voice } = state;
   const answers = $('answers');
@@ -132,6 +135,7 @@ export function show(state, scene, type) {
   const on = scene !== 'home' && scene !== 'more';
   const answering = scene === 'asking' || scene === 'choosing';
   $('dot').hidden = scene === 'done' || scene === 'alarm' || (answering && voice.phase !== 'listening');
+  root.toggleAttribute('data-noted', isNoted(voice));
   if (!on) return;
   $('reason').hidden = true;
   $('headline').hidden = false;

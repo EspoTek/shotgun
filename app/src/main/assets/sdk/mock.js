@@ -56,6 +56,8 @@ window.shotgunMock = (location, manifest) => {
 
   const SEND = "WhatsApp to Mum: I'm running ten minutes late. Send it?";
   const LONG = 'Remember to ring the plumber on Monday about the hot water, and ask whether the part he ordered last time was ever returned, because the shop has rung twice and says it is still on our account, and also find out if he can do the gutters at the back while he is here.';
+  const NOTE = 'Ring the plumber on Monday';
+  const PLAYLISTS = ['Road trip', 'Sunday morning', 'Kids in the back', 'Dad rock', 'Christmas', 'More'];
   /** What each scene changes. */
   const scenes = {
     idle: {},
@@ -69,6 +71,8 @@ window.shotgunMock = (location, manifest) => {
     asking: { voice: { ...quiet, phase: 'listening', prompt: SEND, text: SEND, options: ['Yes', 'No'], command: command('message', 'WhatsApp to Mum', WHATSAPP, 'Mum') } },
     where: { voice: { ...quiet, phase: 'listening', prompt: 'Where to?', text: 'Where to?', command: command('navigate', 'Google Maps', MAPS) } },
     sent: { voice: { ...quiet, phase: 'done', text: 'Sent.', command: command('message', 'WhatsApp to Mum', WHATSAPP, 'Mum') } },
+    noted: { voice: { ...quiet, phase: 'speaking', heard: NOTE.toLowerCase(), text: `Saved: ${NOTE}`, command: command('note', 'Note', NONE, NOTE) } },
+    saved: { voice: { ...quiet, phase: 'done', heard: NOTE.toLowerCase(), text: `Saved: ${NOTE}`, command: command('note', 'Note', NONE, NOTE) } },
     failed: { voice: { ...quiet, phase: 'failed', heard: 'play sultans of swing', text: "NewPipe didn't play Sultans of Swing.", command: command('music', 'Music', NEWPIPE, 'Sultans of Swing') } },
     unheard: { voice: { ...quiet, phase: 'failed', text: "I didn't catch that." } },
     bible: { voice: { ...quiet, phase: 'working', heard: 'play john 3 16', text: 'Finding John 3:16…', command: command('bible', 'Bible', BIBLE, 'John 3:16') } },
@@ -134,7 +138,8 @@ window.shotgunMock = (location, manifest) => {
     onAnswer = null;
     const s = said.toLowerCase();
     const play = what => { voice({ phase: 'working', heard: said, text: `Finding ${what}…`, prompt: null, options: [], command: command('music', 'Music', NEWPIPE, what) }); later(2200, () => { put({ media: { ...song, title: what, position: 0, at: Date.now() } }); finish('done', what); }); };
-    if (/theme|mode/.test(s)) {
+    if (/playlists/.test(s)) question('Which playlist?', PLAYLISTS, command('music', 'Playlist', NEWPIPE), 'road trip', a => { stop(); play(a); });
+    else if (/theme|mode/.test(s)) {
       const c = command('theme', 'Theme', NONE);
       question('Which theme?', state.themes.map(t => t.name), c, 'sprinkle party', a => { stop(); change(state.themes.find(t => t.name.toLowerCase() === a.toLowerCase()).id); });
     } else if (/message|tell|whatsapp/.test(s)) {

@@ -41,6 +41,15 @@
 .did { display: flex; gap: 0; height: var(--ch); }
 .did .when { margin-left: auto; }
 
+/* The way to the playlists: between the clock and Shifty, or on the phone after the keys of the song. */
+.key.lists { flex: none; width: calc(var(--cw) * 12); --edge: var(--dim); }
+.key.lists .icon { width: var(--icon); height: var(--icon); }
+.transport:has(.lists) { grid-template-columns: repeat(4, 1fr); }
+[data-shape=tall] .transport .lists { width: auto; }
+[data-shape=tall] .media.empty .lists { width: calc(var(--cw) * 13); margin-top: calc(var(--ch) * .5); }
+[data-orient=landscape] .quiet .lists { grid-area: 1 / 1; place-self: start end; }
+[data-low] .home:not(.quiet) .lists { display: none; }
+
 /* --- the owner's keys */
 
 .home .keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
@@ -77,7 +86,7 @@
 /* Nothing on at all: he has the place to himself, and says so in lights. */
 [data-orient=landscape] .home.quiet { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * 5) 0 calc(var(--ch) * var(--key)); }
 [data-orient=landscape] .quiet .hero { display: grid; grid-template: 1fr auto / minmax(0, 1fr) auto; }
-[data-orient=landscape] .quiet .shown { align-self: center; }
+[data-orient=landscape] .quiet .shown { grid-area: 1 / 1; align-self: center; }
 [data-orient=landscape] .quiet .word { margin: 0 0 var(--ch); }
 [data-orient=landscape] .quiet .perch { --pixel: 1; grid-area: 1 / 2 / 3 / 3; }
 [data-orient=landscape] .quiet .word { grid-area: 2 / 1; }

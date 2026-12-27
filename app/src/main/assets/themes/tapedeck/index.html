@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/letter.css">
+  <link rel="stylesheet" href="css/extras.css">
   <script src="/_sdk/shotgun.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -37,6 +38,7 @@
       <div id="cover"></div>
       <div id="tape"></div>
       <div id="speaker" aria-hidden="true"></div>
+      <div id="pad" aria-hidden="true"><p></p></div>
     </section>
 
     <nav id="transport">
@@ -44,6 +46,8 @@
       <button class="key" data-act="media" data-with="toggle" id="toggle"></button>
       <button class="key" data-act="media" data-with="next" aria-label="Next"></button>
     </nav>
+
+    <button class="key lit" id="lists" data-act="say" data-with="show my playlists"></button>
 
     <section id="earlier" class="inlay"></section>
 

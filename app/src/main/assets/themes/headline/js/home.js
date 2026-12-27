@@ -56,7 +56,7 @@ function song({ media }, isBig, alone, type) {
 }
 
 export function show(state, scene, type) {
-  $('over').hidden = scene !== 'home';
+  $('over').hidden = $('lists').hidden = scene !== 'home';
   if (scene !== 'home') { if (scene !== 'more') refusal = ''; return; }
   const { media, nav, warnings, surface } = state;
   const { is, text: headlined } = big(state);
@@ -102,9 +102,14 @@ export function show(state, scene, type) {
     print(time, car.time(), { ...type, face: small(type.face), most: 1, align: 'left' });
   }
 
-  // Upright the dot has a row of its own. Otherwise the headline runs around it.
+  // Upright the dot has a row of its own. Otherwise the headline runs around it, and around the way to the playlists that stands over it.
   const gap = parseFloat(getComputedStyle($('over')).rowGap);
-  const corner = upright ? undefined : { width: dotted.width + gap, height: dotted.height + gap / 2 };
+  $('lists').hidden = false;
+  // It may reach into the place a finger has under the words over it, and no further.
+  if (!upright && $('lists').offsetTop < headline.offsetTop - gap * 1.5) $('lists').hidden = true;
+  word($('lists').firstChild, 'Playlists', type);
+  const over = $('lists').hidden ? 0 : gap + $('lists').offsetHeight;
+  const corner = upright ? undefined : { width: dotted.width + gap, height: dotted.height + over + gap / 2 };
   print(headline, headlined, { ...type, foot: true, corner, breaks: car.still ? 'few' : 'any', aloud: is === 'clock' ? car.time() : undefined });
   dot('Talk', 'listen', type);
 }

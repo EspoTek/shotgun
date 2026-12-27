@@ -36,6 +36,12 @@ const SIGNS = {
   next: (p, x, y, ink) => { p.shape([x - 9, y - 7, x, y, x - 9, y + 7], ink); p.shape([x - 1, y - 7, x + 8, y, x - 1, y + 7], ink); p.rect(x + 7, y - 7, 3, 14, ink); },
   previous: (p, x, y, ink) => { p.shape([x + 9, y - 7, x, y, x + 9, y + 7], ink); p.shape([x + 1, y - 7, x - 8, y, x + 1, y + 7], ink); p.rect(x - 10, y - 7, 3, 14, ink); },
   life: (p, x, y) => p.light(() => p.part(() => p.rows(['.rrr.rrR.', 'rwwrrrrrR', 'rwrrrrrrR', 'rrrrrrrrR', '.rrrrrrR.', '..rrrrR..', '...rrR...', '....R....'], x - 4, y - 2))),
+  // The microphone when it is the only one there is room for to wear headphones.
+  headphoned: (p, x, y) => p.light(() => {
+    p.rows(ITEMS.mic, x - 12, y - 8);
+    p.part(() => { p.limb(x - 7, y - 2, x - 7, y - 7, 2, 2, 'wa'); p.limb(x - 7, y - 7, x - 3, y - 11, 2, 2, 'wa'); p.limb(x - 3, y - 11, x + 3, y - 11, 2, 2, 'wa'); p.limb(x + 3, y - 11, x + 7, y - 7, 2, 2, 'wa'); p.limb(x + 7, y - 7, x + 7, y - 2, 2, 2, 'wa'); });
+    for (const side of [-1, 1]) p.part(() => p.rect(x + side * 7 - 2, y - 5, 5, 9, 'uub'));
+  }),
   // Where a song has no cover: a portrait of who sings it.
   bard: (p, x, y) => {
     p.within(x - 20, y - 20, 40, 40);
@@ -74,8 +80,9 @@ export const draw = (page, scene, how, look) => {
   const room = page.querySelector('.room'), at = room && room.offsetParent ? place(room) : { x: 0, y: 0, w: paper.w, h: paper.h };
   const sign = page.querySelector('#way'), post = sign && sign.offsetParent ? place(sign) : null;
   const under = [...page.querySelectorAll('[data-hangs]')].filter(el => el.offsetParent).map(place).filter(b => b.y < at.y + at.h).reduce((low, b) => Math.max(low, b.y + b.h), at.y);
+  const board = page.querySelector('#lists'), lists = board && board.offsetParent ? place(board) : null;
   const cancel = page.querySelector('#cancel'), corner = cancel && cancel.offsetParent ? place(cancel) : null;
-  const people = SCENES[scene](paper, { ...how, room: at, under, post, corner }) || {}, label = page.querySelector('#tag'), clear = label && label.offsetParent ? place(label).x + place(label).w : 0;
+  const people = SCENES[scene](paper, { ...how, room: at, under, post, corner, lists }) || {}, label = page.querySelector('#tag'), clear = label && label.offsetParent ? place(label).x + place(label).w : 0;
   for (const [box, kind, pressed, id] of boxes) frame(paper, box, kind, look.box, { pressed, mouth: people[(how.says || {})[id]], clear: id === 'say' ? clear : 0 });
   for (const [box, name, pressed, ink] of items) {
     const x = box.x + Math.round(box.w / 2), y = box.y + Math.round(box.h / 2) + (pressed ? 2 : 0);

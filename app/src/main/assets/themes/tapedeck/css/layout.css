@@ -8,7 +8,7 @@
 #front > * { min-width: 0; min-height: 0; }
 #front > :not(#tube) { display: none; }
 
-#tube { grid-area: tube; } #well { grid-area: well; } #transport { grid-area: transport; } #earlier { grid-area: earlier; } #shortcuts { grid-area: keys; }
+#tube { grid-area: tube; } #well { grid-area: well; } #transport { grid-area: transport; } #lists { grid-area: lists; } #earlier { grid-area: earlier; } #shortcuts { grid-area: keys; }
 #answers { grid-area: answers; } #more { grid-area: more; } #tabs { grid-area: keys; } #cancel { grid-area: cancel; } #settings { grid-area: settings; } #talk { grid-area: talk; z-index: 1; }
 #transport, #shortcuts, #answers, #tabs { gap: var(--gap); }
 #transport { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -23,16 +23,17 @@
 :is([data-scene=home], [data-scene=more], [data-scene=talk], [data-scene=alarm]) #front > #talk,
 [data-scene=talk]:is([data-phase=listening], [data-phase=working], [data-phase=speaking]) #front > #cancel,
 [data-scene=ask][data-out] #front > #cancel,
-[data-scene=talk][data-phase=failed] #front > #tangle { display: block; }
+[data-scene=talk][data-phase=failed] #front > #tangle,
+[data-scene=home] #front > #lists { display: block; }
 [data-scene=more] #front > #tube { display: none; }
 
 /* --- the car, and anything else that is wider than it is high */
 
-[data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) round(20vh, 1px); }
+[data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'well lists lists' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) 64px round(20vh, 1px); }
 /* Where to turn, or what is wrong, is worth more than what plays. */
 :is([data-tube=nav], [data-tube=warn]) #front { --high: round(var(--news), 1px); }
 /* The owner has no keys: the red one is as big as they would have been. */
-[data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'talk talk keys'; }
+[data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'well lists lists' 'talk talk keys'; }
 [data-scene=more] #front { grid-template-areas: 'more more more' 'keys keys talk'; grid-template-rows: minmax(0, 1fr) round(22vh, 1px); }
 [data-scene=talk] #front { grid-template-areas: 'tube tube tube' 'well cancel talk'; grid-template-rows: round(52vh, 1px) minmax(0, 1fr); }
 [data-scene=talk][data-long] #front { grid-template-rows: round(64vh, 1px) minmax(0, 1fr); }
@@ -97,8 +98,8 @@
   #cancel { font-size: 36px; }
   #cancel svg { height: 52px; }
   #more.keys .key { font-size: 34px; }
-  [data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport transport' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) round(13.5vh, 1px) round(19vh, 1px); }
-  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport transport' 'talk talk keys'; }
+  [data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport lists' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) round(13.5vh, 1px) round(19vh, 1px); }
+  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport lists' 'talk talk keys'; }
   [data-scene=home] #front > #earlier { display: block; }
   [data-scene=talk] #front { grid-template-columns: minmax(0, 1fr) minmax(0, 17%) minmax(0, 18%); }
   #tube { padding: 12px 18px; }
@@ -113,8 +114,8 @@
   #front { --pad: 10px; --gap: 10px; --time: 156px; --news: 176px; grid-template-columns: minmax(0, 1fr) 136px; }
   #talk:not(.low, .stop) svg { width: 36px !important; }
   #tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  [data-scene=home] #front { grid-template-areas: 'tube tube' 'well well' 'transport transport' 'keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) 76px 88px; }
-  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube' 'well well' 'transport transport' 'talk keys'; }
+  [data-scene=home] #front { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 132px; grid-template-areas: 'tube tube tube' 'well well well' 'transport transport transport' 'keys lists talk'; grid-template-rows: var(--high) minmax(0, 1fr) 76px 88px; }
+  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well well well' 'transport transport transport' 'talk talk talk' 'keys keys lists'; grid-template-rows: var(--high) minmax(0, 1fr) 76px 76px 64px; }
   [data-scene=more] #front { grid-template-areas: 'more more' 'keys keys'; grid-template-rows: minmax(0, 1fr) 88px; }
   [data-scene=more] #front > #talk, #tabs [data-with=recent] { display: none; }
   #more.keys .key { font-size: 22px; }
@@ -154,7 +155,7 @@
   #front { --pad: 12px; --gap: 12px; --time: 172px; --news: 204px; grid-template-columns: 84px minmax(0, 1fr); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   [data-scene=talk] #front { grid-template-columns: 34% minmax(0, 1fr); }
   #tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  [data-scene=home] #front { grid-template-areas: 'tube tube' 'well well' 'transport transport' 'keys keys' 'settings talk'; grid-template-rows: var(--high) minmax(0, 1fr) 80px calc(var(--rows) * 104px - 12px) 108px; }
+  [data-scene=home] #front { grid-template-columns: 84px minmax(0, 1fr) 104px; grid-template-areas: 'tube tube tube' 'well well well' 'transport transport lists' 'keys keys keys' 'settings talk talk'; grid-template-rows: var(--high) minmax(0, 1fr) 80px calc(var(--rows) * 104px - 12px) 108px; }
   [data-scene=home] #front > #settings { display: block; }
   [data-scene=more] #front { grid-template-areas: 'more more' 'keys keys' 'talk talk'; grid-template-rows: minmax(0, 1fr) 92px 92px; }
   [data-scene=more] #front > #talk, #tabs [data-with=recent] { display: block; }

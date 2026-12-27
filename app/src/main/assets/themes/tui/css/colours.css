@@ -19,6 +19,8 @@
   --glow: var(--knob-glow);
   --lines: var(--knob-scanlines);
   --weight: 500;
+  --sheet: var(--bright);   /* Shifty's notepad, and what is on it */
+  --pencil: var(--ground);
 }
 
 [data-knob-phosphor=amber] {
@@ -57,6 +59,7 @@
   --ink: #11240f; --bright: #000000; --dim: #48594a; --faint: #8fa78c; --band: #11240f22;
   --loud: #0e6b1c; --on-loud: #f7fbef;
   --ask: #3a2fb0; --work: #b0440f; --good: #0f7328; --bad: #b4112a; --warn: #8a5200;
+  --sheet: #ffffff; --pencil: var(--ink);
 }
 [data-night=off][data-knob-day=paper][data-knob-phosphor=amber] { --stripe: #f3dfb0; --loud: #a35a00; --faint: #b39b63; }
 [data-night=off][data-knob-day=paper][data-knob-phosphor=claude] { --stripe: #eadfd3; --ground: #faf7f1; --loud: #c05f3f; --faint: #b0a497; }

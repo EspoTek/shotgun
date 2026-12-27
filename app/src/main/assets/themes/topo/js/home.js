@@ -1,5 +1,5 @@
 // The home screen: today's map, and what stands in its margin.
-import { fire, trig } from './pictures.js';
+import { fire, phones, trig } from './pictures.js';
 import { printMap } from './map.js';
 import { NAMES } from './names.js';
 import { $, changed, entry, escape, fit, fitLabels, rem, sample } from './small.js';
@@ -10,6 +10,8 @@ const root = document.documentElement;
 const { car } = window;
 
 export const talkTo = ({ theme }) => (theme.knobs.talk === 'trig' ? trig() : fire());
+/** At home it has headphones on while music plays. */
+export const atHome = state => talkTo(state) + (state.media && state.media.playing ? phones(state.theme.knobs.talk === 'trig' ? 10 : 0) : '');
 
 function corner(refusal, { nav, warnings }) {
   const news = refusal || warnings.join(' ');
@@ -25,6 +27,7 @@ function margin({ media, recent, theme }) {
     if (media) {
       box.innerHTML = `<div class="cover none">${car.icon('music')}</div>
         <div class="song"><div><b>${escape(media.title)}</b></div><span>${escape(media.artist || media.app || '')}</span></div>
+        <button class="plate lists" data-act="say" data-with="show my playlists">Playlists</button>
         <div class="controls">
           <button class="plate" data-act="media" data-with="previous" aria-label="Previous">${car.icon('previous')}</button>
           <button class="plate solid" data-act="media" data-with="toggle" aria-label="${media.playing ? 'Pause' : 'Play'}">${car.icon(media.playing ? 'pause' : 'play')}</button>
@@ -53,21 +56,24 @@ function cover(place, [first, ...rest]) {
 function legend({ shortcuts, theme }) {
   const isTall = innerWidth < innerHeight, isPhone = innerWidth / innerHeight < .6;
   // Two cards on the phone's map need the room of one row.
-  const most = isPhone ? ('both' in root.dataset ? 7 : 11) : isTall ? 2 : 7;
+  const most = isPhone ? ('both' in root.dataset ? 6 : 10) : isTall ? 2 : 6;
   if (!changed('legend', [shortcuts, most, innerWidth, innerHeight, theme.knobs.letters])) return;
   const shown = shortcuts.slice(0, most), box = $('legend');
-  const few = !isTall && shown.length < 4;
+  const few = !isTall && shown.length && shown.length < 3;
   root.toggleAttribute('data-bare', !shown.length);
-  root.toggleAttribute('data-full', isPhone && shown.length > 7);
+  root.toggleAttribute('data-full', isPhone && shown.length > 6);
   box.toggleAttribute('data-few', few);
-  box.innerHTML = shown.map(sample).join('') + `<button class="sample more"><i>${car.icon('map')}</i><span>More</span></button>`;
+  // The way to the playlists comes after the owner's own. Beside a map it is with what plays: there is no room for it here.
+  const lists = !isTall || isPhone ? `<button class="sample more lists" data-act="say" data-with="show my playlists"><i>${car.icon('music')}</i><span>Playlists</span></button>` : '';
+  box.innerHTML = shown.map(sample).join('') + lists + `<button class="sample more"><i>${car.icon('map')}</i><span>More</span></button>`;
   // The last one takes what is left of its row.
-  const across = isPhone ? 4 : isTall ? 3 : few ? 1 : 2, wide = across - shown.length % across;
+  const across = isPhone ? 4 : isTall ? 3 : few ? 1 : 2, before = shown.length + (lists ? 1 : 0), wide = across - before % across;
   box.lastElementChild.style.gridColumn = `span ${wide}`;
   box.style.setProperty('--across', across);
   // In a row by itself it needs only the height of a button.
-  box.style.gridTemplateRows = !isTall && wide === across && shown.length ? `repeat(${Math.ceil(shown.length / across)}, minmax(0, 1fr)) 7.6rem` : '';
+  box.style.gridTemplateRows = !isTall && wide === across && shown.length ? `repeat(${Math.ceil(before / across)}, minmax(0, 1fr)) 7.6rem` : '';
   box.lastElementChild.toggleAttribute('data-wide', wide > 1 || few);
+  if (few) box.querySelector('.lists').toggleAttribute('data-wide', true);
   box.lastElementChild.addEventListener('click', unfold);
   fitLabels(box.querySelectorAll('.sample:not([data-wide]) span'), { isEven: isPhone });
 }

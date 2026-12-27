@@ -33,6 +33,8 @@ export const poses = {
   working: { lift: 6, tilt: -5, eye: 0.72, lookX: 0.8, lookY: 0, brow: 2, worry: -0.7, mouthW: 15, mouthH: 7, smile: 0.2, tongue: 0, handL: [128, 296, 150, 'point'], bendL: -60, bendR: 66, mic: 0, glass: 1 },
   // A question for you, through the microphone.
   speaking: { lift: 6, tilt: -4, eye: 1.04, lookX: 0.7, brow: 14, mouthW: 38, mouthH: 34, smile: 0.5, handL: [14, 190, 40, 'open'], bendL: -40, handR: [286, 322, -34, 'hold'], bendR: 70, mic: 1.15, micTurn: -20 },
+  // The note is written down, and read out.
+  noting: { lift: 6, tilt: -4, eye: 1.04, lookX: 0.7, brow: 14, mouthW: 38, mouthH: 34, smile: 0.5, handL: [46, 326, 10, 'hold'], bendL: -40, handR: [286, 322, -34, 'hold'], bendR: 70, mic: 1.15, micTurn: -20 },
   // It worked!
   done: { up: 34, lift: 18, stride: 26, tilt: 5, wide: 0.97, tall: 1.05, glad: 1, brow: 14, mouthW: 47, mouthH: 40, smile: 1, handL: [20, 84, 24, 'open'], bendL: -44, handR: [384, 76, -24, 'open'], bendR: 44, mic: 0, blush: 1, hat: 16, cock: 10 },
   // It didn't: down on its bottom with a bump, and the hat all askew.

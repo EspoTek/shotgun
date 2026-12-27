@@ -55,6 +55,15 @@ const board = (p, x, y, w, h) => {
   }
   for (const a of [x + 4, x + w - 6]) for (const at of [0.16, 0.5, 0.84]) { p.rect(a, y + Math.round(h * at), 2, 2, '#'); p.dot(a, y + Math.round(h * at), '>'); }
 };
+/** A small board on two chains, from what is over it. */
+const hung = (p, x, y, w, h) => {
+  for (const a of [x + 8, x + w - 10]) for (let j = -2; j < 4; j++) p.rect(a, y + j, 2, 1, j & 1 ? '#' : '>');
+  slab(p, x, y + 3, w, h - 3, '#', [2, 1]);
+  slab(p, x + 1, y + 4, w - 2, h - 5, '<', [2, 1]);
+  p.rect(x + 3, y + 4, w - 6, 1, '>'); p.rect(x + 1, y + 6, 1, h - 9, '>'); p.rect(x + 3, y + h - 3, w - 6, 2, '|');
+  for (const [a, b, long] of [[3, .36, 5], [w - 9, .5, 6], [3, .78, 7], [w - 8, .82, 4]]) p.rect(x + a, y + Math.round(h * b), long, 1, ';');
+  for (const a of [x + 8, x + w - 10]) { p.rect(a, y + 6, 2, 2, '#'); p.dot(a, y + 6, '>'); }
+};
 /** The same warning tape as on any road. */
 const tape = (p, x, y, w, h) => {
   slab(p, x, y, w, h, '#', [1]);
@@ -86,11 +95,12 @@ const tail = (p, { x, y, w, h }, [to, head, feet], face, edge, clear) => {
   }
 };
 
-/** Any of them. `kind` is box, name, hole, board, tape, plain, main, yes, no or stop; `style` is for boxes; `mouth` is who a tail goes to. */
+/** Any of them. `kind` is box, name, hole, board, hung, tape, plain, main, yes, no or stop; `style` is for boxes; `mouth` is who a tail goes to. */
 export const frame = (p, { x, y, w, h }, kind, style, { pressed = false, mouth = null, clear = 0 } = {}) => {
   if (kind === 'box') { BOXES[style](p, x, y, w, h); if (mouth) tail(p, { x, y, w, h }, mouth, 'E', 'J', clear); }
   else if (kind === 'name') { slab(p, x, y, w, h, '#', [2, 1]); slab(p, x + 1, y + 1, w - 2, h - 2, '$', [2, 1]); p.rect(x + 2, y + h - 2, w - 4, 1, '!'); }
   else if (kind === 'board') board(p, x, y, w, h);
+  else if (kind === 'hung') hung(p, x, y, w, h);
   else if (kind === 'tape') tape(p, x, y, w, h);
   else if (kind === 'hole') { slab(p, x, y, w, h, '#', [1]); p.rect(x + 1, y + 1, w - 2, h - 2, 'L'); }
   else { key(p, x, y, w, h, kind, pressed); if (mouth) tail(p, { x, y, w, h }, mouth, KEYS[kind][0], KEYS[kind][0], clear); }

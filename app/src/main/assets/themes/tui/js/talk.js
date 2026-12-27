@@ -220,6 +220,9 @@ function working(page, state) {
   return update;
 }
 
+/** Where he holds the pad that a note has just been written on: from his snout, or up in his feet when it's done. */
+const padFor = ({ command, phase }) => (command?.kind === 'note' ? { pad: phase === 'done' ? [-3, 4] : [-3, 9] } : {});
+
 // --- something is read out that asks for nothing
 
 function telling(page, state) {
@@ -233,7 +236,7 @@ function telling(page, state) {
     // The driver hears it, so in the car as much of it as can be large will do.
     write(told, voice.text, { ...space(told), sizes: car.still ? [2] : [2, 1] });
     speak(text, waves, perch);
-    shifty.go(perch, 'speak');
+    shifty.go(perch, 'speak', padFor(voice));
   };
   return () => {};
 }
@@ -275,7 +278,7 @@ function outcome(page, state) {
     if (words) write(text, words, { ...space(text), sizes: [2, 1] });
     if (lit && happy) praise(page, panel, egg ?? { lights: inLights(voice, media), behind: SUITS[voice.command?.kind] ?? 'stars' }, lights);
     else if (lit) blame(panel, voice.command);
-    shifty.go(perch, egg?.pose ?? (happy ? 'cheer' : voice.command ? 'tilt' : 'puzzled'));
+    shifty.go(perch, egg?.pose ?? (happy ? 'cheer' : voice.command ? 'tilt' : 'puzzled'), good && !egg ? padFor(voice) : {});
     if (egg?.says) shifty.say(egg.says);
   };
   return () => {};

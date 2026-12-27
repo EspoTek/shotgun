@@ -2,7 +2,7 @@
 // all of them. What a gag draws goes in the #gag layer, or is pinned to the star's own body; `clear` takes all of
 // it away. On the phone the parts of it come in one after the other, once.
 import { friend } from './crew.js';
-import { shades } from './figures.js';
+import { notepad, shades } from './figures.js';
 import { arrive, depart } from './frame.js';
 import { inked, flat, stroke, oval, clip, name } from './ink.js';
 import { play } from './sound.js';
@@ -69,11 +69,10 @@ const gags = {
     play('toot');
   },
 
-  /** The note is a sticker, and it is stuck well and truly: on the star. */
+  /** The note is on its pad, and the pad is stuck well and truly: on the star. */
   note({ star }) {
     star.act('proud');
-    star.puppet.pin(`<g transform="translate(286 268) rotate(9) scale(.94) translate(-98 -90)">${inked('M10,14L176,6L186,132C160,138 150,146 138,168L18,172Z', 'c2', 10)}${inked('M138,168C140,148 152,136 186,132Z', 'piped', 6)}`
-      + `${stroke('M36,50C56,40 60,60 82,48C100,40 112,56 150,44M36,82C60,72 72,92 96,80C116,72 130,86 156,78M38,114C58,106 70,122 104,112', 10)}</g>`);
+    star.puppet.pin(`<g transform="translate(286 268) rotate(9) scale(.94) translate(-98 -90)">${notepad}</g>`);
     play('stamp');
   },
 
@@ -128,6 +127,14 @@ export const gag = (kind, about) => {
   shown = about.star;
   gags[kind in gags ? kind : 'other'](about);
   document.body.toggleAttribute('data-stage', onStage.includes(kind) && (kind !== 'thread' || about.w > about.h));
+};
+
+/** Before that, while the note is read out, the star has the pad in its hand. */
+export const reading = star => {
+  clear();
+  shown = star;
+  star.act('noting');
+  star.puppet.pin(`<g transform="translate(94 292) rotate(-10) scale(.74) translate(-98 -90)">${notepad}</g>`);
 };
 
 export const clear = () => {

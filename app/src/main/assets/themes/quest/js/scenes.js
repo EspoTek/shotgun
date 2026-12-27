@@ -1,9 +1,9 @@
 // The pictures: one for each phase, put together from the land (js/worlds.js), the cast and the props. Each is drawn once, whole, and stays as it is.
 // `room` is the part of the sheet that no box covers: { x, y, w, h }. Everything is placed by it, so that a scene suits every screen.
-// At home something hangs over it: `under` is where that ends. While a command goes on, `corner` is the button at its top left. What a scene returns is where those stand who say something: [x, head, feet].
+// At home something hangs over it: `under` is where that ends, and `lists` is the small board that hangs a little lower. While a command goes on, `corner` is the button at its top left. What a scene returns is where those stand who say something: [x, head, feet].
 import { chance, Pen } from './paint.js';
 import { figure, HEROES } from './cast.js';
-import { alarm, fire, gate, lute, puffs, trumpet, wagon } from './props.js';
+import { alarm, fire, gate, lute, pad, puffs, trumpet, wagon } from './props.js';
 import { ITEMS } from './items.js';
 import { glow, land } from './worlds.js';
 
@@ -20,12 +20,12 @@ const posts = (p, post, floor) => { for (const x of [post.x + 14, post.x + post.
 const asleep = (p, x, y, size) => { for (const [a, b, big] of [[20, -42, false], [28, -52, true]]) p.part(() => p.rows(big ? ['wwwww', '...w.', '..w..', '.w...', 'wwwww'] : ['wwww', '..w.', '.w..', 'wwww'], x + a * size, y + b * size)); };
 
 /** The party on its way, under a sign if `post` is one. There can be very little room for it, and then the wagon is far off, but whole. */
-const travelling = (p, { room, under, hero, world, night, post }) => {
-  const floor = room.y + room.h, free = floor - under, size = Math.max(0.34, Math.min(1.1, (free - 6) / 67, room.w / 170)), x = room.x + room.w * 0.52, y = floor - 7;
+const travelling = (p, { room, under, hero, world, night, post, media, lists }) => {
+  const floor = room.y + room.h, free = floor - under, size = Math.max(0.34, Math.min(1.1, (free - 6) / 67, room.w / 170)), x = Math.min(room.x + room.w * 0.52, lists ? lists.x - 68 * size : p.w), y = floor - 7;
   land(p, world, { horizon: Math.round(floor - Math.min(44, 26 + free * 0.3)), floor, way: floor - 24, deep: 20, night, to: free > 60 ? p.w : 0 });
   if (post) posts(p, post, floor);
   puffs(p, [[-76, -6, 0.9], [-92, -13, 0.7], [-105, -5, 0.5]].map(([a, b, r]) => [x + a * size, y + b * size, r * size]), 'wwc', 'm');
-  wagon(p, x, y, { party: [hero, null, ...others(hero).slice(1)], night, size });
+  wagon(p, x, y, { party: [hero, null, ...others(hero).slice(1)], night, size, phones: Boolean(media && media.playing) });
   return {};
 };
 
@@ -44,7 +44,7 @@ const bard = (p, x, y, size, playing, narrow) => {
  * With directions to follow, or without room for a camp, they are on their way.
  */
 const idle = (p, how) => {
-  const { room, under, hero, world, night, media, post } = how, floor = room.y + room.h, free = floor - under, narrow = room.w < 250;
+  const { room, under, hero, world, night, media, post, lists } = how, floor = room.y + room.h, free = floor - under, narrow = room.w < 250;
   // The wagon with its luggage is 66 high and stands a little back, so it takes 73. How wide they all are depends on who is there.
   const size = Math.min(1.36, free / 73, room.w / (narrow ? media ? 206 : 172 : media ? 286 : 250));
   if (post || size < (narrow ? 0.5 : 0.6)) return travelling(p, how);
@@ -55,12 +55,12 @@ const idle = (p, how) => {
   const horizon = Math.round(floor - 30 - 19 * size), heads = floor - 72 * size;
   land(p, world, {
     horizon, floor, night, way: horizon + 9, deep: Math.max(12, Math.round(13 * size)), clouds: under + 12, house: narrow || horizon - 18 < under ? null : media ? stands + (sings - stands) * 0.62 : stands + 34 * size,
-    light: heads - under > 24 ? [Math.round(left + room.w * (narrow ? 0.72 : 0.8)), Math.round(Math.max(under + 17, heads - 34))] : null,
+    light: heads - under > 24 ? [Math.round(left + room.w * (lists && (narrow || !media) ? 0.36 : narrow ? 0.72 : 0.8)), Math.round(Math.max(under + 17, heads - 34))] : null,
   });
   if (burns && night) glow(p, burns, floor - 5, (low ? 40 : 78) * size, (low ? 9 : 19) * size);
   wagon(p, parked, floor - 7, { party: others(hero), night, size });
   if (burns) fire(p, burns, floor - 3, size * 0.9, low);
-  figure(p, hero, stands, floor - 3, { pose: 'proud', size });
+  figure(p, hero, stands, floor - 3, { pose: 'proud', size, phones: Boolean(media && media.playing) });
   if (media) bard(p, sings, floor - 3, size, media.playing, narrow);
   return { hero: [stands + 6 * size, floor - 62 * size, floor - 1], bard: media && media.playing ? [sings - 6 * size, floor - 60 * size, floor - 1] : null };
 };
@@ -102,7 +102,7 @@ const speaking = (p, { room, hero, world, night, asked, item, corner }) => {
   land(p, world, { horizon: Math.round(floor - 46), floor, way: floor - 27, deep: 22, night, to: room.x + room.w });
   // The hero stands behind the bar, as one does.
   const left = floor - tall(hero) * size < corner.y + corner.h ? corner.x + corner.w : room.x, waits = Math.min(hut - 66 * size, Math.max(left + 20 * size, hut - 104 * size));
-  const him = () => figure(p, hero, waits, floor - (asked ? 11 : 4), { size: size * 0.95, pose: asked ? 'stand' : 'proud', mouth: asked ? 'small' : 'smile' });
+  const him = () => figure(p, hero, waits, floor - (asked ? 11 : 4), { size: size * 0.95, pose: asked ? 'stand' : 'proud', mouth: asked ? 'small' : 'smile' }, !asked && item === 'note' ? b => { pad(b, 17, -17); b.part(() => b.oval(13, -18, 3.2, 2.6, 'ad')); } : null);
   if (asked) him();
   gate(p, hut, floor - 9, { size, down: asked, reach: Math.min(hut - 40 * size - room.x + 4, 100 * size), flip: true, item: item && thing(item) });
   if (!asked) him();
@@ -124,7 +124,7 @@ const done = (p, { room, hero, item }) => {
   if (room.w > 150) { figure(p, crowd[0], x - near, y - 8, { size: size * 0.8, pose: 'cheer', eyes: 'happy', mouth: 'open' }); figure(p, crowd[1], x + near, y - 8, { size: size * 0.8, pose: 'cheer', eyes: 'happy', mouth: 'open', flip: true }); }
   if (room.w > 230) { figure(p, crowd[2], x - wide, y - 1, { size: size * 0.86, pose: 'wave', eyes: 'happy', mouth: 'open' }); figure(p, 'fox', x + wide, y - 1, { size: size * 0.86, pose: 'wave', eyes: 'happy', mouth: 'open', flip: true }); }
   figure(p, hero, x, y, { size, pose: 'hold', eyes: 'happy', mouth: 'open' });
-  p.light(() => p.rows(thing(item), x - 12, top - 12));
+  if (item === 'note') pad(new Pen(p, x, top + 15 * size, size * 1.3), 0, 0, true); else p.light(() => p.rows(thing(item), x - 12, top - 12));
   for (const [a, b, r] of [[-29, -8, 4], [29, -13, 3], [-31, 12, 2], [30, 10, 4]]) p.part(() => spark(p, Math.round(x + a * size), Math.round(top + b * size), r), 'Y');
 };
 

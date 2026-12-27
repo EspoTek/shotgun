@@ -39,9 +39,13 @@ export const home = {
     const facts = h('div.facts');
     const perch = h('i.perch');
     const hero = h('div.shown');
-    parts.hero.append(hero, facts, perch);
+    // Beside a map there is no room for it, and by the clock only while the clock is there.
+    const lists = shortcut({ icon: 'music', label: 'Playlists', say: 'show my playlists' }, tall ? grid.cols / 4 - 1.5 : 99);
+    lists.classList.add('lists');
+    const byClock = grid.shape === 'car' && !state.nav && !state.warnings.length;
+    parts.hero.append(hero, facts, byClock ? lists : '', perch);
     const settle = () => {
-      shifty.go(perch, poseFor(state));
+      shifty.go(perch, poseFor(state), { phones: Boolean(state.media?.playing) });
       if (poseFor(state) === 'asleep') shifty.say('z Z z');
     };
     // When he keeps out of sight, the clock is where he is found, on the phone.
@@ -117,10 +121,10 @@ export const home = {
       parts.media.classList.toggle('paused', Boolean(media && !media.playing));
       parts.media.classList.toggle('empty', !media);
       if (media) {
-        slot(parts.media, [media.title, media.artist, media.art, media.app, media.playing, media.duration], () => playing(media));
+        slot(parts.media, [media.title, media.artist, media.art, media.app, media.playing, media.duration], () => playing(media, tall && lists));
         const track = parts.media.querySelector('.track');
         if (track && s.theme.knobs.shifty === 'everywhere' && !track.querySelector('canvas')) small = new Small(track);
-      } else slot(parts.media, lately, () => (quiet(s) ? [] : log(s.recent, grid.cols, 5)));
+      } else slot(parts.media, lately, () => (quiet(s) ? [tall && lists] : [log(s.recent, grid.cols, 5), tall && lists].flat()));
       drawTrack();
       slot(parts.keys, s.shortcuts, () => shortcuts(parts.keys, s.shortcuts, openMenu));
       // As many rows as are left under everything else: known only once it is on the screen.
@@ -176,7 +180,7 @@ function warning(warnings) {
   return h('p.warning.warn', {}, icon('warning', 16), h(`b.x${size}`, {}, lines.join('\n')));
 }
 
-function playing(media) {
+function playing(media, lists) {
   const { shape } = grid;
   // As tall as what is beside it.
   const coverCells = { car: 4 + grid.key * 2, tall: 8, split: 0 }[shape];
@@ -210,6 +214,7 @@ function playing(media) {
       h('button.key', { do: 'media', arg: 'previous', 'aria-label': 'Previous' }, icon('previous', 12)),
       h('button.key.solid.toggle', { do: 'media', arg: 'toggle', 'aria-label': media.playing ? 'Pause' : 'Play' }, icon(media.playing ? 'pause' : 'play', 12)),
       h('button.key', { do: 'media', arg: 'next', 'aria-label': 'Next' }, icon('next', 12)),
+      lists,
     ),
   ];
 }

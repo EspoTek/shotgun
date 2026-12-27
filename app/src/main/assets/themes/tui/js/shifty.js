@@ -5,6 +5,7 @@
 import { HEIGHT, PAD, WIDTH, paint } from './pose.js';
 import { chirp } from './sound.js';
 import { grid } from './grid.js';
+import { paintThings } from './things.js';
 
 const WALK_MS = 300;
 const some = (list) => list[Math.floor(Math.random() * list.length)];
@@ -58,10 +59,18 @@ class Shifty extends Tapir {
     this.at = null;
     this.herd = [];
     this.pokes = [];
+    this.things = {};
   }
 
-  /** Goes to a perch and takes up a pose there, or out of sight without one. */
-  go(perch, pose) {
+  /** With what he has on or holds over him. */
+  show(pose) {
+    super.show(pose);
+    paintThings(this.context, this.things, pose);
+  }
+
+  /** Goes to a perch and takes up a pose there, or out of sight without one. `things` is { phones } or { pad }: js/things.js. */
+  go(perch, pose, things = {}) {
+    this.things = things;
     this.quiet();
     this.stop();
     this.herd.splice(0).forEach((calf) => calf.canvas.remove());

@@ -16,6 +16,7 @@ const [back, toggle, on] = by('transport').children;
 back.innerHTML = cap('previous');
 on.innerHTML = cap('next');
 by('settings').innerHTML = cap('settings');
+by('lists').innerHTML = cap('music', 'Playlists');
 
 /** The red key, by what is going on. */
 function talk({ alarm, voice }, scene) {
@@ -48,7 +49,7 @@ function transport({ media }) {
 
 /** How many keys go in a row of the home screen, and how many rows, with 12 pixels between them and none too small to hit. */
 function grid(el) {
-  const across = Math.floor((el.clientWidth + 12) / (76 + 12)), down = Math.max(1, Math.floor((el.clientHeight + 12) / (76 + 12)));
+  const across = Math.max(1, Math.floor((el.clientWidth + 12) / (76 + 12))), down = Math.max(1, Math.floor((el.clientHeight + 12) / (76 + 12)));
   return { across, down };
 }
 
@@ -114,5 +115,5 @@ export function show(state, scene) {
   cancel(state);
   transport(state);
   answers(state);
-  if (scene === 'home') shortcuts(state);
+  if (scene === 'home') { shortcuts(state); shrink(by('lists')); }
 }

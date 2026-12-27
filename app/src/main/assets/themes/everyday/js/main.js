@@ -18,6 +18,9 @@ const { car } = window;
 // Set out by hand: chance makes clumps.
 document.getElementById('stars').innerHTML = [[43, 5], [63, 3], [55, 9], [62, 27], [97, 5], [95.5, 31]].map(([x, y], i) => `<i style="left:${x}vw;top:${y}vh;scale:${[1, .7, 1.25][i % 3]}"></i>`).join('');
 
+/** A note has just been taken, rather than asked for. */
+const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
+
 const sceneFor = ({ alarm, voice }) => (alarm ? 'alarm' : voice.phase !== 'idle' ? voice.phase : more.open() ? 'more' : 'home');
 
 // The one mark that shows the driver is heard: the light inside the sun.
@@ -37,6 +40,7 @@ function show() {
   paint(state);
   moon.rise(new Date());
   root.dataset.scene = scene;
+  root.toggleAttribute('data-noted', isNoted(state.voice));
   land.draw(state, scene);
   home.show(state, refusal);
   talk.show(state, scene);

@@ -18,7 +18,7 @@ const doughnut = () => {
     mouth: [201, 216], mouthSize: 1, hole: true,
     cheeks: [[112, 196], [292, 194]],
     ears: [[70, 158], [331, 156]], ear: 'dough',
-    arms: [[66, 226], [335, 224]], hips: [[158, 326], [244, 326]], shoe: 'c3',
+    arms: [[66, 226], [335, 224]], hips: [[158, 326], [244, 326]], shoe: 'c3', front: own(),
     hat: [262, 66, 26],
   };
 };
@@ -40,7 +40,7 @@ const icecream = () => {
     mouth: [202, 196], mouthSize: 0.86,
     cheeks: [[118, 186], [288, 184]],
     ears: [[92, 140], [314, 138]], ear: 'scoop',
-    arms: [[84, 212], [320, 210]], hips: [[176, 306], [226, 306]], shoe: 'c1',
+    arms: [[84, 212], [320, 210]], hips: [[176, 306], [226, 306]], shoe: 'c1', front: own('translate(0 -14)'),
     hat: [256, 56, 24],
   };
 };
@@ -59,7 +59,7 @@ const jelly = () => {
     mouth: [201, 246], mouthSize: 0.95,
     cheeks: [[116, 226], [286, 224]],
     ears: [[84, 180], [318, 178]], ear: 'jelly',
-    arms: [[74, 250], [328, 248]], hips: [[150, 330], [252, 330]], shoe: 'c5',
+    arms: [[74, 250], [328, 248]], hips: [[150, 330], [252, 330]], shoe: 'c5', front: own('translate(18 34) scale(.91)'),
     hat: [246, 88, 16], loose: true,
   };
 };
@@ -67,6 +67,17 @@ const jelly = () => {
 /** The DJ's sunglasses. The star gets a pair too when the music starts (js/gags.js). */
 export const shades = inked('M118,140C140,132 176,134 200,146C224,132 262,130 286,138C290,142 288,148 286,152C288,180 270,200 244,198C220,196 208,180 204,164C200,162 198,162 196,164C192,182 180,198 156,198C132,198 118,178 118,154C114,150 114,144 118,140Z', 'pupil', 8)
   + stroke('M136,152L152,182M156,150L166,168M226,152L242,182M246,150L256,168', 7, 'c3');
+
+/** Headphones, for a head that is widest at 160 and has its top at 50. The band's and the cups' colours. */
+const phones = (band, cups) => `<g class="phones">${stroke('M68,160C70,92 128,52 204,50C282,52 334,92 334,160', 25)}${stroke('M68,156C72,94 130,57 204,55C280,57 330,94 333,156', 13, band)}`
+  + `${inked('M52,150C70,142 88,152 90,186C92,220 78,232 60,228C36,222 30,160 52,150Z', cups, 10)}${inked('M350,150C332,142 314,152 312,186C310,220 324,232 342,228C366,222 372,160 350,150Z', cups, 10)}</g>`;
+/** The star has a pair of its own for when there is music (js/main.js). `at` puts it on its head. */
+const own = (at = '') => `<g class="own" transform="${at}">${phones('c3', 'c2')}</g>`;
+
+/** A pad with a spiral, and something written on it: 190 wide and 176 high. */
+export const notepad = `${inked('M10,14L176,6L186,132C160,138 150,146 138,168L18,172Z', 'c2', 10)}${inked('M138,168C140,148 152,136 186,132Z', 'piped', 6)}${inked('M10,14L176,6L178,34L11,42Z', 'c1', 8)}`
+  + `${stroke('M36,70C56,60 60,80 82,68C100,60 112,76 150,64M36,100C60,90 72,110 96,98C116,90 130,104 156,96M38,130C58,122 70,138 104,128', 10)}`
+  + [34, 64, 94, 124, 154].map((x, i) => `${stroke(`M${x},${30 - i * 1.4}V${-6 - i * 1.4}`, 11)}${stroke(`M${x},${29 - i * 1.4}V${-5 - i * 1.4}`, 4, 'glove')}`).join('');
 
 /** The DJ. Seen from the waist up, behind the decks. */
 const cupcake = () => {
@@ -86,8 +97,7 @@ const cupcake = () => {
     cheeks: [[114, 206], [290, 204]],
     arms: [[86, 262], [314, 260]],
     front: `<g class="shades">${shades}</g>`
-      + `<g class="phones">${stroke('M68,160C70,92 128,52 204,50C282,52 334,92 334,160', 25)}${stroke('M68,156C72,94 130,57 204,55C280,57 330,94 333,156', 13, 'c2')}`
-      + `${inked('M52,150C70,142 88,152 90,186C92,220 78,232 60,228C36,222 30,160 52,150Z', 'c1', 10)}${inked('M350,150C332,142 314,152 312,186C310,220 324,232 342,228C366,222 372,160 350,150Z', 'c1', 10)}</g>`,
+      + phones('c2', 'c1'),
     hat: [200, 40, 0],
   };
 };

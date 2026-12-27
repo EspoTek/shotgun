@@ -36,6 +36,9 @@ ink-shape { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 
 header .bean i svg { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 #toys { --bean: var(--c2); }
+/* The way to the playlists, under the clock. */
+#lists { --bean: var(--c3); position: absolute; left: calc(10 * var(--u)); top: calc(var(--top) + 60 * var(--u)); width: calc(112 * var(--u)); height: calc(74 * var(--u)); }
+#lists i svg { width: calc(32 * var(--u)); height: calc(32 * var(--u)); } #lists span { font-size: calc(21 * var(--u)); }
 #settings { --bean: var(--c3); }
 #cancel { --bean: var(--no); }
 #hush { margin-right: auto; --bean: var(--c2); width: calc(128 * var(--u)); flex-direction: row; gap: calc(4 * var(--u)); }
@@ -231,6 +234,7 @@ body:not([data-scene=working]) .puffs { scale: 0; }
 
 #star { position: absolute; left: 0; top: 0; z-index: 0; transform-origin: 50% 100%; }
 #star .puppet { width: 100%; }
+#star:not([data-phones]) .own { display: none; }
 #star:disabled { cursor: default; }
 
 /* --- the land --- */

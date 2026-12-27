@@ -1,0 +1,30 @@
+/* The small things: headphones on the cassette while it plays, the pad a note was written on, and the key to the playlists. */
+
+.phones { display: none; }
+[data-scene=home][data-media=playing] .phones { display: block; }
+
+/* A legal pad, in the owner's own handwriting. */
+#pad {
+  display: none; position: relative; rotate: 2deg; height: 88cqh; aspect-ratio: 1.15; max-width: 44cqw; padding: 17cqh 6px 5px 16cqh; overflow: hidden; border-radius: 2px 2px 5px 5px; color: #17203c;
+  --sheet: #f8e88a; box-shadow: 0 0 0 1px #0006, 0 5px 10px #000b;
+  background: linear-gradient(90deg, #0000 11cqh, #d2563f 11cqh calc(11cqh + 1.5px), #0000 0), linear-gradient(#8f2a1c 0 11cqh, #0003 11cqh 13cqh, #0000 0),
+    repeating-linear-gradient(#0000 0 calc(var(--line, 26px) - 1.5px), #7fa3c4 calc(var(--line, 26px) - 1.5px) var(--line, 26px)) 0 17cqh, var(--sheet);
+}
+html[data-night=on] #pad { --sheet: #cdbb6a; color: #0c1226; }
+#pad p { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--hand), cursive; font-weight: 400; font-stretch: normal; line-height: 1.06; }
+html[data-noted] #pad { display: block; }
+html[data-noted][data-phase=done] #pad { margin-left: 3cqw; grid-area: 1 / 2; }
+html[data-noted][data-phase=speaking] #speaker { right: 46cqw; } html[data-noted][data-phase=speaking] #pad { position: absolute; right: 4cqw; top: 6cqh; }
+
+#lists { font-size: clamp(20px, 5.2vh, 30px); }
+#lists .cap { padding-top: 15px; }
+/* Low and wide, the sign and the word are side by side. */
+@media (min-aspect-ratio: 1) { #lists .cap { flex-direction: row; gap: .4em; } #lists svg { height: 1.25em; flex: none; } }
+/* There is no room for it under the keys of the tape when the display has something to say. */
+@media (min-aspect-ratio: 1) and (max-width: 899px) {
+  :is([data-tube=nav], [data-tube=warn])[data-scene=home] #front { grid-template-rows: var(--high) minmax(0, 1fr) 0 round(20vh, 1px); }
+  :is([data-tube=nav], [data-tube=warn])[data-scene=home] #front > #lists { display: none; }
+}
+@media (max-aspect-ratio: 1) { #lists { font-size: 20px; } }
+/* On the phone the cassette stands at the side of its cover, and moves in a little to have room for the pad on its left. */
+@media (max-aspect-ratio: 1) and (min-height: 600px) { [data-scene=home][data-media=playing] #well:not(:has(#cover[hidden])) #tape { margin-right: 15cqw; } }

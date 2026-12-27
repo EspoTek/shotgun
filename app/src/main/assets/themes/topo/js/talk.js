@@ -1,8 +1,8 @@
 // A talk. Each phase is another picture: rings round the fire, a compass, a remark in pencil, a flag on the summit, a closed road.
 import { seedOf } from './chance.js';
 import { printMap } from './map.js';
-import { barrier, compass, flag, hazard, pencil, ringed, underline } from './pictures.js';
-import { talkTo } from './home.js';
+import { barrier, compass, flag, hazard, notebook, pencil, ringed, underline } from './pictures.js';
+import { atHome, talkTo } from './home.js';
 import { $, changed, escape, fillRow, fit, fitLabels, nextSheet, rem } from './small.js';
 import { printModel } from './model.js';
 import { printRings } from './rings.js';
@@ -60,19 +60,24 @@ function waysOut(scene, { options }, { alarm }) {
   root.toggleAttribute('data-ways', $('ways').childElementCount > 0);
 }
 
+/** A note has just been taken, rather than asked for. */
+const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
+
 /** What stands at the summit, and what a tap on it does. */
-function spot(scene, { command, heard, prompt }, state) {
+function spot(scene, voice, state) {
+  const { command, heard } = voice, noted = isNoted(voice), playing = scene === 'home' && !!state.media && state.media.playing;
   const what = {
-    home: [() => talkTo(state), 'listen', 'Talk'],
+    home: [() => atHome(state), 'listen', 'Talk'],
     listening: [() => `${talkTo(state)}<span>That’s all</span>`, 'finish', 'That’s all'],
     // Another thing to find is in another direction.
     working: [() => compass([42, 68, 112, 146, 214, 248, 292, 318][seedOf(command ? command.kind + command.subject : heard) % 8]), '', ''],
-    speaking: [ringed, '', ''],
-    done: [flag, '', ''],
+    speaking: [noted ? notebook : ringed, '', ''],
+    done: [() => flag(noted), '', ''],
     failed: [() => '', '', ''],
     alarm: [hazard, 'stopAlarm', 'Stop'],
   }[scene];
-  if (!what || !changed('spot', [scene, what[1], state.theme.knobs.talk, scene === 'working' && command])) return;
+  root.toggleAttribute('data-noted', noted);
+  if (!what || !changed('spot', [scene, what[1], noted, playing, state.theme.knobs.talk, scene === 'working' && command])) return;
   const [picture, act, label] = what, el = $('spot');
   el.innerHTML = picture();
   el.disabled = !act;

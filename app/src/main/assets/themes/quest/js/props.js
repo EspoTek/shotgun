@@ -13,8 +13,8 @@ export const plaque = (paper, item, x, y) => {
   });
 };
 
-/** The station wagon, about 124 long, going to the right. `party` sits in it, the driver first. On its roof is a chest, or a plaque with an `item`. */
-export const wagon = (paper, x, y, { size = 1, party = [], eyes = 'open', mouth = 'smile', flat = false, hood = false, night = false, item = null } = {}) => {
+/** The station wagon, about 124 long, going to the right. `party` sits in it, the driver first, with headphones on if there are `phones`. On its roof is a chest, or a plaque with an `item`. */
+export const wagon = (paper, x, y, { size = 1, party = [], eyes = 'open', mouth = 'smile', flat = false, hood = false, night = false, item = null, phones = false } = {}) => {
   const p = new Pen(paper, x, y, size);
   // What is on the roof: a tent, a chest and a map.
   p.part(() => p.limb(-44, -58, -16, -58, 9, 9, 'lgG'));
@@ -37,7 +37,7 @@ export const wagon = (paper, x, y, { size = 1, party = [], eyes = 'open', mouth 
     if (i === 1) return;
     // Heads come up over the roof when they have a tall hat: that is how it goes with wizards.
     paper.within(p.X(at - 16), p.Y(-90), 32 * size, (90 - 28.5) * size);
-    inside(() => head(paper, who, p.X(at), p.Y(-26.5), { size: size * s, eyes, mouth }));
+    inside(() => head(paper, who, p.X(at), p.Y(-26.5), { size: size * s, eyes, mouth, phones: phones && !i }));
     paper.whole();
   });
   // The body: turquoise, with wood along the side.
@@ -63,6 +63,17 @@ export const trumpet = (paper, x, y, size = 1) => {
   p.part(() => { p.limb(-1, 0, 10, 4, 4, 5, 'wyY'); p.shape([8, 1, 22, -3, 33, -11, 40, -18, 46, -26, 46, 20, 40, 16, 26, 12, 8, 7], 'wyyYO'); });
   p.part(() => p.oval(50, -3, 11, 24, 'wyY'));
   p.part(() => p.oval(52, -3, 8, 20, 'OON'), 'Y');
+};
+
+/** A pad with a note on it, 18 wide and 23 high, held at the middle of its foot. `done` when there is a tick under the note. */
+export const pad = (p, x, y, done = false) => {
+  p.paper.light(() => {
+    p.part(() => p.rect(x - 9, y - 23, 18, 23, 'wwwc'));
+    p.rect(x - 9, y - 23, 18, 4, 'orR');
+    for (let i = 0; i < 4; i++) p.part(() => p.rect(x - 7 + i * 4, y - 25, 1.4, 4, 'a'));
+    for (const [down, long] of [[-16, 13], [-12.5, 11], [-9, done ? 5 : 13], [-5.5, done ? 4 : 7]]) p.rect(x - 6.5, y + down, long, 1.3, 'B');
+    if (done) p.part(() => { p.limb(x + 1, y - 6, x + 3.5, y - 3, 2.6, 2.6, 'lg'); p.limb(x + 3.5, y - 3, x + 9, y - 12, 2.6, 2.6, 'lg'); }, 'G');
+  });
 };
 
 /** The camp fire: as still as a photograph of one. When nobody sings any more it has burned down (`low`). */

@@ -35,6 +35,11 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 #settings:not([hidden]) { display: grid; place-items: center }
 #talk { flex: 0 1 auto; margin-left: auto; display: flex; align-items: center; gap: .7rem; height: 3.8rem; padding: 0 1.1rem .3rem .9rem; white-space: nowrap }
 
+/* The way to the playlists, on a board that hangs from the button to talk: over the camp, between the fire and who sings. */
+#lists { position: absolute; right: .9rem; top: 4.4rem; width: 6.2rem; height: 3.5rem; padding: .6rem 0 .1rem; display: grid; place-items: center; color: var(--on-own); white-space: nowrap }
+[data-shape=wide] #home:has(#song:not([hidden])) #lists { right: 7.2rem }
+.signed #lists { display: none }
+
 /* A sign takes the middle, and the button to talk is then only a microphone at the end of the row. */
 #signs { display: contents }
 #signs article { flex: 1; min-width: 0; display: flex; gap: .6rem; height: 7rem; padding: .7rem }
@@ -170,6 +175,7 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 }
 
 [data-shape=phone] {
+  & #home #lists { top: 4.6rem; right: .6rem }
   & #settings { left: auto; right: .6rem; height: 4rem }
   & #clock { flex-direction: row; justify-content: space-between; width: 9.8rem; height: 4rem; padding: 0 .5rem .3rem .7rem }
   & #signs { display: flex; flex-direction: column; gap: .6rem; top: 5.2rem; right: .6rem }
@@ -210,6 +216,7 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 
 /* Beside a map there is room for one thing at a time. */
 [data-shape=split] {
+  & #home #lists { top: 4.7rem; right: .4rem; width: 5.8rem; height: 3.2rem; padding: .4rem 0 0 }
   & #screen > main { padding: .3rem; gap: .6rem }
   & #clock, & #cancel { left: .3rem; top: .3rem }
 

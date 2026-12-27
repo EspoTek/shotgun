@@ -58,6 +58,7 @@ const home = (state, look) => {
   const count = bag(shortcuts, shape, look.across, most), full = count > { wide: 1, phone: 2, split: 2 }[shape];
   for (const [name, on] of Object.entries({ signed, both, full })) $('#home').classList.toggle(name, on);
   write('#talk b', shape === 'split' || signed ? 'Talk' : prompt(look));
+  $('#talk i').dataset.item = shape === 'split' && media && media.playing ? 'headphoned' : 'mic';
   if (media) $('#toggle').dataset.item = media.playing ? 'pause' : 'play';
   return ['idle', { media: media && { playing: media.playing }, says: { talk: signed || shape === 'split' ? null : 'hero', song: shape === 'phone' ? null : 'bard' } }];
 };

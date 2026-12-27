@@ -56,6 +56,9 @@ const scenes = {
 const isHello = s => s.voice.phase === 'done' && s.voice.command?.kind === 'theme' && s.themes.some(t => t.id === s.theme.id && t.name === s.voice.command.subject);
 const sceneOf = s => (isHello(s) ? (s.alarm ? 'alarm' : 'hello') : s.voice.phase !== 'idle' ? s.voice.phase : s.alarm ? 'alarm' : greeting ? 'hello' : 'idle');
 
+/** A note was taken and is read out: it isn't asked for any more. */
+const isRead = v => v.phase === 'speaking' && !v.prompt && v.command?.kind === 'note';
+
 /** The words in the bubble: what matters most is big. */
 const says = v => {
   if (v.phase === 'listening') return v.heard ? { big: v.heard, small: v.prompt || '' } : { big: v.prompt || words.quiet, small: '' };
@@ -109,7 +112,7 @@ let shown = null;           // the scene on screen; for something done, with its
 let greeting = false;       // the phone is saying hello
 
 const show = (s, before) => {
-  const v = s.voice, to = sceneOf(s), look = scenes[to], now = to === 'done' ? `done ${v.command?.kind}` : to, changed = now !== shown, was = shown, comes = !before;
+  const v = s.voice, to = sceneOf(s), look = scenes[to], now = to === 'done' ? `done ${v.command?.kind}` : isRead(v) ? 'note' : to, changed = now !== shown, was = shown, comes = !before;
   shown = now;
   // What couldn't be done was said long enough.
   if (before) trouble = '';
@@ -131,7 +134,8 @@ const show = (s, before) => {
   if (to !== 'listening') star.hear(0);
 
   if (changed) gags.clear();
-  if (to === 'idle') star.act(s.media?.playing ? 'dance' : 'home'); else if (changed && look.pose) star.act(look.pose);
+  if (to === 'idle') star.act(s.media?.playing ? 'dance' : 'home'); else if (changed && now === 'note') gags.reading(star); else if (changed && look.pose) star.act(look.pose);
+  $('star').toggleAttribute('data-phones', to === 'idle' && !!s.media?.playing);
   // The phone's first picture is under the theme before it for a moment: the star waits for that, and for its name.
   if (to === 'hello' && comes && !car.still) setTimeout(() => { if (shown === 'hello') place('hello'); }, FADE + 160); else place(look.mode);
   if (changed && to === 'done') {
@@ -177,6 +181,7 @@ const buttons = s => {
   const gone = (id, yes) => $(id).classList.toggle('gone', yes);
   gone('cancel', !busy);
   gone('toys', talks || (!!s.alarm && !open));
+  gone('lists', talks || !!s.alarm || open || body.dataset.mode !== 'home');
   gone('settings', talks || !!s.alarm || open);
   gone('hush', !ringing);
   gone('clock', ringing);

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/grid.css">
 <link rel="stylesheet" href="css/parts.css">
 <link rel="stylesheet" href="css/letter.css">
+<link rel="stylesheet" href="css/extras.css">
 <script src="/_sdk/shotgun.js"></script>
 <script type="module" src="js/main.js"></script>
 
@@ -33,16 +34,22 @@
       <nav id="buttons"></nav>
     </header>
 
-    <p id="who"><img alt=""><span></span></p>
+    <p id="who"><img alt=""><svg class="pad" viewBox="0 0 100 100" aria-hidden="true"><use href="#pad"/></svg><span></span></p>
     <h1 id="headline" class="set"></h1>
     <p id="reason"></p>
     <button class="word" id="cancel" data-act="cancel"><span class="set"></span></button>
 
+    <button class="word" id="lists" data-act="say" data-with="show my playlists"><span class="set"></span></button>
+
     <!-- One dot listens, two speak, three are at work. The last is the button. -->
     <i class="dot" id="third" aria-hidden="true"></i>
-    <i class="dot" id="second" aria-hidden="true"></i>
+    <i class="dot" id="second" aria-hidden="true"><svg class="pad" viewBox="0 0 100 100"><use href="#pad"/></svg></i>
     <button class="dot" id="dot" data-meter><span class="set"></span></button>
+    <!-- What the button wears while music plays, round or square as it is. -->
+    <svg id="phones" viewBox="-50 -50 100 100" aria-hidden="true"><g class="gap"><path class="round" d="M-52 0A52 52 0 0 1 52 0"/><path class="square" d="M-52 0V-46Q-52-52-46-52H46Q52-52 52-46V0"/></g><path class="round" d="M-52 0A52 52 0 0 1 52 0"/><path class="square" d="M-52 0V-46Q-52-52-46-52H46Q52-52 52-46V0"/><rect x="-55.5" y="-17" width="13" height="38"/><rect x="42.5" y="-17" width="13" height="38"/></svg>
   </main>
+  <!-- A sheet with its holes and its turned corner, and four lines on it. -->
+  <svg hidden><symbol id="pad" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M10 4H90V72L66 96H10zM21 11h10v10H21zM37 11h10v10H37zM53 11h10v10H53zM69 11h10v10H69zM21 32h58v7H21zM21 47h58v7H21zM21 62h36v7H21zM21 77h28v7H21z"/><path class="fold" d="M66 96V72H90"/></symbol></svg>
 
   <nav id="answers"></nav>
   <section id="more"></section>
