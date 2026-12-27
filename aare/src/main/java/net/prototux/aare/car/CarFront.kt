@@ -10,6 +10,9 @@ interface CarFront {
     /** What is on the car's screen, all of it, from now until [hide]. [window] is the context of a window there. */
     fun show(window: Context, car: Car): View
 
+    /** The car shows it, as of now. It can take its time: seven seconds, on the owner's first drive. */
+    fun seen()
+
     /** The view [show] gave is gone from the screen. */
     fun hide()
 

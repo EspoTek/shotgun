@@ -59,9 +59,20 @@ class CarScreen(private val app: App) : CarFront, Host {
             addView(stage)
             addView(rail, FrameLayout.LayoutParams(rail.wide, FrameLayout.LayoutParams.MATCH_PARENT))
         }
+
+        /** Over all of it. Not when the link only dropped: that is in the middle of a drive. */
+        val opening: Opening? = if (isBack()) null else Opening(window, app.themes.current.value, onOver = ::opened).also(root::addView)
+
+        private fun opened(): Unit = root.removeView(opening)
     }
 
     private var shown: Shown? = null
+
+    /** When the car went, by [SystemClock.elapsedRealtime]. */
+    private var goneAt: Long? = null
+
+    /** A car that comes back this soon never really went. */
+    private fun isBack() = goneAt?.let { SystemClock.elapsedRealtime() - it < DROPPED_MS } == true
     private var isNight = true
 
     /** There is a car, and this is on it. */
@@ -76,16 +87,18 @@ class CarScreen(private val app: App) : CarFront, Host {
         now.stage.shown(true)
         arrange(now)
         // Directions that are running already, from before the link dropped or from the phone, belong here now.
-        val before = left?.takeIf { SystemClock.elapsedRealtime() - it.at < DROPPED_MS }?.map
+        val before = left.takeIf { isBack() }
         left = null
         (before ?: running())?.let { which -> now.scope.launch { bring(which) } }
         return now.root
     }
 
-    /** The map that was open when the car went, which may only have dropped the link. */
-    private class Left(val map: MapApp, val at: Long)
+    override fun seen() {
+        shown?.opening?.start()
+    }
 
-    private var left: Left? = null
+    /** The map that was open when the car went, which may only have dropped the link. */
+    private var left: MapApp? = null
 
     /** The map app that shows the way now, as far as it says. */
     private fun running() = app.live.state.value.nav?.let { nav -> MapApp.entries.firstOrNull { it.title == nav.app } }
@@ -105,7 +118,8 @@ class CarScreen(private val app: App) : CarFront, Host {
         // Half a sentence isn't acted on, and nobody is there to answer. What was agreed to is still done.
         if (app.actions.startedBy === this && needsDriver(app.live.state.value.voice)) app.conversation.cancel()
         gone.scope.cancel()
-        left = gone.which?.let { Left(it, SystemClock.elapsedRealtime()) }
+        left = gone.which
+        goneAt = SystemClock.elapsedRealtime()
         gone.map?.close(andApp = false)
         gone.stage.shown(false)
         gone.stage.close()
@@ -237,7 +251,6 @@ class CarScreen(private val app: App) : CarFront, Host {
         /** Shizuku starts a process for it, and the map app has to start too. */
         const val MAP_MS = 20_000L
 
-        /** A car that comes back sooner than this never really went. */
         const val DROPPED_MS = 5 * 60_000L
     }
 }

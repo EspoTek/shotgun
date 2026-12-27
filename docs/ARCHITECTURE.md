@@ -32,6 +32,7 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 - A link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off.
 - The wheel's voice button is a key like any other, and `Conversation.press` says what it means: while this listens, that was all; while a question is read out, that is cut short and the answer
   listened for (never the reading back of a message: what wasn't read out to its end isn't agreed to); while Gemini hears the driver, it is over; otherwise a fresh command. In a phone call it does nothing.
+- `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
 **The map** is the phone's own Google Maps or Waze, in an `AppView`: a helper that Shizuku runs as the shell makes a display for it that counts as unlocked (`ALWAYS_UNLOCKED`) and draws into the

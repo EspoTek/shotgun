@@ -206,6 +206,7 @@ class CarSession(
                 videoWatch.frameAt(SystemClock.elapsedRealtime())
                 if (projected) onKeyFrameNeeded()
             }
+            if (projected) main.post { if (!closed && display != null) front.seen() }
         }
 
         override fun onVideoFocusMessage(mode: VideoFocusMode, asked: Boolean) = Unit

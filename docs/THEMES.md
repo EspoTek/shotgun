@@ -200,7 +200,7 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 - CSS animations and transitions and `element.animate()` are at their end at once there, whatever a theme asks for. What a script moves is up to the theme: draw how it ends, and don't start a loop.
 - One mark, no larger than the microphone's button, may show that the driver is heard, by `level`, which comes in quarters and at most four times a second there. Put `data-meter` on it.
 - `--progress` moves on every ten seconds.
-- An entrance or an exit is for the phone. In the car the new theme is simply there.
+- An entrance or an exit is for the phone. In the car the new theme is simply there. The one exception isn't the theme's: when the car first shows Shotgun, the app rides in for two seconds, in the theme's `background` and `swatch`.
 - On the phone things may move, for a reason and briefly: in answer to a touch, or from one phase to the next. Not all the time, and nothing for its own sake.
 
 `tools/shoot.py` looks at every scene in the car for three seconds and says what `MOVES`. That has to be nothing.
