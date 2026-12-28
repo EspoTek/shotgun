@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
+import okio.ByteString.Companion.toByteString
+import java.security.SecureRandom
 
 /** What the owner has set. Kept in the app's own private storage, which no backup copies. Any thread. */
 class Settings(private val app: App) {
     /** All of it at one moment. */
-    data class Values(val androidLinkToken: String, val t3Webhook: String, val shortcuts: List<Shortcut>) {
-        /** Two of them are secrets, and this is what a log or a crash report would print. */
+    data class Values(val androidLinkToken: String, val t3Webhook: String, val t3Secret: String, val shortcuts: List<Shortcut>) {
+        /** Three of them are secrets, and this is what a log or a crash report would print. */
         override fun toString() = "Values(shortcuts=$shortcuts)"
     }
 
@@ -26,9 +28,13 @@ class Settings(private val app: App) {
         Values(
             androidLinkToken = kept.getString(LINK, null).orEmpty(),
             t3Webhook = kept.getString(T3, null).orEmpty(),
+            t3Secret = kept.getString(T3_SECRET, null) ?: ByteArray(32).also(SecureRandom()::nextBytes).toByteString().hex(),
             shortcuts = kept.getString(SHORTCUTS, null)?.let { Live.json.decodeFromString(it) } ?: firstShortcuts,
         ),
     )
+
+    // The secret may have been made just now.
+    init { if (!kept.contains(T3_SECRET)) change { it } }
 
     /** For whoever has to know when something changes. */
     val values = now.asStateFlow()
@@ -42,6 +48,9 @@ class Settings(private val app: App) {
     var t3Webhook: String
         get() = now.value.t3Webhook
         set(value) = change { it.copy(t3Webhook = value) }
+
+    /** What the requests to [t3Webhook] are signed with. Made here, once, and copied into T3 by the owner. A secret. */
+    val t3Secret: String get() = now.value.t3Secret
 
     /** The owner's buttons, at most [MOST_SHORTCUTS], in the order a theme shows them. */
     var shortcuts: List<Shortcut>
@@ -68,6 +77,7 @@ class Settings(private val app: App) {
             clear()
             putString(LINK, new.androidLinkToken)
             putString(T3, new.t3Webhook)
+            putString(T3_SECRET, new.t3Secret)
             putString(SHORTCUTS, Live.json.encodeToString(new.shortcuts))
         }
         now.value = new
@@ -78,6 +88,7 @@ class Settings(private val app: App) {
 
         private const val LINK = "androidLinkToken"
         private const val T3 = "t3Webhook"
+        private const val T3_SECRET = "t3Secret"
         private const val SHORTCUTS = "shortcuts"
 
         private val firstShortcuts = listOf(

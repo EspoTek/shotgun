@@ -43,6 +43,7 @@ const does = {
   allow: what => { if (what in state.permits) state = { ...state, permits: { ...state.permits, [what]: what === 'shizuku' ? 'ready' : true } }; else if (what === 'rival') state = { ...state, car: { ...state.car, rival: null } }; },
   linkToken: value => { state = { ...state, hasLinkToken: value !== '' }; },
   t3Webhook: value => { if (value && !value.startsWith('https://')) no('That isn’t a web address. It has to start with “https://”.'); state = { ...state, hasT3Webhook: value !== '' }; },
+  copyT3Secret: () => {},
   tryLinkToken: async () => { await later(900); return 214; },
   sheet: () => {},
 };

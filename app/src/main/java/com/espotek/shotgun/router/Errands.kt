@@ -240,7 +240,7 @@ internal class Errands(private val app: App) {
         return surely {
             val heard = recording?.let { heardByAstra(it, HEAR_AGAIN_MS) }
             val better = (if (said.isEmpty()) heard else heard?.let { (Command.parse(it, app.themeNames()) as? Command.Thread)?.about })?.ifEmpty { null } ?: about
-            T3(app, webhook).open(better)
+            T3(app, webhook, app.settings.t3Secret).open(better)
             Outcome("T3 thread started: $better", isSaid = true, record = better)
         }
     }

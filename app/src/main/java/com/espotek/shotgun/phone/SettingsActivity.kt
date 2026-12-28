@@ -5,10 +5,13 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.WindowInsets
@@ -207,6 +210,13 @@ class SettingsActivity : ComponentActivity() {
         // The chooser reads the file's name from here.
         send.clipData = ClipData.newRawUri(theme.manifest.name, address)
         go(Intent.createChooser(send, getString(R.string.share_theme, theme.manifest.name)))
+    }
+
+    /** Marked as a secret, so that neither Android nor a keyboard shows it. */
+    fun copySecret(name: String, secret: String) {
+        val clip = ClipData.newPlainText(name, secret)
+        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
     /** Opens the one place where [what] is allowed, or changed. */

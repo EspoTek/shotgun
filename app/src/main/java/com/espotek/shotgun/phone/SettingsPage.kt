@@ -45,7 +45,7 @@ internal fun token(typed: String) = typed.trim().also {
  * The app's end of assets/settings/settings.js. JSON text both ways, over a listener that only the settings' own page is given.
  *
  * To the page: `{"now":{…}}` with all there is to set, each time any of it changes, and see [reply] and [tell]. From it: `{"hello":1}`,
- * then `{"id":7,"do":"use","arg":"tui"}`. Secrets come in this way and never go back out. Main thread only.
+ * then `{"id":7,"do":"use","arg":"tui"}`. Secrets come in this way and never go back out: one that is copied goes from the app to the clipboard. Main thread only.
  */
 class SettingsPage(private val activity: SettingsActivity, private val web: WebView) {
     @Serializable
@@ -182,6 +182,7 @@ class SettingsPage(private val activity: SettingsActivity, private val web: WebV
             "allow" -> activity.allow(text())
             "linkToken" -> app.settings.androidLinkToken = token(text())
             "t3Webhook" -> app.settings.t3Webhook = webhook(text().trim())
+            "copyT3Secret" -> activity.copySecret("Shotgun's signing secret", app.settings.t3Secret)
             "tryLinkToken" -> return JsonPrimitive(AndroidLink(app, app.settings.androidLinkToken).chats().size)
             "sheet" -> activity.catchBack(arg.jsonPrimitive.boolean)
             else -> error("The settings page asked for \"$name\", which there is none of.")

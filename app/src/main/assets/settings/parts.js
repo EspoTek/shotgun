@@ -52,7 +52,7 @@ let latest = null;
 let saved = null;
 
 /** One secret: typed here, sent to the app, and never seen on this page again. */
-const secret = ({ has, name, why, where, label, save: does, check }) => {
+const secret = ({ has, name, why, where, label, save: does, check, also }) => {
   const field = h('input', { type: 'password', id: does, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label, placeholder: label });
   const button = h('button.plate', { disabled: true }, 'Save');
   field.oninput = () => { button.disabled = !field.value.trim(); };
@@ -91,7 +91,7 @@ const secret = ({ has, name, why, where, label, save: does, check }) => {
   return h('div.card.account', {},
     h('div.account-top', {}, h('div.words', {}, h('b', {}, name), h('small', {}, why)), h('span', { class: has ? 'state on' : 'state' }, has ? 'Saved' : 'Not set')),
     enter,
-    has ? h('div.strip', {}, check ? tryIt : null,
+    has ? h('div.strip', {}, check ? tryIt : null, also ? h('button.chip', { onclick: async () => { if (await attempt(() => ask(also.does))) { said.className = 'said good'; said.textContent = also.done; } } }, also.name) : null,
       h('button.chip', { onclick: () => { enter.hidden = false; field.focus(); } }, 'Replace'),
       h('button.chip', { onclick: () => sure(`Forget ${name}?`, 'You will need it again to use this.', 'Forget it', () => attempt(() => ask(does, ''))) }, 'Forget')) : h('small.where', {}, where),
     said);
@@ -102,7 +102,8 @@ export const accounts = state => {
   at('.accounts').replaceChildren(
   secret({ has: state.hasLinkToken, name: 'Android Link', why: 'Sends your WhatsApp, Telegram and text messages.', label: 'Token', where: 'On your Mac: Android Link, Agents, New Token.', save: 'linkToken',
     check: async () => { const n = await ask('tryLinkToken'); return n === 1 ? 'It works. It can write in 1 chat.' : `It works. It can write in ${n.toLocaleString()} chats.`; } }),
-  secret({ has: state.hasT3Webhook, name: 'T3 Code', why: 'Starts a thread with what you say.', label: 'Webhook address', where: 'In T3: Settings, Scheduled tasks, Car voice button, Webhook URL.', save: 't3Webhook' }));
+  secret({ has: state.hasT3Webhook, name: 'T3 Code', why: 'Starts a thread with what you say.', label: 'Webhook address', where: 'In T3: Settings, Scheduled tasks, Car voice button, Webhook URL.', save: 't3Webhook',
+    also: { name: 'Copy secret', does: 'copyT3Secret', done: 'Copied. Give it to T3 as the webhook’s signature secret.' } }));
 };
 
 // --- what can be said
