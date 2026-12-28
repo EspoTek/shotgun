@@ -2,9 +2,7 @@ package net.prototux.aare.auto
 
 import aap_protobuf.service.inputsource.message.PointerActionOuterClass.PointerAction
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.os.SystemClock
-import android.view.TextureView
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -19,7 +17,7 @@ import kotlin.math.abs
  * own icon, which Android Auto renders at 80 dp. Never assume a position or launcher order.
  */
 internal class Launcher(
-    private val view: TextureView,
+    private val view: AutoView,
     dpi: Int,
     private val strip: Int,
     private val send: (HeadUnit.() -> Unit) -> Unit,
@@ -30,13 +28,13 @@ internal class Launcher(
     private val frame = Bitmap.createBitmap(HeadUnit.WIDTH, HeadUnit.HEIGHT, Bitmap.Config.ARGB_8888)
     private val pixels = IntArray(width * height)
 
-    /** The launcher is a grid on near-black. Don't scroll over a map or tap while the window resizes. */
-    private fun onLauncher(): Boolean {
-        if (!view.isAvailable || view.width != width || view.height != height) throw IOException("The map changed size.")
-        view.getBitmap(frame)
+    /** The launcher is a grid on #121212. Don't scroll over a map or tap while the window resizes. */
+    private suspend fun onLauncher(): Boolean {
+        if (view.width != width || view.height != height) throw IOException("The map changed size.")
+        if (!view.copy(frame)) throw IOException("The map is gone.")
         frame.getPixels(pixels, 0, width, (frame.width - width) / 2, (frame.height - height - strip) / 2, width, height)
         val samples = pixels.indices step 37
-        return samples.count { pixels[it] and 0xf0f0f0 == 0 } > samples.count() / 2
+        return samples.count { val c = pixels[it]; maxOf(red(c), green(c), blue(c)) < 24 } > samples.count() / 2
     }
 
     suspend fun select(app: String) {
@@ -130,29 +128,41 @@ internal class Launcher(
 
 private fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 
-/** Compare a grid of colours, allowing for compression and rounding. Stop as soon as a candidate is too far off. */
+/**
+ * Where [icon] is, by its middle. Compares a grid of colours, allowing for compression and rounding: on every second pixel first, stopping as soon as a place is too far off, and then
+ * right round the best one. A pixel beside it the same icon can look half as much like itself.
+ */
 internal fun locateIcon(image: IntArray, width: Int, icon: IntArray, size: Int): Pair<Int, Int>? {
     val step = size / 12
     val samples = (step / 2 until size step step).flatMap { y ->
         (step / 2 until size step step).map { x -> x to y }
-    }.filter { (x, y) -> Color.alpha(icon[y * size + x]) > 240 }
+    }.filter { (x, y) -> alpha(icon[y * size + x]) > 240 }
     if (samples.isEmpty()) return null
-    // Pixel 5, Android Auto 18.2: the two real icons scored 4 and 8 per channel.
-    // The closest other icon scored 35. Only accept a close match.
-    var best = samples.size * 3 * 19
+    val right = width - size
+    val bottom = image.size / width - size
+    // Pixel 5, Android Auto 18.2, by channel: the two real icons are 4 to 11 off, and up to 20 a pixel beside. The closest other icon is 35 off.
+    var best = samples.size * 3 * 28
     var found: Pair<Int, Int>? = null
-    for (y in 0..image.size / width - size step 2) {
-        column@ for (x in 0..width - size step 2) {
-            var score = 0
-            for ((u, v) in samples) {
-                val a = image[(y + v) * width + x + u]
-                val b = icon[v * size + u]
-                score += abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b))
-                if (score >= best) continue@column
-            }
-            best = score
-            found = x + size / 2 to y + size / 2
+
+    fun compare(x: Int, y: Int) {
+        var score = 0
+        for ((u, v) in samples) {
+            val a = image[(y + v) * width + x + u]
+            val b = icon[v * size + u]
+            score += abs(red(a) - red(b)) + abs(green(a) - green(b)) + abs(blue(a) - blue(b))
+            if (score >= best) return
         }
+        best = score
+        found = x to y
     }
-    return found
+
+    for (y in 0..bottom step 2) for (x in 0..right step 2) compare(x, y)
+    val (left, top) = found ?: return null
+    for (y in maxOf(0, top - 1)..minOf(bottom, top + 1)) for (x in maxOf(0, left - 1)..minOf(right, left + 1)) compare(x, y)
+    return found?.takeIf { best < samples.size * 3 * 19 }?.let { (x, y) -> x + size / 2 to y + size / 2 }
 }
+
+private fun alpha(c: Int) = c ushr 24
+private fun red(c: Int) = c shr 16 and 0xff
+private fun green(c: Int) = c shr 8 and 0xff
+private fun blue(c: Int) = c and 0xff

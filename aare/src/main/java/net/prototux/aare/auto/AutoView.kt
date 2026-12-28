@@ -4,9 +4,8 @@ import aap_protobuf.service.inputsource.message.PointerActionOuterClass.PointerA
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.SurfaceTexture
 import android.media.MediaCodec
 import android.net.Uri
 import android.os.Handler
@@ -14,8 +13,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.widget.FrameLayout
 import net.prototux.aare.aap.PhoneIdentity
 import net.prototux.aare.aap.SocketTransport
 import net.prototux.aare.aap.headunit.HeadUnit
@@ -27,11 +29,15 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * The car version of a map, in a view. Google's Android Auto draws it, on this same phone, for a car that this plays ([HeadUnit]). [Launcher] chooses the map. Its own strip of buttons is there too, below the map, and cut off.
+ * Its pictures go to the display next to the window and not through it, or everything around the map would be drawn again thirty times a second.
  * Main thread only.
  */
 @SuppressLint("ViewConstructor") // Never made from a layout file.
@@ -41,7 +47,7 @@ class AutoView(
     widest: Int,
     private val isNight: Boolean,
     private val onChange: (Is) -> Unit,
-) : TextureView(context) {
+) : FrameLayout(context) {
     sealed interface Is {
         /** There, and black for [BLACK_LOOKS] looks in a row. Android Auto does that at times, and why isn't known: seen twice in some forty tries (2026-12-28). It takes another to get it back. */
         data object Black : Is
@@ -51,7 +57,10 @@ class AutoView(
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val scope = MainScope()
     @Volatile private var car: HeadUnit? = null
+    @Volatile private var picture: Picture? = null
+    @Volatile private var isSeen = false
     @Volatile private var isClosed = false
     private val ready = CompletableDeferred<Unit>()
     private val isThere get() = ready.isCompleted
@@ -115,32 +124,71 @@ class AutoView(
     /** The main thread may not write to a socket. */
     private val sending = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
 
-    init {
-        surfaceTextureListener = object : SurfaceTextureListener {
-            override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+    /** All of what comes, of which the map is in the middle. The rest is outside this view. */
+    private val screen = SurfaceView(context).apply {
+        // Not with its visibility: the map would start again each time the page needs the room.
+        setSurfaceLifecycle(SurfaceView.SURFACE_LIFECYCLE_FOLLOWS_ATTACHMENT)
+        holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                val (width, height) = this@AutoView.width to this@AutoView.height
                 thread(name = "auto") {
                     // One after the other: Android Auto takes one car at a time, and is switched off after each.
-                    synchronized(one) { drive(Surface(texture), width, height) }
-                    texture.release()
+                    synchronized(one) { drive(holder.surface, width, height) }
                 }
             }
 
-            override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
-                send { resize(width) }
-                place()
-            }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
-            // Pictures may still be on their way to it: it is let go once there are no more.
-            override fun onSurfaceTextureDestroyed(texture: SurfaceTexture) = false
-            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {
-                if (!isClosed && !isThere && hasMap()) {
-                    ready.complete(Unit)
-                    thereAt = SystemClock.elapsedRealtime()
-                    tell()
-                    main.postDelayed(look, LOOK_MS)
-                }
+            // Android Auto takes a moment to leave, and pictures still come.
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                picture?.stop()
             }
+        })
+    }
+
+    init {
+        addView(screen, LayoutParams(HeadUnit.WIDTH, HeadUnit.HEIGHT))
+        scope.launch { watch() }
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val (x, y) = (HeadUnit.WIDTH - width) / 2 to (HeadUnit.HEIGHT - height - strip) / 2
+        screen.layout(-x, -y, HeadUnit.WIDTH - x, HeadUnit.HEIGHT - y)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        isSeen = isVisible
+    }
+
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        if (oldWidth != 0) send { resize(width) }
+    }
+
+    /** Copies the last picture into [into], all of it, made to fit. False when there is none. */
+    internal suspend fun copy(into: Bitmap): Boolean {
+        if (!screen.holder.surface.isValid) return false
+        val copied = CompletableDeferred<Int>()
+        PixelCopy.request(screen, into, copied::complete, main)
+        return copied.await() == PixelCopy.SUCCESS
+    }
+
+    private suspend fun pixels(width: Int, height: Int): IntArray? {
+        val small = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        return if (copy(small)) IntArray(width * height).also { small.getPixels(it, 0, width, 0, 0, width, height) } else null
+    }
+
+    /** Until there is a map, and then for one that goes black. */
+    private suspend fun watch() {
+        while (!hasMap()) delay(100)
+        thereAt = SystemClock.elapsedRealtime()
+        ready.complete(Unit)
+        tell()
+        while (looksBlack < BLACK_LOOKS) {
+            delay(LOOK_MS)
+            looksBlack = if (isShown && isBlack()) looksBlack + 1 else 0
         }
+        onChange(Is.Black)
     }
 
     private fun drive(surface: Surface, width: Int, height: Int) {
@@ -156,16 +204,14 @@ class AutoView(
             gone(e.toString())
         } finally {
             auto = null
-            surface.release()
         }
     }
 
     private fun drive(socket: Socket, identity: PhoneIdentity, surface: Surface, width: Int, height: Int) {
-        var picture: Picture? = null
         val unit = HeadUnit(SocketTransport(socket), identity, width, height + strip, dpi, object : HeadUnit.Listener {
             override fun started() {
                 picture?.close()
-                picture = Picture(surface) { car?.close(it) }
+                if (surface.isValid) picture = Picture(surface, { isSeen }) { car?.close(it) }
             }
 
             override fun navigates(isOn: Boolean) {
@@ -177,7 +223,9 @@ class AutoView(
                 main.post(::again)
             }
 
-            override fun video(data: ByteArray, offset: Int, length: Int, isConfig: Boolean) = picture!!.take(data, offset, length, isConfig)
+            override fun video(data: ByteArray, offset: Int, length: Int, isConfig: Boolean) {
+                picture?.take(data, offset, length, isConfig)
+            }
 
             override fun closed(why: String) {
                 Log.i(TAG, "Closed: $why")
@@ -185,7 +233,6 @@ class AutoView(
             }
         })
         unit.night(isNight)
-        main.post(::place)
         car = unit
         if (isClosed) unit.close("nobody wants it any more")
         try {
@@ -195,6 +242,7 @@ class AutoView(
         } finally {
             car = null
             picture?.close()
+            picture = null
         }
     }
 
@@ -213,31 +261,15 @@ class AutoView(
         if (!isClosed && isThere && !isTouched && SystemClock.elapsedRealtime() - thereAt < COMES_UP_MS) tell()
     }
 
-    private val look = object : Runnable {
-        override fun run() {
-            if (isClosed) return
-            looksBlack = if (isShown && isBlack()) looksBlack + 1 else 0
-            if (looksBlack == BLACK_LOOKS) return onChange(Is.Black)
-            main.postDelayed(this, LOOK_MS)
-        }
-    }
-
     /** Waze sends no navigation status when idle. Wait for a picture beyond the small startup logo. */
-    private fun hasMap(): Boolean {
-        // The texture includes the black margins and the taskbar. Sample only the centre of the map.
-        val small = getBitmap(32, 18) ?: return false
-        val count = (0 until 64).count { small.getPixel(12 + it % 8, 4 + it / 8) and 0xffffff != 0 }
-        small.recycle()
-        return count > 40
+    private suspend fun hasMap(): Boolean {
+        // The picture includes the black margins and the taskbar. Sample only the centre of the map.
+        val all = pixels(32, 18) ?: return false
+        return (0 until 64).count { all[(4 + it / 8) * 32 + 12 + it % 8] and 0xffffff != 0 } > 40
     }
 
     /** Not dark, as at night: nothing at all. */
-    private fun isBlack(): Boolean {
-        val small = getBitmap(24, 14) ?: return false
-        val pixels = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }
-        small.recycle()
-        return pixels.all { maxOf(Color.red(it), Color.green(it), Color.blue(it)) < 6 }
-    }
+    private suspend fun isBlack() = pixels(24, 14)?.all { maxOf(Color.red(it), Color.green(it), Color.blue(it)) < 6 } == true
 
     private fun tell() {
         toldAt = SystemClock.elapsedRealtime()
@@ -252,12 +284,6 @@ class AutoView(
     private fun gone(why: String) {
         main.post { if (!isClosed) onChange(Is.Gone(why)) }
     }
-
-    /** The whole of what comes is stretched over this view: back to its own size, and to where the map is in it. */
-    private fun place() = setTransform(Matrix().apply {
-        setScale(HeadUnit.WIDTH / width.toFloat(), HeadUnit.HEIGHT / height.toFloat())
-        postTranslate(-(HeadUnit.WIDTH - width) / 2f, -(HeadUnit.HEIGHT - height - strip) / 2f)
-    })
 
     private fun send(what: HeadUnit.() -> Unit) {
         car?.let { sending.execute { it.what() } }
@@ -278,7 +304,7 @@ class AutoView(
     fun close() {
         isClosed = true
         ready.complete(Unit)
-        main.removeCallbacks(look)
+        scope.cancel()
         send {
             leave()
             // It answers, and that ends it. When it doesn't, this does.
