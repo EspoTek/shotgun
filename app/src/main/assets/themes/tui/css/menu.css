@@ -1,50 +1,42 @@
-/* The menu, an alarm, and a party. */
+/* Behind "more": one page of keys, and a page each for the song, what was asked for before, and the themes. */
 
-.menu { grid-template: calc(var(--ch) * var(--key)) 1fr / 100%; row-gap: var(--ch); }
-.tabs { display: grid; grid-template-columns: calc(var(--cw) * 8) 1fr 1fr 1fr auto; }
-.tabs .esc { width: auto; }
-.tabs .last { padding: 0 calc(var(--cw) * 1.5); }
-.body { display: grid; align-content: start; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: calc(var(--ch) * var(--tall)); }
-.body .item { height: 100%; }
-.theme { grid-template-columns: calc(var(--cw) * 8) 1fr; place-content: center stretch; justify-items: start; padding: 0 calc(var(--cw) * 2); }
-.theme .swatch { grid-row: 1 / 3; display: flex; flex-wrap: wrap; width: calc(var(--cw) * 6); height: calc(var(--ch) * 2.5); align-self: center; outline: 1px solid var(--faint); }
-.theme .swatch i { flex: 1 1 30%; background: var(--colour); }
-.theme.here { --edge: var(--ink); }
-.item.did { position: relative; display: grid; height: 100%; grid-template-columns: 1fr auto; place-content: center stretch; justify-items: start; align-items: center; padding: 0 calc(var(--cw) * 2); }
+/* No taller than they need be, and then near the thumb. */
+.tiles { grid-template: repeat(var(--down), minmax(0, calc(var(--ch) * 6.5))) / repeat(var(--across), minmax(0, 1fr)); align-content: end; }
+.tiles .esc { grid-area: var(--down) / 1; }
+.tile { row-gap: calc(var(--ch) * .25); }
+.tiles:not(.low) .icon { width: var(--icon-large); height: var(--icon-large); }
+.tile span { font-size: calc(1em * var(--small)); line-height: var(--ch); color: var(--bright); }
+.onward { color: var(--dim); }
 
-.alarm { grid-template: var(--ch) minmax(0, 1fr) calc(var(--ch) * 6.5) / 100%; --edge: var(--warn); color: var(--warn); }
-.alarm .stage { display: grid; grid-template: 1fr auto 1fr / 1fr auto; row-gap: calc(var(--ch) * .5); align-items: end; }
-.alarm .panel { grid-area: 2 / 1; margin: 0; }
-.alarm .label { grid-area: 3 / 1; align-self: start; }
-/* He has jumped. */
-.alarm .perch { --pixel: 1; grid-area: 1 / 2 / 4 / 3; margin-bottom: calc(var(--cw) * 2); }
-[data-low] .alarm .stage { grid-template-rows: 0 auto 1fr; }
-[data-low] .alarm .perch { --pixel: .8333; margin-bottom: 0; }
-.alarm .label { color: var(--bright); }
-.alarm .stop { display: grid; place-items: center; background: #ffb300; color: #000; text-shadow: none; border-radius: calc(var(--cw) * .6); margin: calc(var(--ch) / 2) 0 0; }
-.alarm .stop span { display: flex; align-items: center; gap: calc(var(--cw) * 2); }
-.alarm .stop.hit { background: #fff2a6; }
+/* --- the song */
 
-.alarm .now { display: none; }
-/* He has the lights for a stage. */
-.party { grid-template: minmax(0, 1fr) auto / 100%; }
-[data-orient=portrait] .party { grid-template-rows: 1fr auto 1fr; }
-.party .perch { --pixel: 1; justify-self: center; }
-:is([data-low], [data-shape=split]) .party .perch { --pixel: .5; }
-.party .top { display: grid; align-items: end; }
+.song { grid-template: minmax(0, 1fr) calc(var(--ch) * var(--key)) / 100%; }
+.song .about { display: flex; gap: calc(var(--cw) * 2); min-width: 0; padding: calc(var(--ch) * .25) 0 0 calc(var(--cw) / 2); }
+.song .about > div { display: grid; align-content: start; row-gap: calc(var(--ch) * .5); }
+.cover { flex: none; width: calc(var(--ch) * var(--high)); height: calc(var(--ch) * var(--high)); object-fit: cover; }
+.song .bar { grid-template: 100% / calc(var(--cw) * 9) repeat(3, minmax(0, 1fr)); }
+.song .bar .icon { width: var(--icon-large); height: var(--icon-large); }
+
+/* --- a list */
+
+.list { grid-template: minmax(0, 1fr) calc(var(--ch) * var(--key)) / 100%; }
+.rows { display: grid; align-content: start; grid-auto-rows: calc(var(--ch) * var(--key)); }
+.list .bar { grid-template: 100% / calc(var(--cw) * 9) minmax(0, 1fr) calc(var(--cw) * 9); }
+.list .onward { grid-column: 3; }
+.key.row { grid-template-columns: auto minmax(0, 1fr) auto; place-content: center stretch; justify-items: start; align-items: center; column-gap: calc(var(--cw) * 1.5); height: auto; padding: 0 calc(var(--cw) * 2); }
+.row .about { display: block; }
+.row .about > * { display: block; }
+/* Not to be tapped, so not a key to look at. */
+:is(.past, .here)::before { display: none; }
+.swatch { display: flex; width: calc(var(--cw) * 8); height: calc(var(--ch) * 2); outline: 1px solid var(--faint); }
+.swatch i { flex: 1; background: var(--colour); }
 
 /* --- upright */
 
-[data-shape=split] .tabs { grid-template-columns: repeat(5, 1fr); }
-[data-shape=split] .tabs .key { padding: 0; }
-[data-shape=split] .tabs .icon { width: calc(var(--cw) * 2.6667); height: calc(var(--cw) * 2.6667); }
-[data-orient=portrait] .theme { grid-template-columns: calc(var(--cw) * 5) 1fr; padding: 0 var(--cw); }
-[data-orient=portrait] .theme .swatch { width: calc(var(--cw) * 4); }
-[data-shape=split] .alarm .perch, [data-shape=split] .home.quiet .perch { --pixel: .5; }
-[data-shape=split] .alarm { grid-template-rows: var(--ch) minmax(0, 1fr) calc(var(--ch) * 6); }
-[data-orient=portrait] .alarm .stage { grid-template: auto auto minmax(0, 1fr) / 100%; row-gap: var(--ch); padding-top: var(--ch); }
-[data-shape=split] .alarm .stage { row-gap: calc(var(--ch) * .5); padding-top: calc(var(--ch) * .5); }
-[data-orient=portrait] .alarm .panel { grid-area: 1 / 1; justify-self: center; }
-[data-orient=portrait] .alarm .label { grid-area: 2 / 1; justify-self: center; }
-[data-orient=portrait] .alarm .perch { grid-area: 3 / 1; justify-self: center; }
-[data-shape=tall] .alarm { grid-template-rows: var(--ch) minmax(0, 1fr) calc(var(--ch) * 9); }
+[data-shape=tall] .song .about { flex-direction: column; gap: var(--ch); padding-right: calc(var(--cw) / 2); }
+[data-shape=tall] .cover { width: 100%; height: auto; aspect-ratio: 1; }
+[data-shape=split] .song { grid-template-rows: minmax(0, 1fr) calc(var(--ch) * var(--key) * 2); }
+[data-shape=split] .song .bar { grid-template: 1fr 1fr / repeat(3, minmax(0, 1fr)); }
+[data-shape=split] .song .esc { order: 1; grid-column: 1 / 4; }
+[data-orient=portrait] .key.row { padding: 0 var(--cw); column-gap: var(--cw); }
+[data-orient=portrait] .swatch { width: calc(var(--cw) * 5); }

@@ -49,8 +49,6 @@ export class Paper {
     if (this.box) { const b = this.box; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
   }
 
-  look(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : String.fromCharCode(this.pixels[y * this.w + x]); }
-
   rect(x, y, w, h, ink) {
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.dot(x + i, y + j, ink, 1 - (i / w * 0.4 + j / h * 0.6));

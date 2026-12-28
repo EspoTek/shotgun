@@ -13,94 +13,54 @@
 <script src="/_sdk/shotgun.js"></script>
 <script type="module" src="js/main.js"></script>
 
-<!-- From the back to the front. js/main.js says which mode the body is in: home, talk, alarm or hello. -->
+<!-- From the back to the front. js/main.js says which mode the body is in: home, talk or hello. -->
 <body data-mode="hello">
   <div id="sky" aria-hidden="true"></div>
-  <div id="land" aria-hidden="true"></div>
-  <canvas id="pile" aria-hidden="true"></canvas>
-  <div id="guests" aria-hidden="true"></div>
 
   <main id="home">
-    <div class="place" data-star-place="home"><div id="balloon" data-show="theme.knobs.photo"><img data-src="theme.knobs.photo" alt=""></div><div id="buzzer"><i data-icon="mic"></i></div></div>
-
-    <section id="cards">
-      <article id="nav" class="card" data-show="nav">
-        <div class="lolly"><img data-src="nav.appIcon" alt=""></div>
-        <p><b data-text="nav.title"></b><span data-text="nav.text"></span></p>
-        <ink-shape kind="card"></ink-shape>
-      </article>
-
-      <article id="warning" class="card" data-show="warnings">
-        <div id="lemon"></div>
-        <p data-text="warnings.0"></p>
-        <ink-shape kind="card"></ink-shape>
-      </article>
-
-      <article id="booth" class="card" data-show="media">
-        <div id="dj" aria-hidden="true"></div>
-        <ink-shape kind="card"></ink-shape>
-        <div id="record" aria-hidden="true"><div class="disc"><img data-src="media.art" alt=""></div><img class="app" data-src="media.appIcon" alt=""></div>
-        <p class="song"><b data-text="media.title"></b><span data-text="media.artist"></span></p>
-        <div class="controls">
-          <button class="bean previous" data-do="media" data-arg="previous" aria-label="Previous"><ink-shape kind="bean"></ink-shape><i data-icon="previous"></i></button>
-          <button class="bean toggle" data-do="media" data-arg="toggle" aria-label="Play or pause"><ink-shape kind="bean"></ink-shape><i data-show="media.playing" data-icon="pause"></i><i data-show="!media.playing" data-icon="play"></i></button>
-          <button class="bean next" data-do="media" data-arg="next" aria-label="Next"><ink-shape kind="bean"></ink-shape><i data-icon="next"></i></button>
-        </div>
-        <div id="sung" aria-hidden="true"></div>
-      </article>
-
-      <div id="recents"></div>
+    <button id="speak" data-star-place="home" aria-label="Talk"><span id="buzzer"><i data-icon="mic"></i></span></button>
+    <header id="top">
+      <button id="open" class="bean"><ink-shape kind="bean"></ink-shape><span>More</span></button>
+      <button class="bean" data-do="settings" data-show="surface=phone" aria-label="Settings"><ink-shape kind="round"></ink-shape><i data-icon="settings"></i></button>
+      <b id="clock" data-time data-show="!warnings"></b>
+      <p id="warning" data-show="warnings" data-text="warnings.0"></p>
+    </header>
+    <section id="nav" class="slot" data-show="nav">
+      <header><img data-src="nav.appIcon" alt=""><b data-text="nav.title"></b></header>
+      <div class="words"><b data-text="nav.text"></b></div>
     </section>
-
-    <nav id="beans">
-      <template data-each="shortcuts">
-        <button class="bean" data-do="say" data-arg-from=".say"><ink-shape kind="bean"></ink-shape><i data-icon=".icon"></i><span data-text=".label"></span></button>
-      </template>
-    </nav>
+    <section id="song" class="slot" data-show="media&&!nav">
+      <div class="words"><b data-text="media.title"></b></div>
+      <button class="bean" data-do="media" data-arg="toggle" aria-label="Play or pause"><ink-shape kind="bean"></ink-shape><i data-show="media.playing" data-icon="pause"></i><i data-show="!media.playing" data-icon="play"></i></button>
+    </section>
   </main>
-
-  <main id="ringing">
-    <div id="rooster" aria-hidden="true"></div>
-    <p data-text="alarm.label"></p>
-    <button id="stop" class="bean" data-do="stopAlarm"><ink-shape kind="bean"></ink-shape><span>Stop</span></button>
-  </main>
-
-  <canvas id="air" aria-hidden="true"></canvas>
-  <button id="star" aria-label="Talk"></button>
 
   <main id="talk">
-    <div class="place" data-star-place="talk"></div>
+    <div data-star-place="talk"></div>
+    <header id="corner">
+      <div class="tag"><img data-src="voice.command.appIcon" alt=""><i data-show="!voice.command.appIcon" data-icon="voice.command.kind"></i><span data-text="voice.command.label"></span></div>
+      <button id="cancel" class="bean" data-do="cancel" aria-label="Cancel" data-show="voice.phase=listening,working,speaking"><ink-shape kind="round"></ink-shape><i data-icon="close"></i></button>
+    </header>
     <div id="bubble">
       <span class="puffs" aria-hidden="true"><i></i><i></i></span>
-      <div class="tag"><img data-src="voice.command.appIcon" alt=""><i data-show="!voice.command.appIcon" data-icon="voice.command.kind"></i><span data-text="voice.command.label"></span></div>
-      <p class="small"></p>
       <p class="big"></p>
     </div>
+    <!-- js/main.js puts the last two in the corner when there is something else to answer here. -->
     <div id="answers">
       <template data-each="voice.options">
         <button class="bean answer" data-do="answer" data-arg-from="."><ink-shape kind="bean"></ink-shape><span data-text="."></span></button>
       </template>
-      <button id="finish" class="bean answer" data-do="finish"><ink-shape kind="bean"></ink-shape><i data-icon="check"></i><span>That’s it</span></button>
-      <button id="again" class="bean answer" data-do="listen"><ink-shape kind="bean"></ink-shape><i data-icon="mic"></i><span>Try again</span></button>
+      <button id="again" class="bean answer" data-do="listen" data-show="voice.phase=failed"><ink-shape kind="bean"></ink-shape><i data-icon="mic"></i><span>Try again</span></button>
+      <button id="finish" class="bean answer" data-do="finish" aria-label="That’s it"><ink-shape kind="bean"></ink-shape><i data-icon="check"></i><span>That’s it</span></button>
+      <button id="stop" class="bean answer" data-do="stopAlarm" data-show="alarm"><ink-shape kind="bean"></ink-shape><span>Stop</span></button>
     </div>
   </main>
 
-  <div id="gag" aria-hidden="true"></div>
-  <section id="toybox"></section>
-  <div id="icing" aria-hidden="true"></div>
-
-  <header>
-    <b id="clock" data-time></b>
-    <button id="hush" class="bean gone" data-do="stopAlarm" aria-label="Stop the alarm"><ink-shape kind="bean"></ink-shape><i data-icon="alarm"></i><span>Stop</span></button>
-    <div id="banner" aria-hidden="true"></div>
-    <button id="settings" class="bean gone" data-do="settings" data-show="surface=phone" aria-label="Settings"><ink-shape kind="round"></ink-shape><i data-icon="settings"></i></button>
-    <button id="toys" class="bean" aria-label="Themes and recent things"><ink-shape kind="round"></ink-shape><i data-icon="theme"></i></button>
-    <button id="cancel" class="bean gone" data-do="cancel" aria-label="Cancel"><ink-shape kind="round"></ink-shape><i data-icon="close"></i></button>
-    <!-- Last, though it stands under the clock: the outlines of the others go by their place in the row. -->
-    <button id="lists" class="bean gone" data-do="say" data-arg="show my playlists"><ink-shape kind="bean"></ink-shape><i data-icon="music"></i><span>Playlists</span></button>
-  </header>
+  <div id="star" aria-hidden="true"></div>
+  <section id="more"></section>
 
   <div id="title" aria-hidden="true"></div>
+  <p id="trouble" role="status"></p>
   <div id="bites" aria-hidden="true"></div>
   <!-- A new message: css/letter.css. It lies over whatever is there, and a tap puts it away. -->
   <aside id="letter" role="status" data-show="message" data-do="dismiss">

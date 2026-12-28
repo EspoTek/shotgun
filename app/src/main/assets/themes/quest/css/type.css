@@ -14,5 +14,4 @@ b, button { font-weight: 400 }
 
 /* Too long even at the smallest: js/fit.js counts how many lines there is room for. */
 .cut { display: -webkit-box !important; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; hyphens: auto }
-.line { white-space: nowrap; overflow: clip; overflow-clip-margin: .3rem; text-overflow: ellipsis }
 .quiet { color: var(--quiet) }

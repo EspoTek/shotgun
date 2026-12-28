@@ -30,15 +30,8 @@
     { "id": "glow", "type": "range", "label": "Glow", "default": 45, "min": 0, "max": 100, "step": 5, "unit": "%" },
     { "id": "scanlines", "type": "range", "label": "Scanlines", "default": 40, "min": 0, "max": 100, "step": 5, "unit": "%" },
     { "id": "shifty", "type": "choice", "label": "Shifty the tapir", "default": "present", "options": [
-      { "value": "egg", "label": "Only if you find him" },
       { "value": "present", "label": "Around" },
-      { "value": "everywhere", "label": "Everywhere" }
-    ] },
-    { "id": "lights", "type": "choice", "label": "How it went", "default": "shows", "options": [
-      { "value": "shows", "label": "In lights, over a picture" },
-      { "value": "words", "label": "In lights" },
-      { "value": "off", "label": "Only written" }
-    ] },
-    { "id": "verbs", "type": "switch", "label": "Tapir verbs (Foraging…)", "default": true }
+      { "value": "egg", "label": "Only if you find him" }
+    ] }
   ]
 }

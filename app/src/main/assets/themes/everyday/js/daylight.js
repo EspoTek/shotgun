@@ -18,12 +18,12 @@ const darkMoments = {
 const day = [[0, moments.sunrise], [.18, moments.morning], [.5, moments.midday], [.8, moments.afternoon], [1, moments.sunset]];
 const night = [[0, darkMoments.dusk], [1, darkMoments.night]];
 
-/** What grows in each season: five crops for the fields, by day and after dark, then the trees. `up` and `down` are the sun's hours. */
+/** What grows in each season: five crops for the fields, by day and after dark. `up` and `down` are the sun's hours. */
 const seasons = {
-  spring: { up: 6.4, down: 18.6, crops: ['#f6dc58', '#a6d174', '#f4b0b7', '#86c7a6', '#c4b6e4'], dark: ['#8d6a12', '#2f7a48', '#9c3f63', '#17706f', '#6349a8'], tree: '#f0a3ad' },
-  summer: { up: 5.9, down: 20.4, crops: ['#f6cd58', '#a5c67c', '#f2a672', '#7fbfaa', '#bfaadf'], dark: ['#94690c', '#1f7558', '#a3472f', '#1f69a0', '#7a489a'], tree: '#2f7a5c' },
-  autumn: { up: 6.9, down: 18.2, crops: ['#eeb14a', '#bcb862', '#dd8c55', '#8fb39c', '#dc9a98'], dark: ['#9a6209', '#55701f', '#a14220', '#1f6d66', '#8b3f62'], tree: '#d5682f' },
-  winter: { up: 7.3, down: 17.2, crops: ['#dfd49c', '#a5cbc1', '#a5bfda', '#c6d3a2', '#d9b8b8'], dark: ['#80691f', '#1c6d70', '#345fa3', '#48743c', '#8a4a78'], tree: '#5f8f87' },
+  spring: { up: 6.4, down: 18.6, crops: ['#f6dc58', '#a6d174', '#f4b0b7', '#86c7a6', '#c4b6e4'], dark: ['#8d6a12', '#2f7a48', '#9c3f63', '#17706f', '#6349a8'] },
+  summer: { up: 5.9, down: 20.4, crops: ['#f6cd58', '#a5c67c', '#f2a672', '#7fbfaa', '#bfaadf'], dark: ['#94690c', '#1f7558', '#a3472f', '#1f69a0', '#7a489a'] },
+  autumn: { up: 6.9, down: 18.2, crops: ['#eeb14a', '#bcb862', '#dd8c55', '#8fb39c', '#dc9a98'], dark: ['#9a6209', '#55701f', '#a14220', '#1f6d66', '#8b3f62'] },
+  winter: { up: 7.3, down: 17.2, crops: ['#dfd49c', '#a5cbc1', '#a5bfda', '#c6d3a2', '#d9b8b8'], dark: ['#80691f', '#1c6d70', '#345fa3', '#48743c', '#8a4a78'] },
 };
 
 // Known by the clock's time zone: the app doesn't say where it is.
@@ -70,6 +70,5 @@ export function paint(state) {
   set('low', a.low + (b.low - a.low) * t);
   // Crops take a little of the light they stand in.
   crops[dark ? 'dark' : 'crops'].forEach((crop, i) => set(`crop-${i}`, `color-mix(in oklab, ${crop}, var(--${dark ? 'near' : 'band'}) 12%)`));
-  set('tree', dark ? `oklch(from ${crops.tree} .34 calc(c * .5) h)` : `color-mix(in oklab, ${crops.tree}, var(--hill) 18%)`);
   root.dataset.light = dark ? 'dark' : 'light';
 }

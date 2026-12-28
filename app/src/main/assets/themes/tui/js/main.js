@@ -2,40 +2,34 @@
 //
 // In the car a page is a still picture: it is there at once, and changes only with the state and the minute.
 // On the phone one page is written over another, and Shifty walks to his next place.
-import { POKED } from './eggs.js';
-import { PARTY_MS, party } from './party.js';
 import { Page, onRefusal } from './page.js';
 import { alarm } from './alarm.js';
 import { grid, measure } from './grid.js';
 import { home } from './home.js';
+import { letter } from './letter.js';
 import { menu } from './menu.js';
 import { shifty } from './shifty.js';
 import { talk } from './talk.js';
-import { fit } from './text.js';
+import { write } from './text.js';
 
 const root = document.documentElement;
 const screen = document.getElementById('screen');
 const notice = document.getElementById('notice');
 
-// What this page knows that the car doesn't.
-const own = { menu: null, party: null };
+// The page behind "more" that is open, which the car doesn't know of: { page, from }, or null.
+let open = null;
 let up = null; // the page that is up, and how to tell it of a change
 let look = ''; // the grid and the knobs it was drawn for
 
-const kindOf = (state) => {
-  if (state.alarm) return alarm;
-  if (state.voice.phase !== 'idle') return talk;
-  if (own.party) return party;
-  return own.menu ? menu : home;
-};
+const kindOf = (state) => (state.alarm ? alarm : state.voice.phase !== 'idle' ? talk : open ? menu : home);
 
+const show = (next) => ((open = next), draw());
 /** What a page is told besides the car's state, and what it can ask of this one. */
 const about = () => ({
-  ...own.menu,
-  egg: own.party,
-  openMenu: (tab = 'themes') => ((own.menu = { tab, from: 0 }), draw()),
-  showTab: (tab, from = 0) => ((own.menu = { tab, from }), draw()),
-  closeMenu: () => ((own.menu = null), draw()),
+  ...open,
+  openMenu: () => show({ page: 'all', from: 0 }),
+  showPage: (page, from = 0) => show({ page, from }),
+  closeMenu: () => show(null),
 });
 
 function draw() {
@@ -68,16 +62,15 @@ function draw() {
   keepTime();
 }
 
-// --- the time: one timeout, for when it next changes something that is on the screen
+// --- the time: one timeout, for the next minute
 
 let waiting = 0;
 function keepTime() {
   clearTimeout(waiting);
-  waiting = setTimeout(tell, Math.min(60000 - (Date.now() % 60000), up.page.due()) + 20);
+  waiting = setTimeout(tell, 60020 - (Date.now() % 60000));
 }
 function tell() {
   up.page.tick();
-  up.page.el.querySelectorAll('.now').forEach((el) => (el.textContent = car.time()));
   keepTime();
 }
 document.addEventListener('visibilitychange', () => document.hidden || tell());
@@ -88,6 +81,7 @@ function restyle() {
   const { knobs } = car.state.theme;
   measure(knobs);
   look = JSON.stringify([grid, knobs, car.state.night]);
+  letter(car.state);
   draw();
 }
 addEventListener('resize', restyle);
@@ -108,33 +102,20 @@ addEventListener(
 
 // What was asked for can't be done: the car's own words for it, over whatever is up, until the next touch or page.
 onRefusal((message) => {
-  const { size, lines } = fit(message, grid.cols - 4, 4, [2, 1]);
-  notice.className = `x${size}`;
-  notice.textContent = lines.join('\n');
+  write(notice, message, { cols: grid.cols - 4, rows: 4, sizes: [2, 1.5, 1] });
   notice.hidden = false;
 });
 
 // He can be played with on the phone, and only there.
-let partying = 0;
-function endParty() {
-  clearTimeout(partying);
-  own.party = null;
-  draw();
-}
 car.on('touch', ({ x, y, kind }) => {
   if (kind === 'tap') notice.hidden = true;
   if (car.still) return;
   shifty.look(x);
-  if (kind !== 'tap') return;
-  if (own.party) return endParty();
-  if (kindOf(car.state) !== home || !shifty.has(x, y) || !shifty.poke()) return;
-  own.party = POKED;
-  draw();
-  partying = setTimeout(endParty, PARTY_MS);
+  if (kind === 'tap' && kindOf(car.state) === home && shifty.has(x, y)) shifty.poke();
 });
 
 car.on('state', (state) => {
-  if (state.voice.phase !== 'idle' || state.alarm) [own.menu, own.party] = [null, null];
+  if (state.voice.phase !== 'idle' || state.alarm) open = null;
   restyle();
 });
 car.on('leaving', (ms) => {

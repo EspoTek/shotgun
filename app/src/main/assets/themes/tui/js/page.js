@@ -10,9 +10,8 @@ export class Page {
     this.ends = [];
     /** Set by `build`, if there is anything to do then: once it is on the screen and has a size. */
     this.up = () => {};
-    /** Set by `build`: what the time changes on the page, and how many ms from now it does, if that is before the minute is over. */
+    /** Set by `build`: what a new minute changes on the page. */
     this.tick = () => {};
-    this.due = () => Infinity;
   }
 
   /** Hears from the car while this page is up. See docs/THEMES.md for the kinds. */
@@ -23,20 +22,6 @@ export class Page {
   after(ms, f) {
     const id = setTimeout(f, ms);
     this.ends.push(() => clearTimeout(id));
-  }
-
-  /** Draws something: in the car its end, and on the phone everything up to it, `draw(0…1)`, in `ms`. */
-  draw(ms, draw) {
-    if (car.still) return draw(1);
-    const start = performance.now();
-    let id = 0;
-    const turn = () => {
-      const part = Math.min(1, (performance.now() - start) / ms);
-      draw(part);
-      if (part < 1) id = requestAnimationFrame(turn);
-    };
-    turn();
-    this.ends.push(() => cancelAnimationFrame(id));
   }
 
   close() {
@@ -74,4 +59,4 @@ export function slot(el, about, make) {
 let complain = () => {};
 /** Who is told, in the car's own words, that something asked for can't be done. */
 export const onRefusal = (f) => (complain = f);
-export const ask = (name, arg) => car.do(name, arg).catch((e) => complain(e.message));
+const ask = (name, arg) => car.do(name, arg).catch((e) => complain(e.message));

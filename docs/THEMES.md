@@ -191,6 +191,29 @@ people coffee` and every `kind` a command has. An unknown name gives `star`.
 
 An app's own icon (`appIcon`) is its real one, taken from the phone. Show it unaltered, never a drawing of it.
 
+## How little to show
+
+The driver has a button on the wheel and says what they want, so the screen is for a glance. Most of what could be on it is in the way (the owner, 2026-12-28). Leave things out before making them smaller.
+
+**At home**, on the whole screen and beside the map, there is this and nothing else:
+
+1. The button to talk, by far the largest thing.
+2. The time.
+3. If there is something to play: its title, and one button to play or pause it.
+4. One quiet button, "More".
+
+That is three buttons at most. Behind More, one tap away and with room to be large, is the rest: the playlists first (`say: 'show my playlists'`), the owner's `shortcuts`, the song with its artist, previous
+and next, what was asked for before, and the other themes. Not at home: greetings, the date, the artist, the player's icon, how far the song is, the battery, hints and slogans.
+
+**While something is asked for**, one thing is said, large: the driver's words while they talk, then `text`. With it goes whose app it is (its icon with `command.label`, small) and the buttons that this
+moment needs: the options, and at most two more. Not the time, not what was said a second time in quotation marks, no second line with a joke in it, no lamps and labels for what isn't happening now.
+What isn't needed for a glance is dropped, not greyed out. An outcome has no buttons unless there is something to do about it.
+
+**One picture.** A theme is told by its colours, its letters and one picture: a character, a view, a machine. The picture may stand for what is happening. Nothing is strewn round it: no second character, no
+particles, no borders inside borders, no texture behind words. At least a third of the screen is empty.
+
+`tools/shoot.py` counts the buttons of every scene and says where there are too many.
+
 ## Nothing moves in the car
 
 Whoever drives must have nothing to watch. In the car (`car.still`, or `html[data-motion=off]`) a page is a still picture that changes only when there is something new to say:

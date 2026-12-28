@@ -11,7 +11,6 @@
   "knobs": [
     { "id": "hero", "type": "choice", "label": "The hero", "default": "knight", "options": [
       { "value": "knight", "label": "Knight" }, { "value": "wizard", "label": "Wizard" }, { "value": "badger", "label": "Badger" }, { "value": "dog", "label": "Dog" } ] },
-    { "id": "name", "type": "text", "label": "What the hero is called", "default": "YOU", "max": 8 },
     { "id": "world", "type": "choice", "label": "The world", "default": "meadow", "options": [
       { "value": "meadow", "label": "Meadow" }, { "value": "desert", "label": "Desert" }, { "value": "snow", "label": "Snow" }, { "value": "city", "label": "Night city" }, { "value": "cave", "label": "Cave" } ] },
     { "id": "palette", "type": "choice", "label": "Colours", "default": "full", "options": [
@@ -19,8 +18,6 @@
     { "id": "size", "type": "choice", "label": "Text size", "default": "normal", "options": [
       { "value": "small", "label": "Smaller" }, { "value": "normal", "label": "Normal" }, { "value": "large", "label": "Larger" } ] },
     { "id": "box", "type": "choice", "label": "What boxes are made of", "default": "classic", "options": [
-      { "value": "classic", "label": "Two thin lines" }, { "value": "scroll", "label": "Parchment" }, { "value": "wood", "label": "Wood" }, { "value": "stone", "label": "Stone" } ] },
-    { "id": "silly", "type": "choice", "label": "How silly the words are", "default": "full", "options": [
-      { "value": "none", "label": "Only the facts" }, { "value": "some", "label": "A joke at the end" }, { "value": "full", "label": "The whole quest" } ] }
+      { "value": "classic", "label": "Plain" }, { "value": "scroll", "label": "Parchment" }, { "value": "wood", "label": "Wood" }, { "value": "stone", "label": "Stone" } ] }
   ]
 }

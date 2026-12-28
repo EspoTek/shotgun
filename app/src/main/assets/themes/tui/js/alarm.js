@@ -1,39 +1,22 @@
-// An alarm is ringing. Whatever else is going on, this is what the driver needs: the time, and a way to stop it.
-import { Lights } from './lights.js';
-import { fit } from './text.js';
+// An alarm is ringing. Whatever else is going on, this is what the driver needs: what it is for, and a way to stop it.
 import { grid } from './grid.js';
 import { h } from './page.js';
 import { icon } from './icon.js';
-import { rule } from './talk.js';
 import { shifty } from './shifty.js';
-import { signWidth } from './letters.js';
+import { write } from './text.js';
 
 export const alarm = {
-  name: 'alarm',
+  name: 'scene',
 
   key: ({ alarm: { label } }) => `alarm ${label}`,
 
-  build(page, state) {
-    const { cols } = grid;
-    const panel = h('div.panel');
+  build(page, { alarm: { label } }) {
+    page.el.classList.add('alarm', 'choices');
+    page.el.style.setProperty('--bar', 1.5);
+    const words = h('p');
+    write(words, label, { cols: grid.cols - 1, rows: 6, sizes: [3, 2, 1.5] });
     const perch = h('i.perch');
-    const { size, lines } = fit(
-      state.alarm.label,
-      document.documentElement.dataset.orient === 'landscape' ? cols - 30 : cols,
-      4,
-      grid.shape === 'split' ? [2, 1] : [3, 2, 1],
-    );
-    page.el.append(
-      rule('⏺', 'alarm'),
-      h('div.stage', {}, panel, h(`p.label.x${size}`, {}, lines.join('\n')), perch),
-      h('button.stop', { do: 'stopAlarm' }, h('span', {}, icon('alarm', 16), h('b.x3', {}, 'STOP'))),
-    );
-    page.tick = () => {
-      const now = car.time();
-      panel.replaceChildren();
-      new Lights(panel, signWidth(now) + 2, 9).sign(now);
-    };
-    page.tick();
+    page.el.append(h('div.top', {}, words), perch, h('div.bar', {}, h('button.key.solid.go', { do: 'stopAlarm' }, h('span.again', {}, icon('alarm'), h('b.x3', {}, 'stop')))));
     page.up = () => shifty.go(perch, 'startled');
     return () => {};
   },

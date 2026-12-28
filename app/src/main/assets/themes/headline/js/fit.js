@@ -50,7 +50,7 @@ function measure(text, face) {
 }
 
 /** How long the text is with letters of this width, in ems. */
-export const long = (text, face, width) => set(measure(text, face), width).long;
+const long = (text, face, width) => set(measure(text, face), width).long;
 
 const between = (a, b, t) => a + (b - a) * t;
 
@@ -79,10 +79,9 @@ function widthFor(line, long) {
 const SENSE = /[.:;,!?…–]$/;
 
 /** The words in this many lines, as even as they can be, with the breaks where a reader would pause. */
-function split(words, longs, space, count, rooms) {
+function split(words, longs, space, count) {
   const n = words.length;
-  const all = longs.reduce((a, b) => a + b, 0) + space * (n - 1);
-  const aim = all / rooms.reduce((a, b) => a + b, 0);
+  const aim = (longs.reduce((a, b) => a + b, 0) + space * (n - 1)) / count;
   const best = Array.from({ length: count + 1 }, () => Array(n + 1).fill(null));
   best[0][0] = { cost: 0 };
   for (let line = 1; line <= count; line++) {
@@ -92,7 +91,7 @@ function split(words, longs, space, count, rooms) {
         long += longs[from] + space;
         const before = best[line - 1][from];
         if (!before) continue;
-        const uneven = Math.log(long / (rooms[line - 1] * aim));
+        const uneven = Math.log(long / aim);
         const end = to === n ? 0 : words[to - 1].endsWith(SOFT) ? .05 : HANGERS.test(words[to - 1]) ? .12 : SENSE.test(words[to - 1]) ? -.06 : 0;
         // The parts of a broken word stand on their own: "Sul / tans / of" is easier to put together than "Sul / tans of".
         const parts = (from > 0 && words[from - 1].endsWith(SOFT)) || (to < n && words[to - 1].endsWith(SOFT));
@@ -114,9 +113,8 @@ function split(words, longs, space, count, rooms) {
 /**
  * Lines that all run from edge to edge, at one size if they can. A line that is too long for it, or a little too short, gets a size
  * of its own, and the others share what is left of the height. One that is far too short ("of") stays as it is: loose.
- * With `all` none is.
  */
-function edges(lines, rooms, height, face, all) {
+function edges(lines, room, height, face) {
   const own = lines.map(() => null), loose = lines.map(() => false);
   const reach = lines.map(l => l.up + l.down);
   const gaps = face.gap * (lines.length - 1);
@@ -130,9 +128,9 @@ function edges(lines, rooms, height, face, all) {
     lines.forEach((line, i) => {
       if (own[i] || loose[i]) return;
       const thin = set(line, face.narrow).long, fat = set(line, face.wide).long;
-      if (thin * size > rooms[i] + .01) own[i] = rooms[i] / thin;
-      else if (fat * size < rooms[i] * .65 && lines.length > 1 && !all) loose[i] = true;
-      else if (fat * size < rooms[i] * .88) own[i] = rooms[i] / fat;     // what is missing less than that is made up between the letters
+      if (thin * size > room + .01) own[i] = room / thin;
+      else if (fat * size < room * .65 && lines.length > 1) loose[i] = true;
+      else if (fat * size < room * .88) own[i] = room / fat;     // what is missing less than that is made up between the letters
       else return;
       changed = true;
     });
@@ -140,26 +138,26 @@ function edges(lines, rooms, height, face, all) {
   }
   return lines.map((line, i) => {
     const s = own[i] || size;
-    return { size: s, width: loose[i] ? face.ideal : widthFor(line, rooms[i] / s) };
+    return { size: s, width: loose[i] ? face.ideal : widthFor(line, room / s) };
   });
 }
 
 /** Lines of one size and one width of letter, the longest of which fills the space. */
-function even(lines, rooms, height, face) {
+function even(lines, room, height, face) {
   const reach = lines.reduce((sum, l) => sum + l.up + l.down, 0) + face.gap * (lines.length - 1);
   let size = height / reach;
-  const width = Math.min(...lines.map((line, i) => widthFor(line, rooms[i] / size)));
-  size = Math.min(size, ...lines.map((line, i) => rooms[i] / set(line, width).long));
+  const width = Math.min(...lines.map(line => widthFor(line, room / size)));
+  size = Math.min(size, ...lines.map(line => room / set(line, width).long));
   return lines.map(() => ({ size, width }));
 }
 
 /**
  * The best way to fill the space with the text.
- *   text   the words, or a list of lines if they are to break just there
- *   box    { width, height, corner }: `corner` is { width, height } of what stands in the lower right corner and is to be kept clear of
+ *   text   the words
+ *   box    { width, height }
  *   face   the letters: see js/faces.js
  *   how    { align: 'edge' | 'left' | 'centre', most: lines at most, least: the smallest size it may come down to,
- *            foot: whether it stands on the bottom of the space, flat: whether to leave out of account what hangs below the line }
+ *            flat: whether to leave out of account what hangs below the line }
  * Gives { lines: [{ text, size, width, weight, space, long, ink, x, y }], height }, in px from the corner of the box: y is the baseline,
  * x where the first letter is put, ink where its ink begins, and space what to put between the letters.
  */
@@ -169,7 +167,7 @@ export function compose(text, box, face, how = {}) {
   const read = found => (Math.min(...found.lines.map(l => l.size)) < 100 && face.weight < FIRM ? compose(text, box, { ...face, weight: FIRM, lightest: FIRM }, how) : found);
   // Bold is good, but big is better: letters that are too fat to fill a tall space get a little lighter, and so narrower.
   // A text of many words fills it anyway.
-  const lightest = !Array.isArray(text) && text.length > 60 ? .99 : .5;
+  const lightest = text.length > 60 ? .99 : .5;
   for (let part = 1; part > lightest; part -= .08) {
     const weight = Math.round(face.weight * part);
     if (part < 1 && weight < face.lightest) break;
@@ -181,54 +179,40 @@ export function compose(text, box, face, how = {}) {
 }
 const FIRM = 460;
 
-function arrange(text, box, face, { align = 'edge', most = 14, least = 0, foot = false, flat = false }) {
-  const given = Array.isArray(text);
-  const words = given ? text : wordsOf(text);
+function arrange(text, box, face, { align = 'edge', most = 14, least = 0, flat = false }) {
+  const words = wordsOf(text);
   const longs = words.map(w => long(w.replace(SOFT, ''), face, 100));
-  const corner = box.corner || { width: 0, height: 0 };
   // As many lines as would fill the space with letters as wide as they look best, and some more and fewer: no use in trying the rest.
   const ideal = Math.sqrt(longs.reduce((a, b) => a + b + .22, 0) * (face.ideal / 100) * box.height / (box.width * (face.cap + face.gap)));
-  const [fewest, highest] = given ? [words.length, words.length] : [Math.max(1, Math.floor(ideal * .5)), Math.max(1, Math.ceil(ideal * 1.6))];
+  const fewest = Math.max(1, Math.floor(ideal * .5)), highest = Math.max(1, Math.ceil(ideal * 1.6));
   let best = null;
   for (let count = Math.min(fewest, words.length, most); count <= Math.min(words.length, most, highest); count++) {
-    // The lines from this one on stop short of the corner. If it turns out that the one before them runs into it, that one does too.
-    let short = corner.height ? Math.max(0, Math.ceil(count * (1 - corner.height / box.height) - .01)) : count;
-    let found = attempt(short);
-    while (corner.height && short > 0 && found.ends[short - 1] > box.height - corner.height) found = attempt(--short);
-    if (!best || found.bad < best.bad) best = found;
-
-    function attempt(from) {
-      const rooms = Array.from({ length: count }, (_, i) => box.width - (i >= from ? corner.width : 0));
-      const cut = given ? { lines: words, cost: 0 } : split(words, longs, .22, count, rooms);
-      const lines = level(cut.lines.map(line => ({ ...measure(line, face), text: line })), face, flat);
-      const sizes = (align === 'edge' ? edges : even)(lines, rooms, box.height, face, given);
-      const mean = Math.exp(sizes.reduce((sum, s) => sum + Math.log(s.size), 0) / count);
-      const height = sizes.reduce((sum, s, i) => sum + s.size * (lines[i].up + lines[i].down), 0) + face.gap * mean * (count - 1);
-      // Too tall altogether: smaller, and then it no longer reaches the edges.
-      const shrink = Math.min(1, box.height / height);
-      let bad = cut.cost * .8 + Math.max(0, 1 - height / box.height) * 1.6;
-      let end = foot ? Math.max(0, box.height - height) : 0;
-      const ends = sizes.map((s, i) => {
-        s.size *= shrink;
-        const left = 1 - set(lines[i], s.width).long * s.size / rooms[i];
-        bad += (Math.log(s.width / face.ideal) ** 2 * 1.1 + Math.log(s.size / (mean * shrink)) ** 2 * .9 + left ** 2 * (align === 'edge' ? 3 : .5)) / count;
-        if (s.size < least) bad += 50;
-        end += (i ? face.gap * mean * shrink : 0) + s.size * (lines[i].up + lines[i].down);
-        return end;
-      });
-      return { bad, lines, sizes, rooms, ends, gap: face.gap * mean * shrink, height: Math.min(height, box.height) };
-    }
+    const cut = split(words, longs, .22, count);
+    const lines = level(cut.lines.map(line => ({ ...measure(line, face), text: line })), face, flat);
+    const sizes = (align === 'edge' ? edges : even)(lines, box.width, box.height, face);
+    const mean = Math.exp(sizes.reduce((sum, s) => sum + Math.log(s.size), 0) / count);
+    const height = sizes.reduce((sum, s, i) => sum + s.size * (lines[i].up + lines[i].down), 0) + face.gap * mean * (count - 1);
+    // Too tall altogether: smaller, and then it no longer reaches the edges.
+    const shrink = Math.min(1, box.height / height);
+    let bad = cut.cost * .8 + Math.max(0, 1 - height / box.height) * 1.6;
+    sizes.forEach((s, i) => {
+      s.size *= shrink;
+      const left = 1 - set(lines[i], s.width).long * s.size / box.width;
+      bad += (Math.log(s.width / face.ideal) ** 2 * 1.1 + Math.log(s.size / (mean * shrink)) ** 2 * .9 + left ** 2 * (align === 'edge' ? 3 : .5)) / count;
+      if (s.size < least) bad += 50;
+    });
+    if (!best || bad < best.bad) best = { bad, lines, sizes, gap: face.gap * mean * shrink, height: Math.min(height, box.height) };
   }
   let y = 0;
   const lines = best.lines.map((line, i) => {
     const { size, width } = best.sizes[i];
     const { left, long } = set(line, width);
-    const over = best.rooms[i] - long * size;
+    const over = box.width - long * size;
     // The widest letters can still be a little too narrow. Then it is the space between them that gives.
-    const space = align === 'edge' && over > .5 && over < best.rooms[i] * .2 && line.text.length > 1 ? over / (line.text.length - 1) : 0;
+    const space = align === 'edge' && over > .5 && over < box.width * .2 && line.text.length > 1 ? over / (line.text.length - 1) : 0;
     const ink = align === 'centre' ? over / 2 : 0;
     y += line.up * size;
-    const placed = { text: line.text, size, width, weight: weightOf(face, width), space, long: space ? best.rooms[i] : long * size, ink, x: ink - left * size, y };
+    const placed = { text: line.text, size, width, weight: weightOf(face, width), space, long: space ? box.width : long * size, ink, x: ink - left * size, y };
     y += line.down * size + best.gap;
     return placed;
   });

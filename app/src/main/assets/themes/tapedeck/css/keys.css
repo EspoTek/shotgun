@@ -1,125 +1,63 @@
-/* The keys. A key is a slot in the metal with a cap in it; the cap has a lamp, a sign and a word. */
+/* The keys. A key is a slot in the metal with a cap in it; on the cap are a sign and a word, as big as the key has room for. */
 
 .key {
-  position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 7px; font: inherit; font-stretch: inherit; color: var(--print);
-  background: #070808; box-shadow: 0 1px 0 1px color-mix(in oklab, var(--metal-light) 70%, #0000), 0 0 0 1px var(--metal-dark);
-  --lip: clamp(9px, 2.3vh, 15px);     /* the front of the key, below its top */
+  position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 8px; font: inherit; font-stretch: inherit; color: var(--print); container-type: size;
+  background: #070808; box-shadow: 0 0 0 1px var(--metal-dark), 0 1px 0 1px color-mix(in oklab, var(--metal-light) 70%, #0000);
+  --lip: clamp(8px, 8cqh, 14px);     /* the front of the key, below its top */
 }
 .cap {
-  position: absolute; inset: 2px 2px 3px; border-radius: 6px; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 18px 2px calc(var(--lip) + 2px);
-  --pool: linear-gradient(#0000, #0000);
-  background: var(--pool), var(--brushed-cap), linear-gradient(180deg, var(--cap-light), var(--cap) 32%, var(--cap) 60%, var(--cap-dark));
-  box-shadow: inset 0 1.5px 0 #ffffff80, inset 1px 0 0 #ffffff30, inset -1px 0 0 #0003;
+  position: absolute; inset: 2px; border-radius: 6px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5cqmin; padding: 4px 4px calc(var(--lip) + 4px); font-size: clamp(22px, 26cqmin, 56px);
+  background: linear-gradient(180deg, var(--cap-light), var(--cap) 32%, var(--cap) 60%, var(--cap-dark));
+  box-shadow: inset 0 1.5px 0 #ffffff80;
 }
-html[data-night=on] .cap { box-shadow: inset 0 1px 0 #ffffff2e, inset 1px 0 0 #ffffff12; }
+html[data-night=on] .cap { box-shadow: inset 0 1px 0 #ffffff2e; }
 .cap::after {
   content: ''; position: absolute; inset: auto 0 0; height: var(--lip);
   background: linear-gradient(180deg, color-mix(in oklab, var(--cap-dark), #fff 30%), var(--cap-dark) 18%, color-mix(in oklab, var(--cap-dark), #000 45%));
 }
-.cap svg { width: auto; height: min(34px, 52%); aspect-ratio: 1; flex: 0 1 auto; min-height: 0; display: block; }
-.cap b { max-width: 100%; flex: none; font-weight: 650; white-space: nowrap; line-height: 1; }
+.cap svg { display: block; flex: 0 1 auto; width: auto; height: 38cqmin; min-height: 0; aspect-ratio: 1; }
+.cap b { flex: none; max-width: 100%; font-weight: 650; white-space: nowrap; line-height: 1; }
+/* Where it is low and wide, the sign and the word are side by side. */
+@container (min-aspect-ratio: 1.7) {
+  .cap { flex-direction: row; gap: .35em; font-size: clamp(22px, min(36cqh, 12cqw), 64px); }
+  .cap svg { height: 1.25em; flex: none; }
+}
 /* A name of several words that is too wide for its key goes on two lines. */
-.cap b.two { white-space: normal; text-align: center; text-wrap: balance; line-height: .9; }
+.cap b.two { white-space: normal; text-align: center; text-wrap: balance; line-height: .95; }
 .cap.bare svg { display: none; }
-
-/* Its lamp: a slip of coloured plastic, with a bulb behind it when it's lit. */
-.lamp { position: absolute; top: 6px; left: 50%; width: 32px; height: 9px; translate: -50% 0; border: 1px solid #000a; border-radius: 3px; background: color-mix(in oklab, var(--bulb), #1a1208 74%); }
-/* It shines on the key too. */
-.lit > .cap { --pool: radial-gradient(34px 40px at 50% 10px, color-mix(in srgb, var(--bulb) calc(var(--dim) * 42%), #0000), #0000); }
-html[data-night=off] .lit > .cap { --pool: linear-gradient(#0000, #0000); }
-.lit > .cap > .lamp { background: radial-gradient(#fff6e2, color-mix(in oklab, var(--bulb), #000 calc((1 - var(--dim)) * 60%)) 75%); box-shadow: 0 0 9px 1px color-mix(in srgb, var(--bulb) calc(var(--dim) * 75%), #0000); }
-.key:disabled .cap > :not(.lamp) { opacity: .32; }
-
-/* The sun is brighter than any lamp, so by day it's the colour that says it is lit. */
-html[data-night=off] .lamp { border-color: #2a1c08; background: #59422a; }
-html[data-night=off] .lit > .cap > .lamp { background: radial-gradient(#ffe9b0, var(--bulb) 60%); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--bulb) 60%, #0000); }
+.cap svg:only-child { height: 54cqmin; }
 
 /* Down, for as long as a finger is on it, or while what it started goes on. */
-.key.hit > .cap, .key.down > .cap { inset: 5px 2px 0; --lip: 5px; filter: brightness(.93); }
+.key:is(.hit, .down) > .cap { inset: 5px 2px 0; --lip: 5px; }
 
-/* --- the red record key: talk. Moulded plastic, with a dish in it for the finger. */
+/* --- the red record key: talk */
 
-#talk { --cap-light: #ff7a62; --cap: #dc2a1e; --cap-dark: #8a110b; --print: #fff; font-size: clamp(24px, 5.8vh, 44px); }
-html[data-night=on] #talk { --cap-light: #d8402e; --cap: #a81b10; --cap-dark: #4c0608; --print: #ffe9e2; }
-#talk .cap { padding: 7px 8px calc(var(--lip) + 6px); background: linear-gradient(180deg, var(--cap-light), var(--cap) 14%, var(--cap) 62%, var(--cap-dark)); }
-:is(#talk, #answers .yes, #answers .no) .cap::before {
-  content: ''; position: absolute; inset: 7px 8px calc(var(--lip) + 6px); border-radius: 9px;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--cap-dark), var(--cap) 30%), var(--cap) 42%, color-mix(in oklab, var(--cap), var(--cap-light) 80%));
-  box-shadow: inset 0 2px 4px #0006, 0 1px 0 #ffffff5c;
-}
-:is(#talk, #answers .yes, #answers .no) .cap > * { z-index: 1; }
-#talk svg { width: clamp(38px, 9.6vh, 84px); height: auto; }
-[data-scene=talk] #talk:not(.low) svg { width: min(60%, 15vh); }
-#talk .lamp { display: none; }
-#talk.down > .cap { filter: none; }
+#talk { --cap-light: #ff7a62; --cap: #dc2a1e; --cap-dark: #8a110b; --print: #fff; }
+html[data-night=on] #talk { --cap-light: #d8402e; --cap: #b01d11; --cap-dark: #4c0608; --print: #ffe9e2; }
+#talk .cap { font-size: clamp(26px, 24cqmin, 64px); }
+#talk .cap svg { height: 46cqmin; }
+@container (min-aspect-ratio: 1.7) { #talk .cap { font-size: clamp(26px, min(36cqh, 14cqw), 72px); } #talk .cap svg { height: 1.5em; } }
 /* Lit from inside while it hears you. */
-html[data-phase=listening] #talk { --cap-light: #ff9a78; --cap: #ff3a22; --cap-dark: #b51608; --print: #fff; z-index: 1; box-shadow: 0 0 0 1px #4a0500, 0 0 34px 6px rgb(255 50 20 / calc(var(--dim) * .75)); }
-html[data-phase=listening] #talk .cap::before { background: radial-gradient(80% 62% at 50% 46%, #ff6c48, #ff4426 60%, #ee2a14); box-shadow: inset 0 2px 5px #8c0c00a0, 0 1px 0 #ffffff5c; }
-
-#transport svg { height: min(56px, 78%); }
-/* Where it is wide and low, the sign and the word are side by side. */
-#talk.low .cap { flex-direction: row; gap: .3em; }
-[data-bare][data-scene=home] #talk.low { font-size: clamp(30px, 8.5vh, 60px); }
-#talk.low svg { width: auto; height: 1.5em; max-height: 72px; }
-#cancel svg { height: min(38px, 52%); }
-#cancel { font-size: 26px; }
-
-/* --- answers: big keys in one frame. Yes is green, lit from inside, by day and by night. */
-
-#answers { border-radius: 9px; background: #070808; box-shadow: 0 0 0 1px var(--metal-dark), 0 2px 0 1px var(--metal-light); }
-#answers .key { font-size: 60px; box-shadow: none; --lip: 14px; }
-/* The driver's turn to talk: red light from behind comes out all round them. */
-html[data-phase=listening] #answers { background: color-mix(in oklab, #000, #ff2a14 var(--bright)); box-shadow: 0 0 0 1px #4a0500, 0 0 30px 6px rgb(255 50 20 / calc(var(--dim) * .7)); }
-html[data-phase=listening] #answers .key { background: #3a0602; }
-#answers .cap { padding: 14px 10px 16px; }
-#answers .cap b { white-space: normal; text-align: center; line-height: 1.06; font-weight: 700; }
-[data-many] #answers .cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#answers .lamp { width: 56%; height: 9px; top: 9px; }
-#answers :is(.yes, .no) .cap { padding-inline: 20px; background: linear-gradient(180deg, var(--cap-light), var(--cap) 10%, var(--cap) 60%, var(--cap-dark)); }
-#answers :is(.yes, .no) .cap::before { inset: 26px 12px calc(var(--lip) + 8px); border-radius: 12px; }
-#answers .yes { --bulb: #b9ffcf; --cap-light: #8ff5b4; --cap: #35d57a; --cap-dark: #12803f; --print: #02150a; }
-#answers .no { --bulb: #ff5240; --cap-light: #4a4f52; --cap: #25292b; --cap-dark: #0a0b0c; --print: #fff; }
-html[data-night=on] #answers .yes { --off: calc((1 - var(--dim)) * 90%); --cap-light: color-mix(in oklab, #46d98a, #000 var(--off)); --cap: color-mix(in oklab, #17954f, #000 var(--off)); --cap-dark: color-mix(in oklab, #07502a, #000 var(--off)); --print: #fff; }
-html[data-night=on] #answers .no { --cap-light: #3b4043; --cap: #1d2022; --cap-dark: #08090a; }
-html[data-night=on] #answers .yes .cap::before { background: radial-gradient(75% 90% at 50% 62%, var(--cap-light), var(--cap) 78%); }
-
-/* --- the alarm's stop: a bar across the whole front, ribbed at both ends for the hand that gropes for it */
-
-#talk.stop { --cap-light: #ffe7a8; --cap: #ffc23d; --cap-dark: #b8750a; --print: #1c1200; font-size: clamp(48px, 17vh, 96px); --lip: 18px; }
+html[data-phase=listening] #talk { --cap-light: #ff9a78; --cap: #ff3a22; --cap-dark: #b51608; --print: #fff; box-shadow: 0 0 0 1px #4a0500, 0 0 34px 6px rgb(255 50 20 / calc(var(--dim) * .75)); }
+/* The alarm's stop. */
+#talk.stop { --cap-light: #ffe7a8; --cap: #ffc23d; --cap-dark: #b8750a; --print: #1c1200; }
 html[data-night=on] #talk.stop { --cap-light: #ffd986; --cap: #f0a824; --cap-dark: #8f5a06; --print: #1c1200; }
-#talk.stop .cap { flex-direction: row; gap: 20px; }
-#talk.stop .cap::before {
-  inset: 0 0 var(--lip); border-radius: 0; box-shadow: none; --free: calc(50% - 2.5em);     /* what the sign and the word leave on either side */
-  background: repeating-linear-gradient(90deg, #0000 0 4px, #6a3f0066 4px 9px, #fff6 9px 11px, #0000 11px 18px);
-  mask: linear-gradient(90deg, #000 0 var(--free), #0000 0 calc(100% - var(--free)), #000 0);
-}
-/* On an upright screen the word is below the sign, and there is room beside them again. */
-@media (max-aspect-ratio: 1) {
-  #talk.stop { font-size: clamp(48px, 13vh, 96px); }
-  #talk.stop .cap { flex-direction: column; gap: 0; }
-  #talk.stop .cap::before { --free: calc(50% - 1.4em); }
-}
-#talk.stop svg { width: 1em !important; height: 1em; }
 
-/* --- the owner's choice of keys. What is above is piano keys. */
+/* --- answers. Yes is green, by day and by night. */
 
-/* These two have no front below their top. */
-html:is([data-knob-keys=square], [data-knob-keys=round]) :is(.key, #answers .key, #talk.stop) { --lip: 0px; }
-html[data-knob-keys=square] .key { border-radius: 10px; }
-html[data-knob-keys=square] .cap { border-radius: 8px; inset: 3px; padding-top: 14px; background: var(--pool), var(--brushed-cap), radial-gradient(90% 80% at 50% 45%, var(--cap), var(--cap-light) 92%); box-shadow: inset 0 2px 1px #ffffff70, inset 0 -3px 2px var(--cap-dark), inset 0 0 0 1px #0002; }
-html[data-knob-keys=square][data-night=on] .cap { box-shadow: inset 0 1px 1px #ffffff2a, inset 0 -3px 2px var(--cap-dark); }
-html[data-knob-keys=square] .lamp { width: 10px; height: 10px; left: auto; right: 8px; top: 8px; translate: none; border-radius: 50%; }
-html[data-knob-keys=square] #answers .lamp { width: 18px; height: 18px; right: 16px; top: 16px; }
-html[data-knob-keys=square] .key.hit > .cap, html[data-knob-keys=square] .key.down > .cap { inset: 4px 3px 2px; box-shadow: inset 0 3px 7px #0009; }
+#answers .cap { padding-inline: 8px; }
+[data-many] #answers { font-stretch: 65%; }
+#answers .cap b { white-space: normal; text-align: center; line-height: 1.06; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+#answers .yes { --cap-light: #8ff5b4; --cap: #35d57a; --cap-dark: #12803f; --print: #02150a; }
+html[data-night=on] #answers .yes { --off: calc((1 - var(--dim)) * 90%); --cap-light: color-mix(in oklab, #46d98a, #000 var(--off)); --cap: color-mix(in oklab, #17954f, #000 var(--off)); --cap-dark: color-mix(in oklab, #07502a, #000 var(--off)); --print: #fff; }
 
+/* --- the owner's choice of keys. What is above is piano keys. The others have no front below their top. */
+
+html:is([data-knob-keys=square], [data-knob-keys=round]) .key { --lip: 0px; }
+html[data-knob-keys=square] .key { border-radius: 12px; }
+html[data-knob-keys=square] .cap { border-radius: 10px; background: radial-gradient(90% 80% at 50% 45%, var(--cap), var(--cap-light) 92%); box-shadow: inset 0 2px 1px #ffffff40, inset 0 -3px 2px var(--cap-dark); }
 html[data-knob-keys=round] .key { border-radius: 999px; }
-html[data-knob-keys=round] .cap { border-radius: 999px; inset: 3px; padding: 15px 4px 7px; background: var(--pool), var(--brushed-cap), radial-gradient(120% 90% at 50% 8%, var(--cap-light), var(--cap) 48%, var(--cap-dark)); box-shadow: inset 0 2px 2px #ffffff80, inset 0 -4px 6px #0004; }
-html[data-knob-keys=round][data-night=on] .cap { box-shadow: inset 0 1px 1px #ffffff30, inset 0 -4px 6px #0007; }
-/* They are domes, so the big ones have no dish. */
-html[data-knob-keys=round] :is(#talk:not(.stop), #answers .yes, #answers .no) .cap { background: radial-gradient(120% 90% at 50% 8%, var(--cap-light), var(--cap) 48%, var(--cap-dark)); }
-html[data-knob-keys=round] :is(#talk:not(.stop), #answers .key) .cap::before { display: none; }
-html[data-knob-keys=round] .lamp { width: 8px; height: 8px; top: 7px; border-radius: 50%; }
-html[data-knob-keys=round] #answers .lamp { width: 16px; height: 16px; top: 14px; }
-html[data-knob-keys=round] #shortcuts svg { height: min(34px, 46%); }
-html[data-knob-keys=round] .key.hit > .cap, html[data-knob-keys=round] .key.down > .cap { inset: 4px 3px 2px; box-shadow: inset 0 4px 8px #0009; }
+html[data-knob-keys=round] .cap { border-radius: 999px; background: radial-gradient(120% 90% at 50% 8%, var(--cap-light), var(--cap) 48%, var(--cap-dark)); box-shadow: inset 0 2px 2px #ffffff40, inset 0 -4px 6px #0006; }
+html[data-knob-keys=round] #answers .cap { padding-inline: 18px; }
+html:is([data-knob-keys=square], [data-knob-keys=round]) .key:is(.hit, .down) > .cap { inset: 4px 3px 2px; }

@@ -1,59 +1,31 @@
-/* The window of the deck and what is in it. */
+/* The cassette, in the light of a bulb behind it. The colour of the bulb is the news, and can be told from across the room. */
 
-/* The cassette and its cover stand side by side in the middle of it. */
-#well { --light: #fff0; display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; container-type: size; }
-/* The bulb behind the cassette. Its colour is the news: see layout.css. */
-#well::before {
-  content: ''; position: absolute; inset: 0; opacity: var(--dim);
-  background:
-    repeating-linear-gradient(90deg, #0000 0 7px, #000a 7px 10px),
-    radial-gradient(62% 110% at 50% 50%, var(--light) 40%, color-mix(in oklab, var(--light) 62%, #000) 70%, color-mix(in oklab, var(--light) 22%, #000) 100%);
-}
+#deck { position: relative; display: grid; place-items: center; container-type: size; --light: #ffffff1c; }
+#deck::before { content: ''; position: absolute; z-index: -1; inset: -45% -40%; opacity: var(--dim); background: radial-gradient(closest-side, var(--light), color-mix(in srgb, var(--light) 55%, #0000) 45%, #0000); }
+[data-scene=home][data-media=playing] #deck { --light: #b9803f70; }
+[data-phase=working] #deck { --light: #e8930f; }
+[data-phase=done] #deck { --light: #1fb863; }
+[data-phase=speaking] #deck { --light: oklch(from var(--beam) .5 calc(c * .7) h); }
+[data-phase=failed] #deck { --light: #b3200f90; }
 
-/* While something plays there is a small warm bulb at the foot of the window, as in a display case. */
-[data-scene=home][data-media=playing] #well::before {
-  background: repeating-linear-gradient(90deg, #0000 0 7px, #0009 7px 10px), radial-gradient(70% 150% at 60% 114%, #f0c182, #b9803f 24%, #63390f 52%, #1f1108 90%);
-}
-
-/* --- the cassette */
-
-#tape { position: relative; grid-area: 1 / 1; height: min(91cqh, 37cqw); aspect-ratio: 400 / 254; container-type: size; filter: drop-shadow(0 5px 5px #000b); }
-#tape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #tape {
-  --shell: var(--knob-tape);
-  --paper: #f7f5ec; --ink: #17203c; --ruled: #7fa3c4;
-  --wound: 0;     /* how far, 0 to 1: js/tape.js */
+  position: relative; width: min(80cqw, 142cqh); aspect-ratio: 400 / 254; container-type: size;
+  --shell: var(--knob-tape); --paper: #f7f5ec; --ink: #17203c; --sheet: #f8e88a;
 }
-/* By night there is only the warm bulb behind the window. */
-html[data-night=on] #tape { --shell: oklch(from var(--knob-tape) calc(l * .84) c calc(h - 7)); --paper: #ddd0b0; --ink: #0c1226; --ruled: #8796a0; }
+/* By night there is only the bulb. */
+html[data-night=on] #tape { --shell: oklch(from var(--knob-tape) calc(l * .84) c calc(h - 7)); --paper: #ddd0b0; --ink: #0c1226; --sheet: #cdbb6a; }
+#tape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
-/* The same length of tape is on the two reels, so it is their areas that add up. */
-#tape .reel { r: calc(1px * sqrt(676 + 7788 * var(--full))); }
-#tape .reel.left { --full: (1 - var(--wound)); }
-#tape .reel.right { --full: var(--wound); }
+/* The label. Until something is written on it, it has two lines to write on. */
+#tape .label { position: absolute; left: 7cqw; top: 7.5cqh; width: 86cqw; height: 32cqh; display: flex; align-items: center; gap: 4cqw; color: var(--ink); font-family: var(--hand), cursive; }
+#tape .label:has(b:empty) { background: linear-gradient(#7fa3c4, #7fa3c4) 0 46% / 100% 1.5px no-repeat, linear-gradient(#7fa3c4, #7fa3c4) 0 92% / 100% 1.5px no-repeat; }
+#tape .label img { width: 31cqh; height: 31cqh; object-fit: contain; border-radius: 22%; flex: none; }
+#tape .label b { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.06; padding-left: .08em; font-weight: 400; font-stretch: normal; }
 
-#tape .label { position: absolute; left: 6.5cqw; top: 7.5cqh; width: 87cqw; height: 33cqh; display: flex; align-items: center; gap: 3cqw; color: var(--ink); font-family: var(--hand), cursive; font-weight: 400; font-stretch: normal; }
-#tape .label img { width: 30cqh; height: 30cqh; object-fit: contain; border-radius: 22%; flex: none; }
-#tape .label div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-#tape .title, #tape .by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; line-height: 1.06; padding-left: .08em; font-weight: 400; flex: none; }
-#tape .by { opacity: .82; }
-/* Every line that is written has its rule; a label with nothing on it has two. */
-#tape .title, #tape .by { background: repeating-linear-gradient(180deg, #0000 0 calc(1.06em - 1.5px), var(--ruled) calc(1.06em - 1.5px) 1.06em) 0 var(--rule, -.1em); }
-#tape .label:has(.title:empty) div { background: linear-gradient(var(--ruled), var(--ruled)) 0 52% / 100% 1.5px no-repeat, linear-gradient(var(--ruled), var(--ruled)) 0 92% / 100% 1.5px no-repeat; }
-#tape .tick, #tape .spin { display: none; }
-/* Ticked off with a green felt pen, dry at the edges. */
-#tape .tick { fill: #0a7f3c; }
-#tape .tick .dry { fill: none; stroke: #fff; stroke-opacity: .16; stroke-width: 3; stroke-linecap: round; }
-
-/* --- the cover, slipped in beside it */
-
-#cover { position: relative; grid-area: 1 / 2; height: min(80cqh, 37cqw); aspect-ratio: 1; margin-left: -1.5cqw; rotate: 2.5deg; border-radius: 3px; background: #efece2; box-shadow: 0 0 0 1px #0008, 0 4px 10px #000c; display: grid; place-items: center; overflow: hidden; }
-#cover img { width: 100%; height: 100%; object-fit: cover; }
-#cover.card img { width: 56%; height: 56%; object-fit: contain; border-radius: 22%; }
-html[data-night=on] #cover { background: #a9a69b; }
-html[data-night=on] #cover:not(.card) img { filter: brightness(.86); }
-
-/* --- the loudspeaker */
-
-#speaker { display: none; position: absolute; inset: 0; }
-#speaker svg { width: 100%; height: 100%; }
+/* What it has with it, and when. */
+#tape :is(.phones, .waves, .pad, .tick), #tangle { display: none; }
+[data-scene=home][data-media=playing] #tape .phones, [data-phase=speaking] #tape .waves, [data-noted] #tape .pad, [data-phase=done]:not([data-noted]) #tape .tick, [data-phase=failed] #tangle { display: block; }
+#tape .waves { fill: none; stroke: var(--lit); stroke-width: 11; stroke-linecap: round; }
+#tape .tick { fill: #12a350; stroke: #04381b; stroke-width: 5; paint-order: stroke; }
+[data-phase=failed] #tape { align-self: start; margin-top: 4cqh; width: min(70cqw, 96cqh); rotate: -7deg; }
+#tangle { position: absolute; inset: 0; width: 100%; height: 100%; }

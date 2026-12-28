@@ -14,6 +14,7 @@
   button { min-width: 84px; min-height: 84px; border: 0; border-radius: 20px; background: #7774; color: inherit; font: inherit; padding: 0 20px; display: grid; place-items: center }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; overflow: hidden; max-height: 180px }
   .say { font-size: 1.9em; font-weight: 700; align-self: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical }
+  .time { font-size: 4em }
   .mic { background: var(--knob-accent); color: #000; transform: scale(calc(1 + var(--level) * .25)) }
   #letter { position: fixed; inset: 16px 16px auto; padding: 20px 24px; display: flex; gap: 20px; align-items: center; background: #fff; color: #111; border-radius: 24px }
   #letter img { width: 64px; height: 64px; flex: none }
@@ -21,16 +22,19 @@
   @media (max-width: 480px) { #letter { display: block } #letter p { font-size: 26px; -webkit-line-clamp: 7 } }
 </style>
 <body>
-  <header class="row"><b data-time></b><span data-show="media" data-text="media.title"></span></header>
+  <header><span data-show="voice.phase=idle"><span data-show="media" data-text="media.title"></span></span></header>
   <main>
-    <p class="say" data-show="voice.phase=idle">Tap the mic.</p>
+    <p class="say time" data-show="voice.phase=idle" data-time></p>
     <p class="say" data-show="voice.phase=listening" data-text="voice.heard" data-or="Listening…"></p>
     <p class="say" data-show="voice.phase=working,speaking,done,failed" data-text="voice.text"></p>
   </main>
   <footer class="row">
     <button class="mic" data-meter data-do="listen" data-icon="mic"></button>
     <template data-each="voice.options"><button data-do="answer" data-arg-from="." data-text="."></button></template>
-    <span class="row" data-show="voice.phase=idle"><template data-each="shortcuts"><button data-do="say" data-arg-from=".say" data-icon=".icon"></button></template></span>
+    <span data-show="voice.phase=idle"><span data-show="media">
+      <button data-show="media.playing" data-do="media" data-arg="toggle" data-icon="pause"></button>
+      <button data-show="!media.playing" data-do="media" data-arg="toggle" data-icon="play"></button>
+    </span></span>
   </footer>
   <!-- A new message: #letter. It lies over whatever is there, and a tap puts it away. -->
   <aside id="letter" role="status" data-show="message" data-do="dismiss">

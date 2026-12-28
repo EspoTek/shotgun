@@ -1,19 +1,18 @@
 /* A new message: the card out of a cassette's box, written on by hand and stuck over the display. */
 #letter {
-  position: fixed; z-index: 20; inset: 12px 12px auto; min-height: 34vh; padding: 14px 24px 12px 18px; display: flex; align-items: center; gap: 20px; border-radius: 4px; color: #17203c; font-family: var(--hand), cursive; font-stretch: normal;
-  background: linear-gradient(90deg, #0000 96px, #d4544aa0 96px 98px, #0000 98px), repeating-linear-gradient(180deg, #0000 0 42px, #8fa3c4 42px 44px) 0 14px, #f6f1df;
-  box-shadow: 0 8px 22px #000a, 0 0 0 1px #0006;
+  position: fixed; z-index: 20; inset: 12px 12px auto; height: calc(64vh - 36px); padding: 16px 28px; display: flex; align-items: center; gap: 28px; border-radius: 4px; color: var(--pen); background: var(--card); font-family: var(--hand), cursive; font-stretch: normal;
+  box-shadow: 0 8px 22px #000a;
 }
-html[data-night=on] #letter { background: linear-gradient(90deg, #0000 96px, #9c3a30a0 96px 98px, #0000 98px), repeating-linear-gradient(180deg, #0000 0 42px, #8b8c7c 42px 44px) 0 14px, #d6c9a4; }
-#letter img { flex: none; width: 60px; height: 60px; }
-#letter div { flex: 1; min-width: 0; padding-left: 12px; }
-#letter b { display: block; font: 400 34px/44px var(--hand), cursive; color: #a3261c; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#letter p { font: 400 38px/44px var(--hand), cursive; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#letter img { flex: none; width: clamp(64px, 17vh, 120px); height: clamp(64px, 17vh, 120px); }
+#letter div { flex: 1; min-width: 0; }
+#letter b { display: block; font: 400 clamp(38px, 8vh, 56px)/1.2 var(--hand), cursive; color: var(--red); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#letter p { font-weight: 400; font-size: clamp(42px, 9.5vh, 64px); line-height: 1.06; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 
-/* Beside the map there is little width and plenty of height: the words go under the name, smaller, and more of them. */
-@media (max-width: 480px) {
-  #letter { display: block; }
-  #letter img { float: left; width: 40px; height: 40px; margin-right: 12px; }
-  #letter b { font-size: 26px; line-height: 40px; }
-  #letter p { clear: both; padding-top: 6px; font-size: 26px; line-height: 1.15; -webkit-line-clamp: 7; }
+/* Where it is narrow the words go under the name, across the whole card. */
+@media (max-aspect-ratio: 1) {
+  #letter { inset: max(10px, env(safe-area-inset-top)) 10px auto; height: auto; min-height: 226px; padding: 14px 20px; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); gap: 10px 14px; align-items: start; }
+  #letter div { display: contents; }
+  #letter img { width: 52px; height: 52px; }
+  #letter b { font-size: 28px; align-self: center; }
+  #letter p { grid-column: 1 / -1; font-size: 30px; }
 }

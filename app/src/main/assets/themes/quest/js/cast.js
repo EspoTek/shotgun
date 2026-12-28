@@ -1,4 +1,4 @@
-// Who is in it: the party of four, the bard, the toll troll and the alarm. All are made of ovals, limbs and shapes, so that they can be
+// Who is in it: the four heroes. All are made of ovals, limbs and shapes, so that they can be
 // drawn at any size on the same pixels. A figure stands on 0,0, is about 56 high and looks to the right; up is minus.
 import { Pen } from './paint.js';
 
@@ -8,7 +8,6 @@ const EYES = {
   open: (p, x, y) => { p.oval(x, y, 1.7, 2.7, 'k'); p.dot(x - 0.5, y - 1.3, 'w'); },
   wide: (p, x, y) => { p.oval(x, y, 3.2, 3.8, 'k'); p.oval(x, y, 3.2 - 0.9 / p.size, 3.8 - 0.9 / p.size, 'w'); p.oval(x + 0.8, y, 1.4, 1.9, 'k'); },
   happy: (p, x, y) => { p.limb(x - 2.2, y + 1, x, y - 1.2, 1, 1, 'k'); p.limb(x, y - 1.2, x + 2.2, y + 1, 1, 1, 'k'); },
-  shut: (p, x, y) => { p.limb(x - 2.2, y, x, y + 1.3, 1, 1, 'k'); p.limb(x, y + 1.3, x + 2.2, y, 1, 1, 'k'); },
   dizzy: (p, x, y) => { p.limb(x - 2, y - 2, x + 2, y + 2, 1, 1, 'k'); p.limb(x - 2, y + 2, x + 2, y - 2, 1, 1, 'k'); },
 };
 const MOUTHS = {
@@ -16,7 +15,6 @@ const MOUTHS = {
   // Flat above and round below: the same mouth the other way up would be a wail.
   open: (p, x, y) => { p.shape([x - 3.6, y - 1.4, x + 3.6, y - 1.4, x + 2.8, y + 1.6, x + 1, y + 3.4, x - 1, y + 3.4, x - 2.8, y + 1.6], 'k'); p.oval(x, y + 2, 1.7, 1.2, 'r'); },
   small: (p, x, y) => p.oval(x, y + 0.4, 1.3, 1.5, 'k'),
-  flat: (p, x, y) => p.limb(x - 2.2, y, x + 2.2, y, 1, 1, 'k'),
   sad: (p, x, y) => { p.limb(x - 2.5, y + 1.2, x, y - 0.4, 1, 1, 'k'); p.limb(x, y - 0.4, x + 2.5, y + 1.2, 1, 1, 'k'); },
 };
 const face = (p, { eyes = 'open', mouth = 'smile' }, at) => {
@@ -69,16 +67,6 @@ const HEADS = {
     p.dot(10.5, -12, 'w');
     face(p, how, { eyes: [-1, 7, -15], mouth: [8.5, -6] });
   },
-  fox(p, how) {
-    p.part(() => { p.shape([-14, -18, -13, -34, -3, -24], 'oO'); p.shape([4, -25, 11, -34, 14, -18], 'oO'); });
-    p.shape([-12, -22, -11.5, -30, -6, -24], 'N'); p.shape([7, -25, 10.5, -30, 12, -22], 'N');
-    p.part(() => { p.oval(0, -13, 15, 12, 'oooO'); p.shape([4, -15, 21, -7, 6, -1], 'oO'); });
-    p.oval(-5, -6.5, 8, 5, 'wwc'); p.shape([4, -7, 20, -6.5, 6, -2], 'wc');
-    p.part(() => p.oval(20.5, -8, 2.2, 2, 'k'), '');
-    face(p, how, { eyes: [-2, 8, -14], mouth: [6, -4] });
-    p.part(() => p.limb(-8, -29, -22, -40, 3, 5, 'orR'));
-    p.part(() => { p.oval(-1, -25, 13, 6, 'tTT'); p.oval(-5, -28, 9, 5, 'ttT'); });
-  },
 };
 
 /** Where each has ears, and how high the hat or the hair is between them: headphones go from [x, y] over `top` to [x, y] on the far side. */
@@ -101,19 +89,14 @@ const WEARS = {
   wizard: { coat: 'vpPP', sleeve: 'vpP', hand: 'sS', leg: 'P', boot: 'nN', robe: true },
   badger: { coat: 'lggG', sleeve: 'lgG', hand: 'dD', leg: 'nN', boot: 'nN', cape: 'yYY' },
   dog: { coat: 'orrR', sleeve: 'orR', hand: 'wm', leg: 'mn', boot: 'nN' },
-  fox: { coat: 'ttTT', sleeve: 'wwc', hand: 'oO', leg: 'N', boot: 'yY' },
 };
-export const HEROES = ['knight', 'wizard', 'badger', 'dog'];
 
 /** Where the two hands are, and the elbow if it isn't just halfway: [hand x, y, elbow x, y]. The far arm is behind the body, the near one before it. */
 const POSES = {
   stand: { far: [11, -13], near: [-12, -12] },
   proud: { far: [14, -20], near: [-9, -14] },
-  cheer: { far: [23, -51, 18, -32], near: [-23, -51, -18, -32] },
   hold: { far: [14, -59, 22, -38], near: [-14, -59, -22, -38] },
-  wave: { far: [24, -46, 18, -28], near: [-12, -12] },
   ear: { far: [11, -13], near: [-22, -33] },
-  lute: { far: [18, -26], near: [-1, -15] },
 };
 
 /**
@@ -137,7 +120,6 @@ export const figure = (paper, who, x, y, how = {}, held = null) => {
   if (who === 'knight') { b.rect(-9, -13, 18, 2, 'N'); b.part(() => b.rect(-2, -14, 5, 4, 'yY')); }
   if (who === 'badger') { b.limb(-8, -24, 9, -10, 2.4, 2.4, 'nN'); }
   if (who === 'dog') { b.part(() => { b.shape([-8, -28, 10, -28, 3, -19], 'ub'); }); }
-  if (who === 'fox') { b.rect(-10, -13, 20, 2, 'N'); }
   // Sitting down, the soles of the boots come first.
   if (how.sit) for (const side of [-1, 1]) { p.part(() => p.limb(side * 5, -3, side * 9, -2.5, 6, 6, wear.leg)); p.part(() => p.oval(side * 11 + 0.5, -4, 3.9, 5, wear.boot)); p.oval(side * 11 + 1, -4, 1.8, 3, wear.boot[wear.boot.length - 1]); }
   top(b.at(0, -25), who, how);
@@ -146,5 +128,5 @@ export const figure = (paper, who, x, y, how = {}, held = null) => {
   return p;
 };
 
-/** Only the head, for a window or a picture in a frame. */
+/** Only the head, for a window. */
 export const head = (paper, who, x, y, how = {}) => top(new Pen(paper, x, y, how.size || 1, how.flip), who, how);

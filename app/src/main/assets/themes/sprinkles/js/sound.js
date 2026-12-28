@@ -71,9 +71,8 @@ const sounds = {
     [0, 2, 4, 5, 7, 8].forEach((n, i) => wood(scale[n], 0.46 + i * 0.045, 0.22));
     kazoo(392, 0.5, 0.1); kazoo(392, 0.62, 0.08); kazoo(523, 0.72, 0.42); kazoo(659, 0.72, 0.42);
   },
-  // It leaps to its place while the sprinkles come down, and lands.
+  // It leaps to its place, and lands.
   leap: () => {
-    hiss({ long: 0.9, from: 5200, to: 900, gain: 0.16, q: 0.7 });
     note({ from: 1100, to: 300, at: 0.04, long: 0.36, gain: 0.14, wobble: 10 });
     note({ type: 'triangle', from: 170, to: 60, at: 0.42, long: 0.16, gain: 0.6 });
   },
@@ -81,8 +80,6 @@ const sounds = {
   whoosh: () => hiss({ long: 0.7, from: 500, to: 3800, gain: 0.2, q: 2.4 }),
   stamp: () => { note({ type: 'triangle', from: 210, to: 90, at: 0.3, long: 0.12, gain: 0.6 }); hiss({ at: 0.3, long: 0.06, gain: 0.3 }); },
   glow: () => [0, 2, 4, 6, 8, 10].forEach((n, i) => note({ from: scale[n] * 2, at: i * 0.09, long: 0.6, gain: 0.07 })),
-  scratch: () => { hiss({ long: 0.12, from: 700, to: 2600, gain: 0.5, q: 3 }); hiss({ at: 0.13, long: 0.12, from: 2600, to: 600, gain: 0.5, q: 3 }); },
-  slurp: () => { for (let i = 0; i < 5; i++) { hiss({ at: i * 0.16, long: 0.14, from: 500, to: 2400, gain: 0.3, q: 5 }); note({ from: 240 + i * 30, to: 620 + i * 60, at: i * 0.16, long: 0.13, gain: 0.08 }); } pop(0.86, 500); },
   toot: () => { [0, 0.15].forEach(at => { note({ type: 'square', from: 370, at, long: 0.1, gain: 0.1 }); note({ type: 'square', from: 466, at, long: 0.1, gain: 0.1 }); }); },
 };
 

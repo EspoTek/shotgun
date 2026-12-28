@@ -8,7 +8,7 @@ export function seedOf(text) {
 }
 
 /** A function that gives the next number from 0 to 1, each time it is called. */
-export function dice(seed) {
+function dice(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6D2B79F5) >>> 0;

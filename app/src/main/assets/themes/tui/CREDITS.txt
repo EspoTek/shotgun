@@ -16,9 +16,6 @@ Fonts (all under the SIL Open Font License 1.1; the licences are in fonts/)
 
 From t3tui, by the owner of this app
   js/tapir-pixels.js           Shifty the tapir, pixel for pixel.
-  js/letters.js                The 5 x 7 letters in lights, and their colours.
-  js/posters.js                Pictures after its celebrations.
-  js/verbs.js                  What a tapir does.
 
 Icons
   Phosphor Icons, from the app (/_sdk/icons.js, MIT), turned into pixels by js/icon.js. Apps' own icons are shown as they are.

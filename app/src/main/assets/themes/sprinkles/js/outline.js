@@ -3,7 +3,7 @@
 import { clip, name } from './ink.js';
 
 /** A small, repeatable dice: whatever is made with it is the same each time. */
-export const dice = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const dice = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 /** Points around a rounded box, evenly spaced, each with the way out: [x, y, outX, outY]. Starts top left, clockwise. */
 export const around = (w, h, r, count) => {
@@ -63,9 +63,9 @@ class InkShape extends HTMLElement {
   draw() {
     const w = this.clientWidth, h = this.clientHeight;
     if (!w || !h) return;
-    const kind = this.getAttribute('kind'), d = kinds[kind](w, h, this.seed), all = name('box');
-    const shine = kind === 'bean' ? `<path class="shine-line" d="M${h * 0.15},${h * 0.4}C${h * 0.17},${h * 0.26} ${h * 0.24},${h * 0.175} ${h * 0.35},${h * 0.14}"/>` : '';
-    const lift = kind === 'bean' || kind === 'round' ? h * 0.12 : 9;
+    const kind = this.getAttribute('kind'), d = kinds[kind](w, h, this.seed), all = name('box'), s = Math.min(w, h);
+    const shine = kind === 'bean' ? `<path class="shine-line" d="M${s * 0.15},${s * 0.4}C${s * 0.17},${s * 0.26} ${s * 0.24},${s * 0.175} ${s * 0.35},${s * 0.14}"/>` : '';
+    const lift = kind === 'bean' || kind === 'round' ? s * 0.12 : 9;
     this.innerHTML = `<svg width="${w}" height="${h}">${clip(all, d)}<path class="box-line" d="${d}"/><path class="box" d="${d}"/>`
       + `<g clip-path="url(#${all})"><path class="box-shade" fill-rule="evenodd" d="M-50,-50H${w + 50}V${h + 50}H-50Z${d}" transform="translate(${-lift * 0.45} ${-lift})"/></g>${shine}</svg>`;
   }

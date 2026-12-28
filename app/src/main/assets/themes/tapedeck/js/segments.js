@@ -20,8 +20,8 @@ const LETTERS = {
 /** What goes in the gap after a letter, so that it takes no place of its own. */
 const MARKS = { '.': '.', ':': '.:', ',': '.,', ';': '.:,', "'": "'" };
 
-export const ALL = "abcdefghijklmn.:,'";
-export const DIGIT = 'abcdef' + 'gh';
+/** The bars of the clock's digits, which have only the seven that go round and across. */
+export const DIGIT = 'abcdefgh';
 
 const SAME = { ß: 'SS', ẞ: 'SS', Æ: 'AE', Œ: 'OE', Ø: 'O', Ł: 'L', Đ: 'D', Ð: 'D', Þ: 'TH', '‘': "'", '’': "'", '′': "'", '"': "'", '“': "'", '”': "'", '„': "'", '″': "'", '–': '-', '—': '-', '−': '-', '•': '-', '·': '-', '×': 'X', '…': '...', '{': '(', '}': ')' };
 

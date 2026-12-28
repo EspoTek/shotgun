@@ -108,11 +108,11 @@ function soften(height, times) {
 const smooth = (from, to, v) => { const t = Math.min(1, Math.max(0, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
 
 /** What makes each country the shape it is. `foot` and `top` are the heights of its lowest and highest places, in metres. */
-export const COUNTRIES = {
-  high: { foot: 620, top: 1880, rounds: 10, bite: .2, spread: .5, creeks: 30, fine: 26, woods: .02, treeline: .8 },
-  coast: { foot: 0, top: 540, rounds: 9, bite: .25, spread: .45, creeks: 40, fine: 12, woods: -.05, treeline: 2, sea: true },
-  red: { foot: 540, top: 1010, creeks: 90, fine: 7, woods: 9, treeline: 2, dry: true },
-  rain: { foot: 40, top: 1180, rounds: 11, bite: .32, spread: .42, creeks: 18, fine: 20, woods: -.62, treeline: 2 },
+const COUNTRIES = {
+  high: { foot: 620, top: 1880, rounds: 10, bite: .2, spread: .5, fine: 26, },
+  coast: { foot: 0, top: 540, rounds: 9, bite: .25, spread: .45, fine: 12, sea: true },
+  red: { foot: 540, top: 1010, fine: 7, dry: true },
+  rain: { foot: 40, top: 1180, rounds: 11, bite: .32, spread: .42, fine: 20, },
 };
 
 export function makeLand(country, seed) {
@@ -188,7 +188,7 @@ export function makeLand(country, seed) {
     return sum + (detail(x / 34, y / 34) + detail(x / 15 + 40, y / 15) * .45) * about.fine;
   }
 
-  return { ...about, country, seed, height, to: way.to, water, at0, at, summit: at(0, 0), woodsAt: (x, y) => rough(other, x / 150 + 3, y / 150 - 8, 4) };
+  return { ...about, country, seed, height, water, at0, at, summit: at(0, 0) };
 }
 
 /** A curve through the middle that is smooth where the pieces meet (a cubic B-spline). */
@@ -197,37 +197,4 @@ function weight(i, f) {
   if (i === 0) return (3 * f * f * f - 6 * f * f + 4) / 6;
   if (i === 1) return (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6;
   return f * f * f / 6;
-}
-
-/** Where a place on the grid is, seen from the summit. */
-export const place = (land, at) => [(at % ACROSS - land.at0.x) * CELL, (Math.floor(at / ACROSS) - land.at0.y) * CELL];
-
-/** The creeks, from spring to where each joins another or leaves: { points: [[x, y], …], size: how much water it carries at its end }. */
-export function creeks(land) {
-  const { to, water, height } = land;
-  const wander = bumps(land.seed + 3);
-  const isCreek = at => water[at] >= land.creeks && height[at] > (land.sea ? 0 : -Infinity);
-  const isFed = new Uint8Array(to.length), isTaken = new Uint8Array(to.length);
-  const springs = [];
-  for (let at = 0; at < to.length; at++) if (to[at] >= 0 && isCreek(at)) isFed[to[at]] = 1;
-  for (let at = 0; at < to.length; at++) if (isCreek(at) && !isFed[at]) springs.push(at);
-  const long = at => { let n = 0; while (to[at] >= 0) { at = to[at]; n++; } return n; };
-  const found = [];
-  // The longest first, so that a side creek ends where it meets the main one.
-  for (const { spring } of springs.map(spring => ({ spring, n: long(spring) })).sort((a, b) => b.n - a.n)) {
-    const run = [];
-    let size = 0;
-    for (let at = spring; at >= 0; at = to[at]) {
-      run.push(at);
-      if (isTaken[at]) break;
-      isTaken[at] = 1;
-      size = water[at];
-      if (!isCreek(at)) break;     // into the sea
-    }
-    if (run.length < 5) continue;
-    // Water doesn't run along the squares of a grid.
-    const points = run.map(at => place(land, at)).map(([x, y]) => [x + wander(x / 22, y / 22) * 5, y + wander(x / 22 + 9, y / 22) * 5]);
-    found.push({ points, size });
-  }
-  return found;
 }

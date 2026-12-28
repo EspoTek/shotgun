@@ -41,19 +41,11 @@ export const poses = {
   failed: { lift: -44, stride: 58, tilt: -4, wide: 1.07, tall: 0.92, eye: 1.12, pupil: 0.6, lookX: 0.3, lookY: 0.35, brow: 12, worry: 1, mouthW: 32, mouthH: 17, smile: -0.85, tongue: 0, handL: [84, 224, 128, 'open'], bendL: -58, handR: [318, 224, -128, 'open'], bendR: 58, mic: 0, blush: 0.4, hat: -6, cock: 58 },
   // Hello: arms up under its own name.
   grand: { lift: 10, eye: 1.18, pupil: 1.1, lookY: -0.1, brow: 20, mouthW: 50, mouthH: 44, smile: 0.95, handL: [6, 66, -8, 'open'], bendL: -52, handR: [394, 66, 8, 'open'], bendR: 52, mic: 0, blush: 1, hat: 8, cock: 5 },
-  // What was done, one for each kind (js/gags.js).
+  // What was done, one for each kind (js/props.js).
   surfing: { up: 66, tilt: -7, lift: 0, stride: 24, eye: 1.08, lookX: 0.9, lookY: -0.1, brow: 16, mouthW: 46, mouthH: 38, smile: 1, handL: [2, 176, 74, 'open'], bendL: 20, handR: [396, 210, -58, 'open'], bendR: -10, mic: 0, blush: 1, hat: 12, cock: -26 },
   reading: { lift: 8, eye: 0.86, pupil: 1.12, lookX: 0, lookY: 0.95, brow: 16, mouthW: 26, mouthH: 20, smile: 0.7, handL: [60, 292, 60, 'hold'], bendL: -46, handR: [342, 292, -60, 'hold'], bendR: 46, mic: 0, blush: 1 },
   driving: { tilt: -7, lift: 10, eye: 1.08, lookX: 0.9, lookY: 0, brow: 12, mouthW: 44, mouthH: 36, smile: 1, handL: [150, 262, 30, 'hold'], bendL: -20, handR: [290, 234, -30, 'hold'], bendR: 20, mic: 0, blush: 1, hat: 12, cock: -30 },
   proud: { tilt: 5, lift: 10, eye: 1, lookX: 0.4, lookY: 0.2, brow: 12, mouthW: 44, mouthH: 36, smile: 1, handL: [22, 176, 8, 'thumb'], bendL: -46, handR: [378, 300, -30, 'open'], mic: 0, blush: 1 },
-  slurping: { tilt: 4, lift: 6, wide: 1.03, tall: 0.98, eye: 1.12, lookX: 0.8, lookY: 0.7, brow: 14, mouthW: 11, mouthH: 12, smile: 0, tongue: 0, handL: [22, 230, 60, 'open'], bendL: -30, handR: [386, 214, -50, 'open'], mic: 0, blush: 1 },
-  hushing: { tilt: 7, lift: 6, eye: 0.6, lookX: 0.8, lookY: 0.3, brow: 6, mouthW: 15, mouthH: 8, smile: 0.4, tongue: 0, handL: [30, 290, 20, 'open'], handR: [246, 272, -16, 'point'], bendR: 80, mic: 0, blush: 0.9 },
-  aloft: { up: 60, lift: 34, stride: 6, tilt: 4, eye: 1.1, lookX: 0.4, lookY: -0.7, brow: 16, mouthW: 42, mouthH: 34, smile: 1, handL: [46, 112, 10, 'hold'], bendL: -30, handR: [386, 178, -56, 'open'], bendR: 40, mic: 0, blush: 1 },
-  // The others' (js/crew.js, and the twins in js/gags.js).
-  mixing: { tilt: 5, lift: 6, mouthW: 38, mouthH: 28, smile: 1, handL: [30, 330, 30, 'open'], bendL: -30, handR: [378, 104, 8, 'point'], bendR: 40, mic: 0 },
-  slumped: { tilt: -7, lift: -10, eye: 0.34, lookY: 0.7, brow: -4, mouthW: 16, mouthH: 8, smile: -0.2, handL: [30, 330, 30, 'open'], bendL: -30, handR: [352, 322, -20, 'open'], bendR: 40, mic: 0 },
-  crowing: { lift: 4, tilt: -6, eye: 1.2, pupil: 0.6, brow: 20, worry: 0.6, stride: 14, mic: 0 },
-  sucking: { lift: -6, eye: 0.42, lookY: 0.5, brow: -4, mic: 0 },
-  worried: { eye: 1.1, pupil: 0.7, lookX: -0.4, lookY: 0.2, brow: 12, worry: 1, mouthW: 30, mouthH: 17, smile: -0.8, tongue: 0, mic: 0 },
-  five: { up: 24, stride: 22, glad: 1, brow: 14, mouthW: 47, mouthH: 40, smile: 1, handL: [30, 300, 20, 'open'], handR: [366, 128, 10, 'open'], mic: 0, blush: 1 },
+  // The alarm: wide awake, with the clock in both hands.
+  ringing: { tilt: -5, lift: 10, stride: 16, eye: 1.2, pupil: 0.7, lookX: 0.2, lookY: 0.1, brow: 20, mouthW: 22, mouthH: 15, smile: 0, handL: [130, 326, 50, 'hold'], bendL: -46, handR: [270, 326, -50, 'hold'], bendR: 46, mic: 0, blush: 1, hat: 14, cock: 12 },
 };

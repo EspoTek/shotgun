@@ -9,6 +9,6 @@ The lettering is open-licensed; each licence is in fonts/. All of it came from h
   Damion                    Vernon Adams                   ofl/damion                SIL Open Font License 1.1
   Permanent Marker          Font Diner                     apache/permanentmarker    Apache License 2.0
 
-The letters of the display are no font: they are bars, in js/segments.js. The deck, the cassette, the loudspeaker and
-the tangled tape were drawn for this theme, and are no maker's. Icons are the app's own (Phosphor, MIT licence).
-An app's icon and the cover of a song are served by the app, as they are.
+The letters of the display are no font: they are bars, in js/segments.js. The deck, the cassette with
+its headphones and its note, and the tangled tape were drawn for this theme, and are no maker's. Icons are the app's own (Phosphor, MIT licence).
+An app's icon is served by the app, as it is.

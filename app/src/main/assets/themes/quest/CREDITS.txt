@@ -9,5 +9,5 @@ Fonts (SIL Open Font License 1.1, fonts/OFL-Jersey.txt)
       U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+FFFD
 
 Pictures
-  All drawn for this theme, by the code in js/. The party, the bard, the troll and the alarm are nobody's from any game.
-  Apps' own icons are shown as they are. Song covers are painted again in twelve colours by js/cover.js.
+  All drawn for this theme, by the code in js/. The heroes, the troll and the alarm are nobody's from any game.
+  Apps' own icons are shown as they are.

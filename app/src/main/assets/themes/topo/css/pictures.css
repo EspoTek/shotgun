@@ -1,0 +1,70 @@
+/* The drawings: js/pictures.js. Where they stand is in css/home.css and css/talk.css. */
+
+/* What one talks to, and in a talk what stands in its place. */
+#spot { position: absolute; z-index: 3; padding: 0; width: var(--size); height: var(--size); left: calc(var(--x) - var(--size) / 2); top: calc(var(--y) - var(--size) / 2) }
+#spot > svg { position: absolute; inset: 0 }
+
+/* The camp fire, or the trig point. */
+#spot .halo { fill: var(--halo); stroke: var(--halo); stroke-width: 9; stroke-linejoin: round }
+#spot .fire { fill: var(--fire) }
+/* The one mark that shows the driver is heard: the light in the fire grows with the voice. */
+#spot .light { position: absolute; left: 22.5%; top: 7.5%; width: 55%; height: 73.75% }
+#spot .light svg { --heard: .6; fill: var(--flame); will-change: transform; transform-origin: 50% 98%; transform: scale(calc(.8 + var(--heard) * .3), calc(.74 + var(--heard) * .4)) }
+#spot .light.peak { left: 16.25%; top: 21.25%; width: 67.5%; height: 61.25% }
+#spot .light.peak svg { fill: var(--fire) }
+html[data-phase=listening] #spot .light svg { --heard: var(--level) }
+#spot .log { fill: var(--log); stroke: var(--halo); stroke-width: 3 }
+#spot .stone { fill: var(--ink) }
+#spot .line { fill: none; stroke: var(--halo); stroke-width: 4 }
+#spot .mic { color: var(--coal) }
+#spot .peak ~ svg .mic { color: var(--halo) }
+#spot span { position: absolute; left: 50%; top: 100%; translate: -50% .4rem; white-space: nowrap; font-size: 3rem; font-weight: var(--heavy); background: var(--press); color: var(--on-press); padding: 1rem 2rem .8rem }
+/* Headphones, while music plays. */
+#spot .phones path { fill: none; stroke: var(--ink); stroke-width: 8 }
+#spot .phones rect { fill: var(--ink) }
+#spot .phones.round path { stroke: var(--halo); stroke-width: 17 }
+#spot .phones.round rect { fill: var(--halo); stroke: var(--halo); stroke-width: 9; stroke-linejoin: round }
+
+/* The compass. */
+#spot .bezel { fill: var(--bezel) }
+#spot .floor { fill: var(--floor) }
+#spot .tick { stroke: var(--lume); stroke-width: 8 }
+#spot .point { fill: var(--lume); font-size: 48px; font-weight: 800; text-anchor: middle }
+#spot .north { fill: var(--fire) }
+#spot .south { fill: var(--south) }
+#spot .hub { fill: var(--floor); stroke: var(--bezel); stroke-width: 8 }
+
+/* The flag. */
+#spot .pole { fill: var(--ink) }
+#spot .cloth { fill: var(--fire) }
+#spot .fold { fill: var(--coal); opacity: .28 }
+#spot .tickmark { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: square; stroke-linejoin: miter }
+
+/* The hazard mark. */
+#spot .sign { fill: var(--press); stroke: var(--press); stroke-width: 12; stroke-linejoin: round }
+#spot .edge { fill: none; stroke: var(--paper); stroke-width: 6; stroke-linejoin: round }
+#spot .bell { color: var(--paper) }
+
+/* A leaf of the notebook. */
+.notebook { --leaf: #fdf6dc; --lead: #22262b }
+html[data-night=on] .notebook { --leaf: var(--bright); --lead: var(--dark) }
+.notebook .leaf { fill: var(--leaf); stroke: var(--lead); stroke-width: 3 }
+.notebook .under { fill: var(--soft); stroke: var(--lead); stroke-width: 3 }
+.notebook .ruled { stroke: var(--water); stroke-width: 1.5; opacity: .55 }
+.notebook .wire { stroke: var(--lead); stroke-width: 5; stroke-linecap: round }
+.notebook .written { fill: none; stroke: var(--lead); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
+.notebook .ticked { fill: none; stroke: var(--fire); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round }
+
+/* The pencil. It is laid down by its point, which is at --x and --y. */
+.pencil { position: absolute; left: var(--x); top: calc(var(--y) - var(--thick) / 2); width: 64rem; height: var(--thick); --thick: 8.6rem; transform-origin: 0 50%; rotate: var(--lean) }
+.pencil .side { fill: var(--fire) }
+.pencil .lit { fill: color-mix(in oklab, var(--fire), var(--flame) 45%) }
+.pencil .shaded { fill: color-mix(in oklab, var(--fire), var(--coal) 38%) }
+.pencil .bare { fill: #e8c08a }
+.pencil .lead { fill: #22262b }
+html[data-night=on] .pencil .bare { fill: var(--dim) }
+
+/* The barrier: two posts and a bar right across. */
+.post { position: absolute; width: 2.4rem; background: var(--soft); top: calc(var(--y) - 2.6rem); height: 13rem; left: 14% }
+.post + .post { left: auto; right: 14% }
+.bar { position: absolute; left: -1rem; right: -1rem; top: var(--y); height: 8rem; border: .3rem solid var(--ink); background: repeating-linear-gradient(-56deg, var(--stripe) 0 6rem, var(--band) 6rem 12rem) }

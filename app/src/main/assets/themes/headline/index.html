@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="css/grid.css">
 <link rel="stylesheet" href="css/parts.css">
 <link rel="stylesheet" href="css/letter.css">
-<link rel="stylesheet" href="css/extras.css">
 <script src="/_sdk/shotgun.js"></script>
 <script type="module" src="js/main.js"></script>
 
@@ -16,44 +15,32 @@
   <!-- On the phone, the colour of the scene that is over, until the next one has spread from the dot. -->
   <div id="flood" aria-hidden="true" hidden></div>
 
-  <!-- Every place marked "set" is filled with letters by js/poster.js. -->
+  <!-- Every place marked "set" is filled with letters by js/poster.js. Which of these there are in a scene, reveal() in js/small.js says. -->
   <main id="poster">
-    <!-- What stands over the headline at home. -->
-    <header id="over">
-      <div id="top"><p id="today"></p><button class="word" id="settings" data-act="settings"><span class="set"></span></button></div>
-      <p id="notice"></p>
-      <div id="turn"><img alt=""><p class="set"></p><b class="set"></b></div>
-      <section id="song">
-        <img id="cover" alt="">
-        <div id="title"><b class="set"></b><span></span></div>
-        <button class="word" data-act="media" data-with="previous"><span class="set"></span></button>
-        <button class="word" data-act="media" data-with="toggle"><span class="set"></span></button>
-        <button class="word" data-act="media" data-with="next"><span class="set"></span></button>
-        <button class="word" data-page="buttons"><span class="set"></span></button>
-      </section>
-      <nav id="buttons"></nav>
-    </header>
+    <!-- One of these three is with the clock: the turn to take, what is wrong, or what plays. -->
+    <p id="turn" data-nav><b class="set"></b><span class="set"></span></p>
+    <p id="notice"></p>
+    <p id="line" class="set"></p>
 
-    <p id="who"><img alt=""><svg class="pad" viewBox="0 0 100 100" aria-hidden="true"><use href="#pad"/></svg><span></span></p>
+    <p id="who"><img alt=""><svg id="pad" viewBox="10 4 80 92" aria-hidden="true"><path fill-rule="evenodd" d="M10 4H90V72L66 96H10zM21 11h10v10H21zM37 11h10v10H37zM53 11h10v10H53zM69 11h10v10H69zM21 32h58v7H21zM21 47h58v7H21zM21 62h36v7H21zM21 77h28v7H21z"/><path class="fold" d="M66 96V72H90"/></svg><span></span></p>
     <h1 id="headline" class="set"></h1>
-    <p id="reason"></p>
-    <button class="word" id="cancel" data-act="cancel"><span class="set"></span></button>
 
-    <button class="word" id="lists" data-act="say" data-with="show my playlists"><span class="set"></span></button>
+    <!-- The words that do something. They have one place, whatever they are. -->
+    <nav id="ways">
+      <button class="word" id="settings" data-act="settings"><span class="set"></span></button>
+      <button class="word" id="play" data-act="media" data-with="toggle"><span class="set"></span></button>
+      <button class="word" id="rest"><span class="set"></span></button>
+      <button class="word" id="cancel" data-act="cancel"><span class="set"></span></button>
+    </nav>
 
-    <!-- One dot listens, two speak, three are at work. The last is the button. -->
-    <i class="dot" id="third" aria-hidden="true"></i>
-    <i class="dot" id="second" aria-hidden="true"><svg class="pad" viewBox="0 0 100 100"><use href="#pad"/></svg></i>
     <button class="dot" id="dot" data-meter><span class="set"></span></button>
     <!-- What the button wears while music plays, round or square as it is. -->
     <svg id="phones" viewBox="-50 -50 100 100" aria-hidden="true"><g class="gap"><path class="round" d="M-52 0A52 52 0 0 1 52 0"/><path class="square" d="M-52 0V-46Q-52-52-46-52H46Q52-52 52-46V0"/></g><path class="round" d="M-52 0A52 52 0 0 1 52 0"/><path class="square" d="M-52 0V-46Q-52-52-46-52H46Q52-52 52-46V0"/><rect x="-55.5" y="-17" width="13" height="38"/><rect x="42.5" y="-17" width="13" height="38"/></svg>
   </main>
-  <!-- A sheet with its holes and its turned corner, and four lines on it. -->
-  <svg hidden><symbol id="pad" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M10 4H90V72L66 96H10zM21 11h10v10H21zM37 11h10v10H37zM53 11h10v10H53zM69 11h10v10H69zM21 32h58v7H21zM21 47h58v7H21zM21 62h36v7H21zM21 77h28v7H21z"/><path class="fold" d="M66 96V72H90"/></symbol></svg>
 
   <nav id="answers"></nav>
   <section id="more"></section>
-  <!-- A new message: css/letter.css. It lies over whatever is there, and a tap puts it away. -->
+  <!-- A new message: css/letter.css. It lies over what is there, and a tap puts it away. -->
   <aside id="letter" role="status" data-show="message" data-do="dismiss">
     <img data-src="message.appIcon" alt="">
     <div><b data-text="message.from"></b><p data-text="message.text"></p></div>

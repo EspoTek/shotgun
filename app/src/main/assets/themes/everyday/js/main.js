@@ -5,7 +5,6 @@
 // In the car that is all there is to it. What moves on the phone, from one picture to the next, is in css/motion.css.
 import { paint } from './daylight.js';
 import * as moon from './sun.js';
-import './meadow.js';
 import * as land from './land.js';
 import * as home from './home.js';
 import * as talk from './talk.js';
@@ -14,9 +13,6 @@ import { forget, press } from './small.js';
 
 const root = document.documentElement;
 const { car } = window;
-
-// Set out by hand: chance makes clumps.
-document.getElementById('stars').innerHTML = [[43, 5], [63, 3], [55, 9], [62, 27], [97, 5], [95.5, 31]].map(([x, y], i) => `<i style="left:${x}vw;top:${y}vh;scale:${[1, .7, 1.25][i % 3]}"></i>`).join('');
 
 /** A note has just been taken, rather than asked for. */
 const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
@@ -46,7 +42,7 @@ function show() {
   talk.show(state, scene);
   more.show(state);
   if (scene !== 'listening') heard(0);
-  // The light, the greeting and the day are the hour's. They change with it, in one step.
+  // The light is the hour's. It changes with it, in one step.
   clearTimeout(hourly);
   const now = new Date();
   hourly = setTimeout(show, (60 - now.getMinutes()) * 60000 - now.getSeconds() * 1000 + 500);
@@ -57,7 +53,7 @@ addEventListener('resize', show);
 // A clock that was asleep comes round late.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
 // What was fitted to its place in another font has to be fitted again.
-document.fonts.addEventListener('loadingdone', () => { forget('greeting', 'notice', 'title', 'words', 'fields', 'answers', 'more'); show(); });
+document.fonts.addEventListener('loadingdone', () => { forget('notice', 'title', 'words', 'answers', 'more'); show(); });
 
 // The one mark that shows the driver is heard: the light inside the sun.
 

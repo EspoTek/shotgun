@@ -22,7 +22,7 @@ export const inked = (d, colour, line = 11) => `<path class="line" d="${d}" stro
 /** A filled shape without one: shade, shine, stripes. */
 export const flat = (d, colour) => `<path class="${colour}" d="${d}"/>`;
 
-/** A cupcake's paper case: its colours run into each other from `top` to `foot`, with a line for each pleat. */
+/** A paper case: its colours run into each other from `top` to `foot`, with a line for each pleat. */
 export const paperCase = (d, top, foot, pleats, line) => {
   const run = name('case'), all = name('clip');
   return `<linearGradient id="${run}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${top}" y2="${foot}">${[1, 2, 3, 4].map(n => `<stop offset="${(n - 0.5) / 4}" style="stop-color:var(--case${n})"/>`).join('')}</linearGradient>`

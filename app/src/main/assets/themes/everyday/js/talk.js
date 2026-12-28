@@ -5,7 +5,7 @@ import { lay } from './fields.js';
 const root = document.documentElement;
 const talk = document.getElementById('talk');
 const part = name => talk.querySelector(`.${name}`);
-const [who, asked, words, heard] = ['who', 'asked', 'words', 'heard'].map(part);
+const [who, words] = ['who', 'words'].map(part);
 const answers = document.getElementById('answers');
 const ways = document.getElementById('ways');
 const face = document.getElementById('face');
@@ -14,15 +14,14 @@ const sun = document.getElementById('sun');
 /** What the size of the words depends on, besides the words. */
 const measures = () => [innerWidth, innerHeight, getComputedStyle(root).fontSize, root.dataset.knobFont, root.dataset.knobSide];
 
-/** What to write, big, and what small above and below it. */
+/** What to write. */
 function lines({ phase, prompt, text, heard, options, command }) {
   if (phase === 'listening') {
-    if (prompt && options.length) return { big: prompt, below: heard };
-    if (heard) return { above: prompt, big: heard, live: true };
+    if (heard && !options.length) return { big: heard, live: true };
     return { big: prompt || 'I’m listening' };
   }
   if (phase === 'done') return { big: text || 'All done' };
-  if (phase === 'failed') return { big: text, below: heard };
+  if (phase === 'failed') return { big: text };
   return { big: text || (command ? command.label : 'One moment') };
 }
 
@@ -39,7 +38,7 @@ function live(text) {
 }
 
 function write(voice) {
-  const { big, above = '', below = '', live: isLive = false } = lines(voice);
+  const { big, live: isLive = false } = lines(voice);
   const { command } = voice;
   if (changed('who', command && [command.label, command.appIcon])) {
     who.hidden = !command;
@@ -49,11 +48,7 @@ function write(voice) {
       who.lastElementChild.textContent = command.label;
     }
   }
-  asked.textContent = above || '';
-  asked.hidden = !above;
-  heard.textContent = below ? `“${below}”` : '';
-  heard.hidden = !below;
-  if (!changed('words', [big, isLive, above, below, voice.phase, !!command, voice.options.length, ...measures()])) return;
+  if (!changed('words', [big, isLive, voice.phase, !!command, voice.options.length, ...measures()])) return;
   talk.toggleAttribute('data-live', isLive);
   if (isLive) { live(big); return; }
   words.textContent = big;
@@ -90,7 +85,7 @@ function offer({ phase, options }) {
   ways.innerHTML = options.length ? (out ? `<button class="out" data-act="cancel" aria-label="Never mind">${icon('close')}</button>` : '')
     : phase === 'listening' || phase === 'working' ? way('Never mind', 'cancel', 'quiet')
     : phase === 'speaking' ? way('Stop', 'cancel', 'quiet')
-      : phase === 'failed' ? way('Try again', 'listen') + way('Never mind', 'cancel', 'quiet') : '';
+      : phase === 'failed' ? way('Try again', 'listen') : '';
 }
 
 /** What the sun says, and what a tap on it does. */

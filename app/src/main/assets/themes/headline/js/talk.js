@@ -1,22 +1,20 @@
-// The conversation: what is heard, what is being done, what is asked, and how it turned out.
+// The conversation: what is heard, what is being done, what is asked, and how it turned out. One sentence each.
 import { print, lines, cased } from './poster.js';
 import { short } from './words.js';
 import { stream, edition } from './fit.js';
 import { light, atNight } from './palettes.js';
-import { $, say, picture, word, dot } from './small.js';
+import { $, reveal, say, picture, word, dot } from './small.js';
 
 const root = document.documentElement;
 
-/** Whose work it is: the app's own icon, and what was asked for. */
-function who(command, text) {
-  const label = text || (command && command.label) || '';
-  $('who').hidden = !label && !(command && command.appIcon);
-  picture($('who').firstElementChild, command && command.appIcon);
+/** Whose work it is: the app's own icon, or the pad a note was written on, and its name. */
+function who({ command, phase, prompt }, named = true) {
+  const icon = command && command.appIcon, label = command && named ? command.label : '';
+  root.toggleAttribute('data-noted', !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt)));
+  $('who').toggleAttribute('hidden', !label && !icon);
+  picture($('who').firstElementChild, icon);
   say($('who').lastElementChild, short(label, 40));
 }
-
-/** What was asked for. A message is more than who it goes to. */
-const asked = ({ kind, subject, label }) => (kind === 'message' ? label : subject || label);
 
 /** The driver's words as they come. */
 function words(el, text, { face, caps }) {
@@ -28,47 +26,65 @@ function words(el, text, { face, caps }) {
   el.innerHTML = lines(stream(cased(text, caps, true), { width, height }, face, !caps), face);
 }
 
-// In the car words stay whole, so that they are read at a glance.
-const headline = (text, type) => print($('headline'), text, { breaks: window.car.still ? 'few' : 'any', ...type });
+const headline = (text, type) => print($('headline'), text, type);
 
 /** "Listening…" on its own could be anybody: it is Gemini that listens. */
-const whoDoes = (text, { app }) => (app && /^\p{L}+ing$/u.test(text) ? `${app} is ${text.toLowerCase()}` : text);
+const whoDoes = (text, app) => (app && /^\p{L}+ing…?$/u.test(text) ? `${app} is ${text.toLowerCase()}` : text);
 
 const scenes = {
-  listening({ heard, prompt, command }, type) {
-    who(command, heard ? prompt : '');
-    if (heard) words($('headline'), heard, type);
-    else print($('headline'), prompt || ['Lis', 'ten', 'ing'], { ...type, aloud: prompt || 'Listening' });
+  listening(voice, type) {
+    reveal('who', 'headline', 'cancel', 'dot');
+    who(voice);
+    if (voice.heard) words($('headline'), voice.heard, type);
+    else headline(voice.prompt || 'Listening', type);
+    word($('cancel'), 'Cancel', type);
     dot('Go', 'finish', type);
   },
-  working({ text, command }, type) {
-    who(command);
-    // The three dots under it say "…" already.
-    headline(whoDoes((text || (command ? command.label : 'Working')).replace(/\s*(…|\.\.\.)$/, ''), command || {}), type);
+  working(voice, type) {
+    const { text, command } = voice;
+    reveal('who', 'headline', 'dot');
+    who(voice);
+    headline(whoDoes(text || (command ? command.label : 'Working'), command && command.app), type);
     dot('Cancel', 'cancel', type);
   },
-  speaking({ text, command }, type) {
-    who(command);
+  speaking(voice, type) {
+    reveal('who', 'headline', 'dot');
+    who(voice);
     // It is being read out. So in the car only its beginning stands there, in letters for a glance and not for reading.
-    headline(short(text || 'Speaking', window.car.still ? 110 : 420), { ...type, least: window.car.still ? type.big : type.least });
+    headline(short(voice.text || 'Speaking', window.car.still ? 110 : 420), { ...type, least: window.car.still ? type.big : type.least });
     dot('Stop', 'cancel', type);
   },
-  done({ text, command }, type) {
-    who(command);
-    headline(short(text || (command && asked(command)) || 'Done.', 200), { ...type, foot: true });
+  done(voice, type) {
+    const { text, command } = voice;
+    reveal('who', 'headline');
+    who(voice);
+    headline(short(text || (command && (command.subject || command.label)) || 'Done.', 200), type);
   },
-  failed({ text, heard, command }, type) {
-    const lost = command && command.subject ? asked(command) : heard;
-    const struck = !!lost && lost.length <= LONGEST && !!text;
-    who(command && { ...command, label: struck && lost === command.label ? '' : command.label });
-    root.toggleAttribute('data-struck', struck);
-    $('reason').hidden = !struck;
-    say($('reason'), struck ? short(text, 90) : '');
-    headline(struck ? lost : short(text || 'That didn’t work.', 160), { ...type, struck, ...(struck && { breaks: 'few', foot: true }) });
+  failed(voice, type) {
+    reveal('who', 'headline', 'dot');
+    who(voice);
+    headline(short(voice.text || 'That didn’t work.', 160), type);
     dot('Again', 'listen', type);
   },
+  // The question says who the answer is for, so the app's icon is enough beside it.
+  asking(voice, type) {
+    reveal('who', 'headline', 'answers');
+    who(voice, false);
+    halves($('answers'), voice, type);
+  },
+  choosing(voice, type, { themes, night }) {
+    reveal('who', 'headline', 'cancel', 'answers');
+    who(voice, false);
+    rows($('answers'), voice.options, themes, night, type);
+    headline(short(voice.prompt || voice.text, 70), type);
+    word($('cancel'), 'Cancel', type);
+  },
+  alarm(voice, type, { alarm }) {
+    reveal('headline', 'answers');
+    stop($('answers'), type);
+    headline(short(alarm.label || 'Alarm', 40), type);
+  },
 };
-const LONGEST = 44;     // letters: what is longer than this isn't struck out, it is only told why
 
 // --- answers to tap
 
@@ -79,10 +95,10 @@ function halves(el, { prompt, text, options }, type) {
   options.forEach((option, i) => { el.children[i].dataset.with = option; });
   // Both words are as tall as the longer one can be. What they leave is for the question.
   root.style.removeProperty('--answer');
-  const words = () => options.map((option, i) => print(el.children[i].firstChild, option, { ...type, most: 1, foot: true }).height);
-  root.style.setProperty('--answer', `${Math.min(...words())}px`);
-  words();
-  print($('headline'), short(prompt || text, 160), { ...type, least: window.car.still ? type.big * .8 : type.least });
+  const both = () => options.map((option, i) => print(el.children[i].firstChild, option, { ...type, most: 1, foot: true }).height);
+  root.style.setProperty('--answer', `${Math.min(...both())}px`);
+  both();
+  headline(short(prompt || text, 160), { ...type, least: window.car.still ? type.big * .8 : type.least });
 }
 
 /** In how many columns so many things have to stand for each to be as tall as a finger needs. */
@@ -92,7 +108,7 @@ export function columns(el, count) {
 }
 
 /** Any other answers: a line for each, from one side of the screen to the other. A theme's line is in its own colours. */
-function rows(el, { voice: { options }, themes, night }, type) {
+function rows(el, options, themes, night, type) {
   const across = columns(el, options.length);
   if (el.dataset.is !== 'rows' || el.children.length !== options.length) el.innerHTML = options.map(() => '<button class="row" data-act="answer"><span class="set"></span></button>').join('');
   el.dataset.is = 'rows';
@@ -119,36 +135,10 @@ export function pair(swatch, night) {
   return night ? atNight(two) : two;
 }
 
-function alarm(el, type) {
+function stop(el, type) {
   if (el.dataset.is !== 'alarm') el.innerHTML = '<button class="stop" data-act="stopAlarm"><span class="set"></span></button>';
   el.dataset.is = 'alarm';
   print(el.querySelector('.set'), 'Stop', { ...type, most: 1, middle: true });
 }
 
-/** A note has just been taken, rather than asked for. */
-const isNoted = ({ phase, prompt, command }) => !!command && command.kind === 'note' && (phase === 'done' || (phase === 'speaking' && !prompt));
-
-export function show(state, scene, type) {
-  const { voice } = state;
-  const answers = $('answers');
-  answers.hidden = !['asking', 'choosing', 'alarm'].includes(scene);
-  const on = scene !== 'home' && scene !== 'more';
-  const answering = scene === 'asking' || scene === 'choosing';
-  $('dot').hidden = scene === 'done' || scene === 'alarm' || (answering && voice.phase !== 'listening');
-  root.toggleAttribute('data-noted', isNoted(voice));
-  if (!on) return;
-  $('reason').hidden = true;
-  $('headline').hidden = false;
-  $('cancel').hidden = !['listening', 'choosing'].includes(scene);
-  if (!$('cancel').hidden) word($('cancel').firstChild, 'Cancel', type);
-  if (answering || scene === 'alarm') {
-    $('who').hidden = true;
-    if (scene === 'asking') halves(answers, voice, type);
-    if (scene === 'choosing') { rows(answers, state, type); print($('headline'), short(voice.prompt || voice.text, 70), type); }
-    if (scene === 'alarm') { alarm(answers, type); print($('headline'), short(`${window.car.time()} ${state.alarm.label || 'Alarm'}`, 40), type); }
-    // The answers are the buttons here. The dot only shows how loud you are.
-    dot('', null, type);
-    return;
-  }
-  scenes[scene](voice, type);
-}
+export const show = (state, scene, type) => scenes[scene](state.voice, type, state);

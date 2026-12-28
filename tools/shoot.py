@@ -5,7 +5,7 @@
 """Pictures of a theme in every scene: uv run tools/shoot.py tui [--scenes idle,listening] [--sizes car,beside,phone] [--day] [--wait 1.5]
 
 They go to shots/<theme>/<size>-<scene>.png, with a contact sheet beside them (sheet-<size>.png). What the page
-logs as an error, anything that moves in the car, and any text or button that breaks a rule of docs/THEMES.md that
+logs as an error, anything that moves in the car, more buttons than a glance can take in, and any text or button that breaks a rule of docs/THEMES.md that
 can be measured, is printed.
 """
 import argparse
@@ -25,6 +25,7 @@ import preview  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 AT_ONCE = 6
+BROWSERS = 6
 
 # A page in the car has this long to show another scene. After that it may not change. The rest of the check takes 3 s.
 SETTLED = 300
@@ -47,6 +48,15 @@ CHECK = """() => {
 }"""
 
 
+# How many buttons there are to choose from, and how many there may be: see "How little to show" in docs/THEMES.md.
+BUTTONS = """() => {
+  const all = [...document.querySelectorAll('button,[data-do],a,[role=button]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({opacityProperty: true}) && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; });
+  const found = all.filter(el => !all.some(other => other !== el && other.contains(el))), { voice, message, surface } = car.state;
+  // A new message lies over the rest and is one itself. The phone has the way to the settings too.
+  const most = (voice.phase === 'idle' ? 3 : voice.options.length + 2) + (message ? 1 : 0) + (surface === 'phone' ? 1 : 0);
+  return found.length > most ? `${found.length} buttons, and ${most} is the most: ${found.map(el => (el.textContent.trim() || el.getAttribute('aria-label') || el.id || el.className || '?').slice(0, 14)).join(' | ')}` : '';
+}"""
+
 METERS = "() => [...document.querySelectorAll('[data-meter]')].map(e => e.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])"
 
 
@@ -62,6 +72,19 @@ async def moves(page, scale: int) -> str:
             look.paste("black", [int(left * scale) - 4, int(top * scale) - 4, int(right * scale) + 4, int(bottom * scale) + 4])
     boxes = [ImageChops.difference(a, b).point(lambda v: 255 if v > 12 else 0).getbbox() for a, b in zip(looks, looks[1:])]
     return ", then ".join("nothing" if box is None else f"{box[2] - box[0]}x{box[3] - box[1]} at {box[0]},{box[1]}" for box in boxes) if any(boxes) else ""
+
+
+def turn():
+    """A few browsers at a time: several agents share this machine."""
+    while True:
+        for i in range(BROWSERS):
+            lock = open(f"/var/tmp/shotgun-shoot-{i}.lock", "w")
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return lock
+            except BlockingIOError:
+                lock.close()
+        time.sleep(0.2)
 
 
 def sheet(files: list[Path], to: Path) -> None:
@@ -86,11 +109,11 @@ async def main() -> None:
     ask.add_argument("--sizes", default="car,beside,phone")
     ask.add_argument("--day", action="store_true")
     ask.add_argument("--wait", type=float, default=1.5, help="seconds in a scene before its picture, on the phone")
+    ask.add_argument("--tap", default="", help="a CSS selector to tap first, such as the button for More; its pictures are named …-tapped")
     ask.add_argument("--knob", action="append", default=[], help="id=value")
     a = ask.parse_args()
     started = time.time()
-    lock = open("/var/tmp/shotgun-shoot.lock", "w")
-    fcntl.flock(lock, fcntl.LOCK_EX)  # one browser at a time: several agents share this machine
+    place = turn()  # noqa: F841  held until this ends
     server = preview.serve(0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     out = ROOT / "shots" / a.theme
@@ -132,6 +155,9 @@ async def main() -> None:
                     await page.evaluate("s => mockCar.scene(s)", scene)
                     if size == "beside":
                         await page.evaluate("mockCar.put({nav: null})")  # the map is next to it
+                    if a.tap:
+                        await page.wait_for_timeout(SETTLED)
+                        await page.click(a.tap, timeout=3000)
                     if size == "phone":
                         await page.wait_for_timeout(a.wait * 1000)
                     else:
@@ -142,14 +168,16 @@ async def main() -> None:
                             moving = await moves(page, SIZES[size][2])
                         if moving:
                             say(f"{size}/{scene}: MOVES: {moving}")
-                    files[i] = out / f"{size}-{scene}{day}.png"
+                    files[i] = out / f"{size}-{scene}{'-tapped' if a.tap else ''}{day}.png"
                     await page.screenshot(path=str(files[i]))
+                    if not a.tap and (crowd := await page.evaluate(BUTTONS)):
+                        say(f"{size}/{scene}: CROWDED: {crowd}")
                     for line in await page.evaluate(CHECK):
                         say(f"{size}/{scene}: {line}")
 
             await asyncio.gather(*(work(page) for page in pages))
-            sheet([files[i] for i in sorted(files)], out / f"sheet-{size}{day}.png")
-            print(f"{time.time() - started:5.1f}s  {size}: {len(files)} scenes, {out / f'sheet-{size}{day}.png'}", flush=True)
+            sheet([files[i] for i in sorted(files)], out / f"sheet-{size}{'-tapped' if a.tap else ''}{day}.png")
+            print(f"{time.time() - started:5.1f}s  {size}: {len(files)} scenes, {out / f'sheet-{size}'}…", flush=True)
             await asyncio.gather(*(page.context.close() for page in pages))
         await browser.close()
 

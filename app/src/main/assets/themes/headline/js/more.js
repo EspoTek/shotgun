@@ -1,69 +1,91 @@
-// What there is no room for at home: all of the owner's buttons, what was asked for before, and the other themes.
+// What isn't at home, a page at a time: the playlists and the owner's buttons, the song, what was asked for before, and the
+// other themes. The word that opened it goes on to the next page, and the dot is the way home.
 import { print } from './poster.js';
 import { escape, curly, short } from './words.js';
+import { firm } from './faces.js';
 import { edition } from './fit.js';
-import { $, word, dot } from './small.js';
+import { $, reveal, say, picture, word, dot } from './small.js';
 import { pair, columns } from './talk.js';
 
-const PAGES = [['buttons', 'Buttons'], ['earlier', 'Earlier'], ['themes', 'Themes']];
-let page = null;     // null: it is shut
+let page = null;     // the name of the one that is open; null: it is shut
+let names = [];      // of all there are
 
 export const open = () => page !== null;
 export const shut = () => { page = null; };
 
-$('more').innerHTML = `<div class="page"></div><nav>${PAGES.map(([id]) => `<button class="word" data-page="${id}"><span class="set"></span></button>`).join('')}</nav>`;
-
-/** Whether this tap was about these pages: opening them, another one, or back home. */
+/** Whether this tap was about these pages: opening them, the next one, or back home. */
 export function tap(el) {
-  if (el.dataset.page) page = el.dataset.page;
+  if (el.id === 'rest') page = open() ? names[(names.indexOf(page) + 1) % names.length] : 'buttons 1';
   else if (open() && el.id === 'dot') shut();
   else return false;
   return true;
 }
 
-const cell = (act, arg, more = '') => `<button class="word" data-act="${act}" data-with="${escape(arg)}"${more}><span class="set"></span></button>`;
+const button = (act, arg, wide) => `<button class="word${wide ? ' wide' : ''}" data-act="${act}" data-with="${escape(arg)}"><span class="set"></span></button>`;
+const parts = (list, most) => Array.from({ length: Math.ceil(list.length / most) }, (_, i) => list.slice(i * most, (i + 1) * most));
 
-const pages = {
-  buttons(el, { shortcuts, surface }, type) {
-    // The car has a way off the screen here, which upright stands under them. The phone has its own.
-    const items = [...shortcuts.map(s => ({ label: s.label, html: cell('say', s.say) })), ...(surface === 'car' ? [{ label: 'Close', html: cell('leave', '', ' id="leave"') }] : [])];
-    el.innerHTML = items.length ? items.map(i => i.html).join('') : '<p>There are no buttons yet. You can add some in Settings.</p>';
-    el.dataset.across = columns(el, document.documentElement.dataset.orient === 'portrait' ? shortcuts.length : items.length);
-    items.forEach((item, i) => word(el.children[i].firstChild, item.label, type, { foot: false }));
-    // In half a screen there may not be room for all of them.
-    const end = el.getBoundingClientRect().bottom + 1;
-    [...el.querySelectorAll('.word:not(#leave)')].forEach(b => { b.hidden = b.getBoundingClientRect().bottom > end; });
-  },
-  earlier(el, { recent }) {
-    const room = Math.max(1, Math.floor(el.clientHeight / (parseFloat(getComputedStyle(document.documentElement).fontSize) * 8.8) + .05));
-    el.innerHTML = recent.length ? recent.slice(0, room).map(({ text, subject, label, ok }) => {
-      const what = text || subject || label;
-      return `<p${ok ? '' : ' class="lost"'}><b>${escape(curly(what))}</b><span>${escape(what === label ? '' : label)}</span></p>`;
-    }).join('') : '<p>Nothing yet.</p>';
-  },
-  themes(el, { themes, theme, night }, type) {
-    el.innerHTML = themes.map(t => {
-      const [paper, ink] = pair(t.swatch, night);
-      return `<button class="row" data-act="theme" data-with="${escape(t.id)}" style="background:${paper};color:${ink}"${t.id === theme.id ? ' aria-current="true"' : ''}><span class="set"></span></button>`;
-    }).join('');
-    el.dataset.across = columns(el, themes.length);
-    themes.forEach((t, i) => print(el.children[i].firstChild, short(t.name, 30), { ...type, most: 2, middle: true }));
-  },
-};
+/** Every page there is something for: [its name, what draws it]. */
+function pages(el, { shortcuts, media, recent, themes, night }, type) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), rows = tall => Math.floor(el.clientHeight / (tall * rem) + .05);
+  const across = document.documentElement.dataset.orient === 'portrait' ? 2 : 3, down = rows(11.2), places = across * down;
+  const buttons = [
+    { label: 'Playlists', act: 'say', arg: 'show my playlists', wide: true },
+    ...shortcuts.map(s => ({ label: s.label, act: 'say', arg: s.say })),
+  ];
+  const lay = items => {
+    el.innerHTML = items.map(({ act, arg, wide }) => button(act, arg, wide)).join('');
+    el.style.setProperty('--across', across);
+    el.style.setProperty('--down', Math.min(down, Math.max(3, Math.ceil((items.length + (items[0].wide ? 1 : 0)) / across))));
+    items.forEach(({ label }, i) => word(el.children[i], label, type));
+  };
+  // The first page has one fewer, because the playlists take two places.
+  return [
+    ...[buttons.slice(0, places - 1), ...parts(buttons.slice(places - 1), places)].map((items, i) => [`buttons ${i + 1}`, () => lay(items)]),
+    ...(media ? [['song', () => song(el, media, type)]] : []),
+    ...(recent.length ? [['earlier', () => earlier(el, recent.slice(0, Math.max(1, rows(8.8))))]] : []),
+    ...parts(themes, 2 * rows(8.4)).map((some, i) => [`themes ${i + 1}`, () => stripes(el, some, night, type)]),
+  ];
+}
+
+function song(el, { title, app, artist, art, appIcon, playing }, type) {
+  el.innerHTML = `<img alt=""><b class="set"></b><p></p>${['previous', 'toggle', 'next'].map(what => button('media', what)).join('')}`;
+  const [cover, name, by, ...words] = el.children;
+  picture(cover, art || appIcon);
+  say(by, artist || '');
+  print(name, short(title || app || 'Playing', 60), { ...type, face: firm(type.face), most: 4, least: type.least * 1.5 });
+  ['Back', playing ? 'Pause' : 'Play', 'Next'].forEach((label, i) => word(words[i], label, type));
+}
+
+function earlier(el, recent) {
+  el.innerHTML = recent.map(({ text, subject, label, ok }) => {
+    const what = text || subject || label;
+    return `<p${ok ? '' : ' class="lost"'}><b>${escape(curly(what))}</b><span>${escape(what === label ? '' : label)}</span></p>`;
+  }).join('');
+}
+
+function stripes(el, themes, night, type) {
+  el.innerHTML = themes.map(t => {
+    const [paper, ink] = pair(t.swatch, night);
+    return `<button class="row" data-act="theme" data-with="${escape(t.id)}" style="background:${paper};color:${ink}"><span class="set"></span></button>`;
+  }).join('');
+  el.style.setProperty('--across', columns(el, themes.length));
+  themes.forEach((t, i) => print(el.children[i].firstChild, short(t.name, 30), { ...type, most: 2, middle: true }));
+}
 
 let drawn = '';
-export function show(state, scene, type) {
+export function show(state, type) {
   const el = $('more');
-  el.hidden = scene !== 'more';
-  if (el.hidden) { drawn = ''; return; }
-  for (const id of ['headline', 'reason', 'who', 'cancel', 'over']) $(id).hidden = true;
-  dot('Back', null, type);
-  const inside = el.firstElementChild;
-  inside.className = `page ${page}`;
-  delete inside.dataset.across;
-  [...el.lastElementChild.children].forEach((b, i) => { b.setAttribute('aria-pressed', PAGES[i][0] === page); word(b.firstChild, PAGES[i][1], type); });
-  const now = JSON.stringify([edition, page, state.shortcuts, state.recent, state.themes, state.night, type, innerWidth, innerHeight]);
+  reveal('more', 'dot', 'rest');
+  dot('Home', null, type);
+  word($('rest'), 'More', type);
+  const all = pages(el, state, type);
+  names = all.map(([name]) => name);
+  if (!names.includes(page)) page = names[0];     // the song is over, or the screen has turned
+  // Drawn only when something on it is new. How far the song is, isn't on it.
+  const now = JSON.stringify([edition, page, state.shortcuts, { ...state.media, position: 0, at: 0 }, state.recent, state.themes, state.night, type, innerWidth, innerHeight]);
   if (now === drawn) return;
   drawn = now;
-  pages[page](inside, state, type);
+  el.className = page.split(' ')[0];
+  el.removeAttribute('style');     // how many stood beside each other on the last page
+  all.find(([name]) => name === page)[1]();
 }

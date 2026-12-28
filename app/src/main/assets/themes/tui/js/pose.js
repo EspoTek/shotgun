@@ -33,7 +33,7 @@ const LEANS = {
 };
 
 /** The pose as rows of characters, WIDTH by HEIGHT. */
-export function pixels({ legs = null, snout = 0, ears = null, eye = 'back', down = false, over = false, lean = null } = {}) {
+function pixels({ legs = null, snout = 0, ears = null, eye = 'back', down = false, over = false, lean = null } = {}) {
   const out = Array.from({ length: HEIGHT }, () => new Array(WIDTH).fill('.'));
   const bob = legs !== null && legs % 4 < 2 ? 1 : 0;
   const drop = down ? 3 : -bob;
@@ -99,6 +99,9 @@ function drawLeg({ from, to, at }, step, put, bob) {
     for (let x = from; x <= to; x++) put(x + Math.round(swing * down), y, row[x]);
   }
 }
+
+/** How many pixels high a pose is, from the ground to the top of him. */
+export const tall = (pose) => HEIGHT - pixels(pose).findIndex((row) => row.some((p) => p !== '.'));
 
 /** Paints a pose on a canvas of WIDTH by HEIGHT pixels. */
 export function paint(context, pose) {

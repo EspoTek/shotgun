@@ -1,122 +1,87 @@
-/* Where everything stands. There is one margin, one gap and one dot, and the dot is always in the same corner.
+/* Where everything stands. There is one margin, one gap and one dot, and the dot is always in the same corner, and always a button.
 
-   data-scene on <html> says what is on: home, listening, working, speaking, done, failed, asking (Yes and No), choosing
-   (a list of answers), alarm or more. data-orient is landscape in most cars, and portrait on the phone and in half a screen. */
+   data-scene on <html> says what is on: home, more, listening, working, speaking, done, failed, asking (Yes and No), choosing
+   (a list of answers) or alarm. data-orient is landscape in most cars, and portrait on the phone and in half a screen. */
 * { box-sizing: border-box; margin: 0; padding: 0 }
 [hidden] { display: none !important }
 html, body { height: 100%; overflow: hidden }
 
-html { --margin: 2rem; --gap: 1.2rem; --dot: 16rem; --top: max(var(--margin), env(safe-area-inset-top)); --bottom: max(var(--margin), env(safe-area-inset-bottom)) }
-html[data-orient=portrait] { --dot: 14rem }
-html[data-orient=portrait][data-surface=car] { --dot: 12rem }
+html { --margin: 2rem; --gap: 1.2rem; --dot: 22rem; --word: 12rem; --tall: 8.4rem; --top: max(var(--margin), env(safe-area-inset-top)); --bottom: max(var(--margin), env(safe-area-inset-bottom)) }
+html[data-orient=portrait] { --dot: 23rem; --word: 10rem; --tall: 7.2rem }
+html[data-orient=portrait][data-surface=car] { --dot: 18rem; --tall: 8.4rem }
 
 body { position: relative; background: var(--ground); color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none }
 #poster { position: absolute; inset: var(--top) var(--margin) var(--bottom); display: grid; gap: var(--gap); grid-template: minmax(0, 1fr) / minmax(0, 1fr); z-index: 1; pointer-events: none }
-#poster > *, #over * { pointer-events: auto }
+#poster :is(button, [data-nav]) { pointer-events: auto }
 #headline { font: inherit; min-width: 0; min-height: 0 }
-
-/* The dot, and the ones before it. */
 .dot { position: absolute; right: 0; bottom: 0; width: var(--dot); height: var(--dot) }
-#second, #third { display: none }
-#cancel { position: absolute; top: 0; right: 0; width: var(--dot) }
 
-/* At home there are six columns, and three when the screen is upright. The headline is what is left under them, and the dot is its full stop. */
-[data-scene=home] { --columns: 6 }
-[data-scene=home][data-orient=portrait] { --columns: 3 }
-#buttons .long { grid-column: span 2 }
-[data-scene=home] #poster { grid-template-rows: auto minmax(0, 1fr) }
-#over { display: grid; gap: var(--gap) }
-#top, #turn, #song, #buttons { display: grid; gap: var(--gap); grid-template-columns: repeat(var(--columns), minmax(0, 1fr)) }
-#title { grid-column: span 2 }
-/* The way of the turn gets all the room there is between the icon and the time. */
-#turn { grid-template-rows: 11rem }
-#notice:not([hidden]) ~ #turn { grid-template-rows: 7.6rem }
-#turn p { grid-column: 2 / -2 }
-[data-orient=portrait] #turn p { grid-column: 2 / -1 }
-#cover[hidden] + #title { grid-column: span 3; min-height: 9rem }
-#buttons { grid-auto-flow: dense }
-[data-orient=landscape] #rest { grid-column: -2 / -1 }
-#today { grid-column: 1 / -2 }
-/* Upright, More and Settings stand beside the dot, where Cancel is later. */
-[data-scene=home][data-orient=portrait] #today { grid-column: 1 / -1 }
-[data-scene=home][data-orient=portrait] :is(#rest, #settings) { position: absolute; left: 0; bottom: 0; width: calc((100% - var(--dot) - 2 * var(--gap)) / 2) }
-[data-scene=home][data-orient=portrait][data-surface=phone] #rest { left: calc((100% - var(--dot)) / 2) }
+/* The words that do something stand in the upper right corner in a row, and upright beside the dot, one over the other. */
+#ways { position: absolute; top: 0; right: 0; display: grid; grid-auto-flow: column; grid-auto-columns: var(--word); gap: 2rem }
+[data-orient=portrait] #ways { inset: auto auto 0 0; width: var(--word); height: var(--dot); grid-auto-flow: row; gap: var(--gap); align-content: end }
 
-/* Listening, speaking and what went wrong: three columns of headline, and one for the dot with what is over it. */
-[data-orient=landscape]:is([data-scene=listening], [data-scene=speaking], [data-scene=failed]) #poster { grid-template-columns: minmax(0, 1fr) var(--dot) }
-[data-orient=landscape]:is([data-scene=listening], [data-scene=speaking], [data-scene=failed]) :is(#headline, #reason) { grid-column: 1 }
-[data-orient=landscape]:is([data-scene=listening], [data-scene=speaking], [data-scene=failed]) #who { grid-area: 1 / 2; align-self: start }
+/* At home there is a line over everything, and under it, as tall as the dot, the time. */
+[data-scene=home] #poster { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: 2rem }
+[data-orient=landscape][data-scene=home] #ways { position: static; grid-area: 1 / 2 }
+[data-scene=home] #headline { grid-area: 2 / 1 / auto / -1; align-self: end; height: var(--dot); margin-right: calc(var(--dot) * 1.06 + 2rem) }
+#line { height: 4.5rem }
+#turn { height: 14rem }
+
+/* While it talks, and when it's done: what it is about, and beside that whose work it is, over the dot. */
+[data-orient=landscape]:is([data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=done], [data-scene=failed]) #poster { grid-template-columns: minmax(0, 1fr) var(--dot); column-gap: 2rem }
+[data-orient=landscape]:is([data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=done], [data-scene=failed]) #headline { grid-area: 1 / 1 }
+[data-orient=landscape]:is([data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=done], [data-scene=failed]) #who { grid-area: 1 / 2; align-self: start }
 [data-orient=landscape][data-scene=listening] #who { margin-top: 9.4rem }
-[data-scene=failed][data-struck] #poster { grid-template-rows: minmax(0, 1fr) auto }
 
-/* Two dots, one over the other: a colon. Somebody is saying something. */
-[data-scene=speaking] #second { display: block; bottom: calc(var(--dot) + var(--gap)) }
-
-/* Three dots in a row: there is more to come. */
-[data-scene=working] #second { display: block; right: calc(var(--dot) + var(--gap)) }
-[data-scene=working] #third { display: block; right: calc((var(--dot) + var(--gap)) * 2) }
-[data-orient=landscape][data-scene=working] #poster { grid-template-rows: minmax(0, 1fr) var(--dot) }
-[data-orient=landscape][data-scene=working] #headline { grid-row: 1 }
-[data-orient=landscape][data-scene=working] #who { grid-row: 2; align-self: end; width: 13.5rem }
-
-/* Done: nothing but the headline, and a line on whose work it was. */
-[data-scene=done] #poster { grid-template-rows: minmax(0, 1fr) auto }
-[data-scene=done] #headline { grid-row: 1 }
-[data-scene=done] #who { grid-row: 2 }
-
-/* Upright: whose work it is, the headline, and a row for the dots. */
-[data-orient=portrait] #poster { display: flex; flex-direction: column }
+/* Upright: whose work it is, the headline, and a row for the dot. */
+[data-orient=portrait] #poster { display: flex; flex-direction: column; gap: 2rem }
+[data-orient=portrait]:is([data-scene=home], [data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=failed]) #poster { padding-bottom: calc(var(--dot) + 2.4rem) }
 [data-orient=portrait] #headline { flex: 1 1 0 }
-[data-orient=portrait]:is([data-scene=home], [data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=failed]) #poster { padding-bottom: calc(var(--dot) + var(--gap)) }
-html[data-orient=portrait][data-scene=working][data-surface] { --dot: calc((100vw - 2 * var(--margin) - 2 * var(--gap)) / 3) }
-[data-orient=portrait][data-scene=speaking] #second { bottom: 0; right: calc(var(--dot) + var(--gap)) }
-[data-orient=portrait][data-scene=done] #who { order: 1 }
-[data-orient=portrait]:is([data-scene=listening], [data-scene=choosing]) #cancel { inset: auto auto 0 0 }
+[data-orient=portrait][data-scene=home] #headline { order: -1; align-self: stretch; margin: 0; height: auto; max-height: 30rem }
+[data-orient=portrait][data-surface=car][data-scene=home] #headline { max-height: 15rem }
 
 /* Yes and No: half of what is under the question each, side by side; upright, the one over the other. */
 #answers { position: absolute; inset: 0 }
-[data-scene=asking] { --sign: 12rem; --most: calc(100vh - var(--top) - 14rem - 3 * var(--margin) - var(--bottom)); --half: calc(var(--answer, var(--most)) + var(--margin) + var(--bottom)) }
-[data-scene=asking][data-orient=portrait] { --sign: 9rem; --most: calc(35vh - 2 * var(--margin)); --half: 35vh }
+[data-scene]:is([data-scene=asking], [data-scene=choosing]) #poster { display: flex; flex-direction: row; align-items: start; gap: 2rem }
+:is([data-scene=asking], [data-scene=choosing]) #headline { flex: 1 1 0 }
+[data-scene=asking] #headline { height: 100% }
+[data-scene=asking] { --most: calc(100vh - var(--top) - 14rem - 3 * var(--margin) - var(--bottom)); --half: calc(var(--answer, var(--most)) + var(--margin) + var(--bottom)) }
+[data-scene=asking][data-orient=portrait] { --most: calc(35vh - 2 * var(--margin)); --half: 35vh }
 .half { position: absolute; bottom: 0; width: 50%; height: var(--half) }
 .half:first-child { left: 0 }
 .half:last-child { right: 0 }
 .half .set { position: absolute; inset: auto var(--margin) var(--bottom); height: var(--answer, var(--most)) }
 [data-scene=asking] #poster { bottom: calc(var(--half) + var(--margin)) }
-[data-scene=asking] #headline { margin-right: calc(var(--sign) + 2rem) }
 [data-orient=portrait][data-scene=asking] #poster { bottom: calc(70vh + var(--margin)) }
 [data-orient=portrait] .half { width: 100% }
 [data-orient=portrait] .half:first-child { bottom: 35vh }
 [data-orient=portrait] .half .set { bottom: calc((35vh - var(--answer, var(--most))) / 2) }
-/* In the corner over No is a sign, and no button: a colon while the question is asked, and then the dot that hears the answer. */
-:is([data-scene=asking], [data-scene=choosing]) .dot[id] { inset: 0 0 auto auto; width: var(--sign); height: var(--sign); pointer-events: none }
-[data-phase=speaking]:is([data-scene=asking], [data-scene=choosing]) :is(#third, #second) { --small-dot: calc(var(--sign) * .44); display: block; width: var(--small-dot); height: var(--small-dot); right: calc((var(--sign) - var(--small-dot)) / 2) }
-[data-phase=speaking]:is([data-scene=asking], [data-scene=choosing]) #second { top: calc(var(--sign) - var(--small-dot)) }
 
 /* A line for each answer, from one side of the screen to the other, or as many beside each other as there have to be. */
 [data-across="1"] { --across: 1 }
 [data-across="2"] { --across: 2 }
 [data-across="3"] { --across: 3 }
 [data-across="2"] > :last-child:nth-child(odd) { grid-column: 1 / -1 }
-[data-scene=choosing] { --sign: 7.6rem }
-[data-scene=choosing] #headline { height: 7.6rem; margin-right: calc(var(--dot) + 7.6rem + 2 * var(--gap)) }
-[data-orient=landscape][data-scene=choosing] .dot { margin-right: calc(var(--dot) + var(--gap)) }
-[data-scene=choosing] #answers { top: calc(var(--top) + 7.6rem + 2rem); display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr) }
-[data-orient=portrait][data-scene=choosing] #headline { flex: 0 0 auto; margin-right: 0 }
-[data-orient=portrait][data-scene=choosing] .dot { margin-top: calc(100vh - var(--top) - var(--bottom) - var(--sign)) }
-[data-orient=portrait][data-scene=choosing] #answers { bottom: calc(var(--bottom) + 7.6rem + 2rem) }
+[data-scene=choosing] #headline { height: 7.2rem }
+[data-orient=landscape][data-scene=choosing] #ways { position: static }
+[data-scene=choosing] #answers { top: calc(var(--top) + 7.2rem + 2.4rem); display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr) }
+[data-orient=portrait][data-scene=choosing] #answers { bottom: calc(var(--bottom) + var(--tall) + 1.2rem) }
 
 /* An alarm: the lower half of the screen stops it. */
 [data-scene=alarm] #poster { bottom: calc(50vh + var(--margin)) }
 .stop { position: absolute; inset: 50vh 0 0; width: 100%; padding: var(--margin) var(--margin) var(--bottom) }
 
-/* The rest of the buttons, what was before, and the themes. */
-#more { position: absolute; inset: var(--top) var(--margin) var(--bottom); display: grid; gap: 2rem; grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--dot) }
-#more nav { display: grid; gap: var(--gap); align-content: start }
-[data-orient=portrait] #more { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: calc(var(--dot) + var(--gap)) }
-[data-orient=portrait] #more nav { order: -1; grid-template-columns: repeat(3, minmax(0, 1fr)) }
-/* Upright, the way off the car's screen stands where More was. */
-[data-orient=portrait] #leave { position: absolute; left: 0; bottom: 0; width: calc((100% - var(--dot) - 2 * var(--gap)) / 2) }
-.page { display: grid; gap: var(--gap); align-content: start; min-height: 0; overflow: hidden; grid-template-columns: repeat(var(--across), minmax(0, 1fr)) }
-.page:is(.themes, .buttons) { grid-auto-rows: minmax(0, 1fr); align-content: stretch }
-.page.buttons { grid-auto-rows: minmax(7.6rem, 1fr) }
-.page.earlier { gap: 0 }
+/* What isn't at home. The dot is smaller there, so that the page has the room. */
+html[data-scene=more] { --dot: 14rem }
+html[data-scene=more][data-orient=portrait][data-surface=car] { --dot: 10rem }
+#more { position: absolute; inset: var(--top) calc(var(--margin) + var(--dot) + 2.4rem) var(--bottom) var(--margin); display: grid; gap: var(--gap) 2rem; grid-template-columns: repeat(var(--across), minmax(0, 1fr)) }
+[data-orient=portrait] #more { inset: var(--top) var(--margin) calc(var(--bottom) + var(--dot) + 2.4rem) }
+#more.buttons { grid-template-rows: repeat(var(--down), minmax(0, 1fr)) }
+#more .wide { grid-column: span 2 }
+#more.song { --across: 3; grid-template-rows: auto auto minmax(0, 1fr) }
+#more.song .set:nth-child(2) { grid-column: 2 / -1 }
+#more.song img[hidden] + .set { grid-column: 1 / -1; min-height: 14rem }
+#more.song p { grid-column: 1 / -1 }
+#more.song .word { align-self: end }
+#more.earlier { --across: 1; gap: 0; align-content: start }
+#more.themes { gap: 0; grid-auto-rows: minmax(0, 1fr) }

@@ -1,200 +1,94 @@
 /* Where everything is, in each scene and on each screen.
 
-   js/main.js puts one word on <html>, data-scene: home, more, talk, ask (a question with answers to tap) or alarm.
-   Another, data-tube, says which fields of the display are used: time, nav, warn, talk, ask or alarm.
-   Parts keep their places from one scene to the next as far as they can: the display on top, the red key at the bottom right. */
+   js/main.js puts one word on <html>, data-scene: home, more, listen (the driver talks), tell (all else that is said), ask (a question
+   with answers to tap) or alarm. Another, data-tube, says which fields of the display are used: at home time, nav or warn, otherwise the same word.
+   The glass is on top and the keys are below it, the red one at the bottom right. The cassette has its place at the right of the glass. */
 
-#front { --pad: 12px; --gap: 12px; --time: 34vh; --news: 42vh; --high: round(var(--time), 1px); display: grid; gap: var(--gap); padding: var(--pad); grid-template-columns: minmax(0, 1fr) minmax(0, 16.5%) minmax(0, 19.5%); }
+#front { --pad: 12px; --gap: 12px; --keys: round(36vh, 1px); display: grid; gap: var(--gap); padding: var(--pad); grid-template: 'tube' minmax(0, 1fr) / minmax(0, 1fr); }
 #front > * { min-width: 0; min-height: 0; }
 #front > :not(#tube) { display: none; }
-
-#tube { grid-area: tube; } #well { grid-area: well; } #transport { grid-area: transport; } #lists { grid-area: lists; } #earlier { grid-area: earlier; } #shortcuts { grid-area: keys; }
-#answers { grid-area: answers; } #more { grid-area: more; } #tabs { grid-area: keys; } #cancel { grid-area: cancel; } #settings { grid-area: settings; } #talk { grid-area: talk; z-index: 1; }
-#transport, #shortcuts, #answers, #tabs { gap: var(--gap); }
-#transport { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#answers { grid-auto-rows: minmax(76px, 1fr); }
-
-/* Which parts there are in each scene. */
-[data-scene=home] #front > :is(#well, #transport, #shortcuts),
-[data-scene=more] #front > :is(#more, #tabs),
-[data-scene=talk] #front > #well,
-[data-scene=ask] #front > #answers { display: grid; }
-:is([data-scene=home], [data-scene=more], [data-scene=talk], [data-scene=alarm]) #front > #talk,
-[data-scene=talk]:is([data-phase=listening], [data-phase=working], [data-phase=speaking]) #front > #cancel,
-[data-scene=ask][data-out] #front > #cancel,
-[data-scene=talk][data-phase=failed] #front > #tangle,
-[data-scene=home] #front > #lists { display: block; }
 [data-scene=more] #front > #tube { display: none; }
+
+#tube { grid-area: tube; } #answers { grid-area: answers; } #more { grid-area: tube; }
+#settings { grid-area: settings; } #open { grid-area: open; } #toggle { grid-area: toggle; } #cancel { grid-area: cancel; } #talk { grid-area: talk; z-index: 1; }
+#answers { gap: var(--gap); grid-auto-rows: minmax(76px, 1fr); }
+
+/* Which keys there are in each scene. When something is done there is nothing to press. */
+[data-scene=home] #front > :is(#open, #talk), [data-scene=home]:not([data-media=none]) #front > #toggle,
+[data-scene=listen] #front > :is(#cancel, #talk), [data-scene=tell]:is([data-phase=working], [data-phase=speaking]) #front > #cancel, [data-scene=tell][data-phase=failed] #front > #talk,
+[data-scene=ask][data-out] #front > #cancel, [data-scene=alarm] #front > #talk { display: block; }
+[data-scene=more] #front > #more, [data-scene=ask] #front > #answers { display: grid; }
+
+/* Which fields of the display. */
+#tube { display: grid; padding: 20px 26px; column-gap: 24px; row-gap: 20px; }
+#tube > * { min-width: 0; min-height: 0; }
+#tube > :is(#side, #clock, #turn, #deck) { display: none; }
+#side { grid-area: side; } #clock { grid-area: clock; } #turn { grid-area: turn; } #words { grid-area: words; } #deck { grid-area: deck; }
+:is([data-tube=time], [data-tube=nav], [data-tube=warn], [data-tube=alarm]) #tube > #clock, [data-tube=nav] #tube > #turn { display: block; }
+:is([data-tube=time], [data-tube=tell]:not([data-long])) #tube > #deck, [data-tube=warn] #tube > #side, :is([data-tube=nav], [data-tube=listen], [data-tube=ask]) #tube > #side:has(#source:not([hidden])) { display: grid; }
+[data-tube=time][data-media=none] #tube > #words { display: none; }
 
 /* --- the car, and anything else that is wider than it is high */
 
-[data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'well lists lists' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) 64px round(20vh, 1px); }
-/* Where to turn, or what is wrong, is worth more than what plays. */
-:is([data-tube=nav], [data-tube=warn]) #front { --high: round(var(--news), 1px); }
-/* The owner has no keys: the red one is as big as they would have been. */
-[data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well transport transport' 'well lists lists' 'talk talk keys'; }
-[data-scene=more] #front { grid-template-areas: 'more more more' 'keys keys talk'; grid-template-rows: minmax(0, 1fr) round(22vh, 1px); }
-[data-scene=talk] #front { grid-template-areas: 'tube tube tube' 'well cancel talk'; grid-template-rows: round(52vh, 1px) minmax(0, 1fr); }
-[data-scene=talk][data-long] #front { grid-template-rows: round(64vh, 1px) minmax(0, 1fr); }
-/* Nothing is under way any more, so there is nothing to cancel. */
-[data-scene=talk]:is([data-phase=done], [data-phase=failed]) #front { grid-template-areas: 'tube tube tube' 'well well talk'; }
-[data-scene=ask] #front { grid-template-areas: 'tube tube tube' 'answers answers answers'; grid-template-rows: round(57vh, 1px) minmax(0, 1fr); }
-[data-scene=ask][data-out] #front { grid-template-areas: 'tube tube tube' 'answers answers cancel'; }
-[data-scene=ask][data-many] #front { grid-template-rows: round(36vh, 1px) minmax(0, 1fr); }
-[data-scene=alarm] #front { grid-template-areas: 'tube tube tube' 'talk talk talk'; grid-template-rows: minmax(0, 1fr) round(35vh, 1px); }
+[data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'open toggle talk' var(--keys) / 15% 21% minmax(0, 1fr); }
+[data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'open talk' var(--keys) / 15% minmax(0, 1fr); }
+[data-scene=listen] #front { grid-template: 'tube tube' minmax(0, 1fr) 'cancel talk' var(--keys) / 30% minmax(0, 1fr); }
+[data-scene=tell] #front { grid-template: 'tube' minmax(0, 1fr) 'cancel' round(20vh, 1px) / minmax(0, 1fr); }
+[data-scene=tell][data-phase=failed] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' round(26vh, 1px) / minmax(0, 1fr); }
+[data-scene=tell][data-phase=done] #front { grid-template: 'tube' minmax(0, 1fr) / minmax(0, 1fr); }
+[data-scene=ask] #front { grid-template: 'tube' minmax(0, 1fr) 'answers' round(38vh, 1px) / minmax(0, 1fr); }
+[data-scene=ask][data-out] #front { grid-template: 'tube tube' minmax(0, 1fr) 'answers cancel' round(38vh, 1px) / minmax(0, 1fr) 20%; }
+[data-scene=ask][data-many] #front { grid-template-rows: round(25vh, 1px) minmax(0, 1fr); }
+[data-scene=alarm] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' var(--keys) / minmax(0, 1fr); }
 
-/* --- the fields of the display */
+[data-tube=time] #tube { grid-template: 'clock deck' 43% 'words deck' minmax(0, 1fr) / minmax(0, 1fr) 45%; }
+[data-tube=time][data-media=none] #tube { grid-template: 'clock deck' minmax(0, 1fr) / minmax(0, 1fr) 45%; }
+[data-tube=nav] #tube { grid-template: 'side turn clock' 40% 'words words words' minmax(0, 1fr) / auto minmax(0, 1fr) 15%; }
+[data-tube=warn] #tube { grid-template: 'side words' minmax(0, 1fr) 'clock words' minmax(0, 1fr) / 15% minmax(0, 1fr); }
+:is([data-tube=listen], [data-tube=ask]) #tube { grid-template: 'side words' minmax(0, 1fr) / auto minmax(0, 1fr); }
+:is([data-tube=listen], [data-tube=ask]) #tube:has(#source[hidden]) { grid-template: 'words' minmax(0, 1fr) / minmax(0, 1fr); }
+[data-tube=tell] #tube { grid-template: 'words deck' minmax(0, 1fr) / minmax(0, 1fr) 46%; }
+[data-tube=tell][data-long] #tube { grid-template: 'words' minmax(0, 1fr) / minmax(0, 1fr); }
+[data-tube=alarm] #tube { grid-template: 'clock' minmax(0, 1fr) 'words' 30% / minmax(0, 1fr); }
 
-#tube { display: grid; padding: 6px 12px; column-gap: 10px; }
-#tube > * { min-width: 0; min-height: 0; display: none; }
-/* A canvas is a little bigger than its field, for the glow of what is in it. */
-#tube > canvas { margin: -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
-#lamps { grid-area: lamps; } #side { grid-area: side; } #clock { grid-area: clock; } #turn { grid-area: turn; } #words { grid-area: words; } #lights, #heard { grid-area: lights; } #small { grid-area: small; }
-
-#tube > :is(#words, #lights), [data-tube=time] #tube > #clock, [data-tube=nav] #tube > :is(#turn, #small), [data-tube=warn] #tube > #small,
-:is([data-tube=talk], [data-tube=ask]) #tube > #small, [data-tube=alarm] #tube > #clock, [data-tube=ask][data-phase=listening] #tube > #heard { display: block; }
-:is([data-tube=nav], [data-tube=warn], [data-tube=alarm], [data-tube=ask][data-phase=listening]) #tube > #lights { display: none; }
-:is([data-tube=talk], [data-tube=ask]) #tube > #lamps { display: flex; }
-:is([data-tube=nav], [data-tube=warn], [data-tube=ask]) #tube > #side { display: grid; }
-#small { justify-self: end; }
-[data-tube=nav] #small { height: clamp(52px, 11vh, 90px); }
-#lamps, #side { margin-left: 6px; }     /* in line with what is in the canvases */
-#side { align-content: center; justify-items: center; gap: 12px; width: clamp(64px, 13vh, 104px); }
-#source, #sign svg { width: clamp(60px, 11.5vh, 90px); height: clamp(60px, 11.5vh, 90px); }
-
-[data-tube=time] #tube { grid-template: 'clock words' minmax(0, 1fr) 'lights lights' 28px / auto minmax(0, 1fr); row-gap: 4px; column-gap: 16px; }
-[data-tube=nav] #tube { grid-template: 'side turn small' minmax(0, 1fr) 'words words words' 56% / auto minmax(0, 1fr) auto; column-gap: 14px; padding-top: 10px; }
-[data-tube=warn] #tube { grid-template: 'side words' minmax(0, 1fr) 'small words' 36px / auto minmax(0, 1fr); padding-block: 10px; }
-[data-tube=talk] #tube { grid-template: 'lamps small' 40px 'words words' minmax(0, 1fr) 'lights lights' 32px / minmax(0, 1fr) auto; }
-[data-tube=ask] #tube { grid-template: 'lamps lamps small' 40px 'side words words' minmax(0, 1fr) 'lights lights lights' 44px / auto minmax(0, 1fr) auto; }
-[data-scene=ask][data-many] #tube > #side { display: none; }
-[data-tube=alarm] #tube { grid-template: 'clock' minmax(0, 1fr) 'words' 29% / minmax(0, 1fr); padding: 14px; row-gap: 10px; }
-[data-tube=alarm] #clock { justify-self: center; }
-
-/* --- the bulb in the window says it from across the room */
-
-[data-scene=home] #well { --light: #fff3df1c; }
-[data-phase=listening] #well { --light: #ff2a14; }
-[data-phase=working] #well { --light: #ffae2b; }
-[data-phase=done] #well { --light: #2fe07c; }
-[data-phase=speaking] #well { --light: #1c2a2c; }
-[data-phase=failed] #well { --light: #0000; }
-
-[data-scene=talk] #tape { height: min(86cqh, 54cqw); }
-[data-scene=talk] #cover, [data-phase=speaking] #tape { display: none; }
-[data-phase=speaking] #speaker, [data-phase=working] #tape .spin, [data-phase=done] #tape .tick { display: block; }
-[data-phase=failed][data-scene=talk] #well { justify-content: start; }
-[data-phase=failed][data-scene=talk] #tape { margin-left: 5cqw; rotate: -7deg; translate: 0 -6%; }
-/* The tape is all over the front, but behind the red key. */
-#tangle { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-
-/* --- a wide screen: there is room for the card with what was asked for before */
-
-@media (min-width: 900px) and (min-aspect-ratio: 1.2) {
-  #front { --pad: 18px; --gap: 16px; --time: 31vh; --news: 38vh; grid-template-columns: minmax(0, 1fr) minmax(0, 24%) minmax(0, 18%); }
-  .cap svg { height: min(46px, 52%); }
-  #shortcuts .key, #tabs .key { font-size: 30px; }
-  #cancel { font-size: 36px; }
-  #cancel svg { height: 52px; }
-  #more.keys .key { font-size: 34px; }
-  [data-scene=home] #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport lists' 'keys keys talk'; grid-template-rows: var(--high) minmax(0, 1fr) round(13.5vh, 1px) round(19vh, 1px); }
-  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well earlier earlier' 'well transport lists' 'talk talk keys'; }
-  [data-scene=home] #front > #earlier { display: block; }
-  [data-scene=talk] #front { grid-template-columns: minmax(0, 1fr) minmax(0, 17%) minmax(0, 18%); }
-  #tube { padding: 12px 18px; }
-  [data-tube=time] #tube { grid-template-rows: minmax(0, 1fr) 36px; }
-  .inlay { font-size: 35px; }
-  #lamps { font-size: 30px; }
-}
-
-/* --- a car's screen shared with a map: narrow, and as high as before. What doesn't go in is left out. */
+/* --- narrow and high: beside the map in the car, and the phone. The keys are on two rows, the red one the whole width. */
 
 @media (max-aspect-ratio: 1) {
-  #front { --pad: 10px; --gap: 10px; --time: 156px; --news: 176px; grid-template-columns: minmax(0, 1fr) 136px; }
-  #talk:not(.low, .stop) svg { width: 36px !important; }
-  #tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  [data-scene=home] #front { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 132px; grid-template-areas: 'tube tube tube' 'well well well' 'transport transport transport' 'keys lists talk'; grid-template-rows: var(--high) minmax(0, 1fr) 76px 88px; }
-  [data-scene=home]:where([data-bare]) #front { grid-template-areas: 'tube tube tube' 'well well well' 'transport transport transport' 'talk talk talk' 'keys keys lists'; grid-template-rows: var(--high) minmax(0, 1fr) 76px 76px 64px; }
-  [data-scene=more] #front { grid-template-areas: 'more more' 'keys keys'; grid-template-rows: minmax(0, 1fr) 88px; }
-  [data-scene=more] #front > #talk, #tabs [data-with=recent] { display: none; }
-  #more.keys .key { font-size: 22px; }
-  [data-scene=talk] #front { grid-template-areas: 'tube tube' 'well well' 'cancel talk'; grid-template-rows: round(48vh, 1px) minmax(0, 1fr) 96px; }
-  [data-scene=talk][data-long] #front { grid-template-areas: 'tube tube' 'cancel talk'; grid-template-rows: minmax(0, 1fr) 96px; }
-  [data-scene=talk][data-long] #front > #well { display: none; }
-  [data-scene=talk]:is([data-phase=done], [data-phase=failed]) #front { grid-template-areas: 'tube tube' 'well well' 'talk talk'; }
-  [data-scene=talk][data-long]:is([data-phase=done], [data-phase=failed]) #front { grid-template-areas: 'tube tube' 'talk talk'; }
-  [data-scene=talk] #tape { height: min(94cqh, 60cqw); }
-  [data-scene=talk] #tape .label { gap: 2cqw; }
-  [data-scene=ask] #front { grid-template-areas: 'tube tube' 'answers answers'; grid-template-rows: round(60vh, 1px) minmax(0, 1fr); }
-  [data-scene=ask][data-out] #front { grid-template-areas: 'tube tube' 'answers answers' 'cancel cancel'; grid-template-rows: 100px minmax(0, 1fr) 76px; }
-  [data-scene=alarm] #front { grid-template-areas: 'tube tube' 'talk talk'; grid-template-rows: minmax(0, 1fr) round(36vh, 1px); }
-  #lamps b { display: none; }
-  #lamps { font-size: 26px; }
-  [data-tube=time] #tube { grid-template: 'clock lights' 60px 'words words' minmax(0, 1fr) / auto minmax(0, 1fr); }
-  [data-tube=time] #lights { align-self: center; height: 52px; }
-  [data-tube=nav] #tube { grid-template: 'side turn' 60px 'words words' minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 8px; }
-  [data-tube=warn] #tube { grid-template: 'side words' minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 6px; }
-  [data-tube=nav] #tube > :is(#lights, #small), [data-tube=warn] #tube > #small, [data-scene=ask][data-out] #tube > :is(#lights, #heard) { display: none; }
-  #side { width: auto; }
+  #front { --pad: 10px; --gap: 10px; --keys: 116px; }
+  [data-scene=home] #front { grid-template: 'tube tube' minmax(0, 1fr) 'open toggle' 78px 'talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr); }
+  [data-scene=home][data-media=none] #front { grid-template: 'tube' minmax(0, 1fr) 'open' 78px 'talk' var(--keys) / minmax(0, 1fr); }
+  [data-scene=listen] #front { grid-template: 'tube tube' minmax(0, 1fr) 'cancel talk' var(--keys) / 36% minmax(0, 1fr); }
+  [data-scene=tell] #front { grid-template: 'tube' minmax(0, 1fr) 'cancel' 84px / minmax(0, 1fr); }
+  [data-scene=tell][data-phase=failed] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' 100px / minmax(0, 1fr); }
+  [data-scene=ask] #front { grid-template: 'tube' minmax(0, 1fr) 'answers' 34vh / minmax(0, 1fr); }
+  [data-scene=ask][data-out] #front { grid-template: 'tube' 82px 'answers' minmax(0, 1fr) 'cancel' 76px / minmax(0, 1fr); }
+  [data-scene=alarm] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' 34vh / minmax(0, 1fr); }
+
+  #tube { padding: 16px; column-gap: 14px; row-gap: 14px; }
   #source, #sign svg { width: 52px; height: 52px; }
-  [data-tube=warn] #side { align-content: start; padding-top: 6px; }
-  [data-tube=warn] #sign svg { width: 40px; height: 40px; }
-  [data-tube=ask] #tube { grid-template: 'lamps small' 40px 'words words' minmax(0, 1fr) 'lights lights' 34px / minmax(0, 1fr) auto; }
-  [data-tube=ask] #tube > #side { display: none; }
-  [data-scene=ask][data-out] #tube { grid-template: 'lamps small' 34px 'words words' minmax(0, 1fr) / minmax(0, 1fr) auto; }
-  [data-tube=alarm] #tube { grid-template: 'clock' minmax(0, 1fr) 'words' minmax(0, .8fr) / minmax(0, 1fr); }
-  [data-tube=alarm] #clock { align-self: center; }
-  #answers .key { font-size: 44px; }
-  #cancel .cap { flex-direction: row; gap: 12px; }
+  [data-tube=time] #tube { grid-template: 'clock deck' 42% 'words words' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  [data-tube=time][data-media=none] #tube { grid-template: 'clock' minmax(0, 1fr) 'deck' minmax(0, 1.2fr) / minmax(0, 1fr); }
+  [data-tube=nav] #tube { grid-template: 'side turn' 60px 'words words' minmax(0, 1fr) 'clock clock' 44px / auto minmax(0, 1fr); }
+  [data-tube=warn] #tube { grid-template: 'side clock' 52px 'words words' minmax(0, 1fr) / auto minmax(0, 1fr); }
+  :is([data-tube=listen], [data-tube=ask]) #tube { grid-template: 'side' 52px 'words' minmax(0, 1fr) / minmax(0, 1fr); }
+  #side { place-content: center start; }
+  [data-tube=ask][data-out] #tube > #side:has(#source) { display: none; }
+  [data-tube=ask][data-out] #tube { grid-template: 'words' minmax(0, 1fr) / minmax(0, 1fr); }
+  [data-tube=tell]:not([data-long]) #tube { grid-template: 'words' minmax(0, 1fr) 'deck' minmax(0, 1fr) / minmax(0, 1fr); }
 }
 
 /* --- the phone, upright */
 
 @media (max-aspect-ratio: 1) and (min-height: 600px) {
-  #front { --pad: 12px; --gap: 12px; --time: 172px; --news: 204px; grid-template-columns: 84px minmax(0, 1fr); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-  [data-scene=talk] #front { grid-template-columns: 34% minmax(0, 1fr); }
-  #tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  [data-scene=home] #front { grid-template-columns: 84px minmax(0, 1fr) 104px; grid-template-areas: 'tube tube tube' 'well well well' 'transport transport lists' 'keys keys keys' 'settings talk talk'; grid-template-rows: var(--high) minmax(0, 1fr) 80px calc(var(--rows) * 104px - 12px) 108px; }
+  #front { --pad: 14px; --gap: 14px; --keys: 170px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   [data-scene=home] #front > #settings { display: block; }
-  [data-scene=more] #front { grid-template-areas: 'more more' 'keys keys' 'talk talk'; grid-template-rows: minmax(0, 1fr) 92px 92px; }
-  [data-scene=more] #front > #talk, #tabs [data-with=recent] { display: block; }
-  #more.keys .key { font-size: 26px; }
-  [data-scene=talk] #front { grid-template-areas: 'tube tube' 'well well' 'cancel talk'; grid-template-rows: minmax(0, 1fr) 250px 150px; }
-  [data-scene=talk][data-long] #front { grid-template-areas: 'tube tube' 'well well' 'cancel talk'; grid-template-rows: minmax(0, 1fr) 170px 120px; }
-  [data-scene=talk][data-long] #front > #well { display: grid; }
-  [data-scene=talk]:is([data-phase=done], [data-phase=failed]) #front { grid-template-areas: 'tube tube' 'well well' 'talk talk'; }
-  [data-scene=ask] #front { grid-template-areas: 'tube tube' 'answers answers'; grid-template-rows: minmax(0, 1fr) 270px; }
-  [data-scene=ask][data-out] #front { grid-template-areas: 'tube tube' 'answers answers' 'cancel cancel'; grid-template-rows: minmax(0, 1fr) 380px 84px; }
-  [data-scene=ask][data-many] #front { grid-template-rows: 150px minmax(0, 1fr) 84px; }
-  [data-scene=alarm] #front { grid-template-rows: minmax(0, 1fr) 280px; }
-  [data-tube=alarm] #tube { grid-template-rows: 32% 22%; align-content: center; row-gap: 24px; }
-  #lamps { font-size: 28px; }
-  [data-tube=time] #tube { grid-template: 'clock turn' 70px 'words words' minmax(0, 1fr) 'lights lights' 32px / auto minmax(0, 1fr); }
-  [data-tube=time] #tube > #lights { height: calc(100% + 8px); }
-  [data-tube=time] #tube > #turn { display: block; }
-  [data-tube=nav] #tube { grid-template: 'side turn' 70px 'words words' minmax(0, 1fr) / auto minmax(0, 1fr); }
-  #source, #sign svg { width: 64px; height: 64px; }
-  [data-tube=ask] #tube { grid-template: 'lamps small' 40px 'side side' 78px 'words words' minmax(0, 1fr) 'lights lights' 38px / minmax(0, 1fr) auto; }
-  [data-tube=ask] #tube > #side { display: flex; align-items: center; justify-content: flex-start; gap: 18px; }
-  [data-scene=ask][data-out] #tube { grid-template: 'lamps small' 40px 'words words' minmax(0, 1fr) 'lights lights' 38px / minmax(0, 1fr) auto; }
-  [data-scene=ask][data-out] #tube > #side { display: none; }
-  [data-scene=ask][data-out]:not([data-phase=listening]) #tube > #lights, [data-scene=ask][data-out][data-phase=listening] #tube > #heard { display: block; }
-  [data-scene=talk] #tape { height: min(80cqh, 49cqw); }
-  [data-scene=talk][data-phase=failed] #tape { height: min(66cqh, 40cqw); align-self: start; margin-top: 9cqh; translate: none; }
-  /* The cover stands behind the cassette here. */
-  [data-scene=home] #tape { height: auto; width: 69cqw; }
-  [data-scene=home] #well:not(:has(#cover[hidden])) #tape { align-self: end; margin: 0 26.5cqw 2.5cqw 0; }
-  [data-scene=home] #cover { position: absolute; grid-area: auto; top: 3.5cqh; right: 4.5cqw; height: min(84cqh, 52cqw); margin: 0; rotate: 4deg; }
-  /* An app's icon is shown whole, so it goes where the card can be seen. */
-  [data-scene=home] #cover.card { justify-items: end; padding-right: 2.5cqw; }
-  [data-scene=home] #cover.card img { width: 19cqw; height: 19cqw; }
-  [data-scene=talk] #cancel .cap { flex-direction: column; }
-}
-@media (max-aspect-ratio: 1) and (min-height: 600px) and (max-height: 760px) {
-  #front { --time: 150px; --news: 150px; }
-  [data-scene=home] #front { grid-template-rows: var(--high) minmax(0, 1fr) 76px 88px 88px; }
-  [data-tube=time] #tube { grid-template-rows: 58px minmax(0, 1fr) 30px; }
-  [data-scene=home] #tape { width: auto; height: 80cqh; }
-  [data-scene=talk] #front { grid-template-rows: minmax(0, 1fr) 160px 110px; }
+  [data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'settings open toggle' 92px 'talk talk talk' var(--keys) / 84px minmax(0, 1fr) minmax(0, 1fr); }
+  [data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'settings open' 92px 'talk talk' var(--keys) / 84px minmax(0, 1fr); }
+  [data-scene=tell] #front { grid-template-rows: minmax(0, 1fr) 110px; }
+  [data-scene=tell][data-phase=failed] #front { grid-template-rows: minmax(0, 1fr) var(--keys); }
+  [data-scene=ask][data-out] #front { grid-template-rows: minmax(0, 1fr) 380px 84px; }
+  [data-scene=ask][data-many] #front { grid-template-rows: 160px minmax(0, 1fr) 84px; }
+  #tube { padding: 24px; row-gap: 20px; }
+  [data-tube=time] #tube { grid-template: 'clock' 110px 'words' minmax(0, 1fr) 'deck' minmax(0, 1.5fr) / minmax(0, 1fr); }
+  [data-tube=nav] #tube { grid-template: 'side turn' 80px 'words words' minmax(0, 1fr) 'clock clock' 64px / auto minmax(0, 1fr); }
 }

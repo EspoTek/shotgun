@@ -46,9 +46,9 @@ function show() {
   if (next) flood();
   root.dataset.scene = scene;
   colour(state, scene, state.voice.phase);
-  home.show(state, scene, type);
-  talk.show(state, scene, type);
-  more.show(state, scene, type);
+  if (scene === 'home') home.show(state, type);
+  else if (scene === 'more') more.show(state, type);
+  else { home.forgive(); talk.show(state, scene, type); }
   if (next) unfold();
   // The clock moves on once a minute, in one step.
   clearTimeout(minute);
@@ -67,7 +67,6 @@ document.addEventListener('click', e => {
   if (more.tap(el)) { show(); return; }
   const { act, with: what } = el.dataset;
   if (!act) return;
-  if (act === 'leave') { more.shut(); show(); }     // so that it is home that is there when the driver comes back
   // Home has a place to say why something can't be done.
   car.do(act, what).catch(({ message }) => { home.refuse(message); more.shut(); show(); });
 });

@@ -2,14 +2,13 @@
 //
 // narrow, wide   how far they go, in percent (css/type.css says the same)
 // ideal          the width at which they look best: lines are broken so as to come close to it
-// legible        how narrow small words may get
 // cap            how tall a capital is, in ems
 // weights        from the quietest to the loudest
-export const FACES = {
-  elastic: { family: 'Headline Elastic', narrow: 50,   wide: 150, ideal: 78, legible: 63, cap: .675, weights: [250, 420, 580, 740, 900] },
-  plain:   { family: 'Headline Plain', narrow: 62.5, wide: 125, ideal: 80, legible: 66, cap: .686, weights: [250, 420, 580, 740, 900] },
-  wood:    { family: 'Headline Wood', narrow: 50,   wide: 200, ideal: 70, legible: 62, cap: .7,   weights: [200, 380, 560, 740, 900] },
-  serif:   { family: 'Headline Serif', narrow: 50,   wide: 150, ideal: 80, legible: 62, cap: .71,  weights: [250, 400, 550, 720, 900] },
+const FACES = {
+  elastic: { family: 'Headline Elastic', narrow: 50,   wide: 150, ideal: 78, cap: .675, weights: [250, 420, 580, 740, 900] },
+  plain:   { family: 'Headline Plain', narrow: 62.5, wide: 125, ideal: 80, cap: .686, weights: [250, 420, 580, 740, 900] },
+  wood:    { family: 'Headline Wood', narrow: 50,   wide: 200, ideal: 70, cap: .7,   weights: [200, 380, 560, 740, 900] },
+  serif:   { family: 'Headline Serif', narrow: 50,   wide: 150, ideal: 80, cap: .71,  weights: [250, 400, 550, 720, 900] },
 };
 
 /**

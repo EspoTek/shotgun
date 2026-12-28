@@ -39,9 +39,8 @@ export function fit(el, most, least, cut) {
   if (!fits(least)) shorten(el, () => fits(least), cut);
 }
 
-/** Makes the labels in a list small enough for their places: --fit on each one that isn't, down to `least` of the size it should have. One of more words that is too long even then gets two lines (data-two), and then an ellipsis. With `isEven` they all get the size of the smallest. */
-export function fitLabels(list, { least = .84, isEven = false } = {}) {
-  const sizes = [];
+/** Makes the labels in a list small enough for their places: --fit on each one that isn't, down to `least` of the size it should have. One of more words that is too long even then gets two lines (data-two), and then an ellipsis. */
+export function fitLabels(list, { least = .84 } = {}) {
   for (const label of list) {
     const words = document.createRange(), sides = 2 * parseFloat(getComputedStyle(label).paddingLeft);
     words.selectNodeContents(label);
@@ -55,16 +54,14 @@ export function fitLabels(list, { least = .84, isEven = false } = {}) {
       if (fits()) break;
     }
     if (!fits()) shorten(label, fits);
-    sizes.push(label.style.getPropertyValue('--fit'));
   }
-  if (isEven) for (const label of list) label.style.setProperty('--fit', Math.min(...sizes));
 }
 
 /** Lets the last thing in a grid have what is left of its row. */
 export const fillRow = (box, across) => { const left = box.children.length % across; if (left) box.lastElementChild.style.gridColumn = `span ${across - left + 1}`; };
 
-/** A sample from the legend: a shortcut. `kind` is what it is a sample of, 0 to 5. */
-export const sample = ({ icon, label, say }, kind) => `<button class="sample" data-kind="${kind % 6}" data-act="say" data-with="${escape(say)}"><i>${car.icon(icon)}</i><span>${escape(label)}</span></button>`;
+/** A big button with an icon: a shortcut. */
+export const tile = ({ icon, label, say }) => `<button class="tile" data-act="say" data-with="${escape(say)}">${car.icon(icon)}<span>${escape(label)}</span></button>`;
 
 /** When something was, by the clock: "ten minutes ago" would have to change by itself. */
 function when(at) {

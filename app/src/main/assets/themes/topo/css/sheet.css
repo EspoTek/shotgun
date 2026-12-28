@@ -1,6 +1,6 @@
-/* The sheet of paper: its lettering, its folds, and the buttons printed on it.
+/* The sheet of paper: its lettering, and the buttons printed on it.
 
-   1rem is ten pixels on the car's screen, and grows with the screen, so every size below can be read as pixels there. */
+   1rem is about ten pixels on the car's screen, and grows with the screen. */
 
 @font-face { font-family: Routed; src: url(../fonts/national-park.woff2); font-weight: 600 800 }
 @font-face { font-family: Survey; src: url(../fonts/sofia-sans-semi-condensed.woff2); font-weight: 600 900 }
@@ -17,46 +17,16 @@ html[data-knob-letters=engraved] { font-family: Engraved, serif; --heavy: 800; -
 @media (max-aspect-ratio: 1/1) { html { font-size: calc(100vw / 34) } }       /* beside a map in the car */
 @media (max-aspect-ratio: 6/10) { html { font-size: calc(100vw / 36) } }      /* a phone */
 
-body { position: fixed; inset: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-size: 2.4rem; line-height: 1.12; user-select: none }
+body { position: fixed; inset: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-size: 2.8rem; line-height: 1.12; user-select: none }
 main { position: absolute; inset: 0 }
-canvas { display: block; width: 100%; height: 100% }
+canvas { position: absolute; width: 100%; height: 100% }
 svg { display: block; width: 100%; height: 100%; overflow: visible }
-img { display: block; object-fit: cover }
+img { display: block; object-fit: contain }
 b { font-weight: var(--heavy) }
 
-/* A map that has been in a pocket: four panels across and two down, each a little darker towards its fold. Only the paper is folded: words, buttons and what lies on it come above that. */
-button, #margin > *, #log { position: relative }
-button, #corner, #walk, #walker, #margin > *, #log, #picture, #board { z-index: 2 }
-#folds { position: fixed; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: multiply;
-  --across: 25%; --down: 50%;
-  background:
-    linear-gradient(90deg, #0000 calc(100% - 1px), #0000001c 0) 0 0 / var(--across) 100%,
-    linear-gradient(90deg, #0000000c, #0000 5% 82%, #00000014) 0 0 / var(--across) 100%,
-    linear-gradient(#0000 calc(100% - 1px), #0000001c 0) 0 0 / 100% var(--down),
-    linear-gradient(#0000000c, #0000 6% 84%, #00000012) 0 0 / 100% var(--down) }
-@media (max-aspect-ratio: 1/1) { #folds { --across: 50%; --down: 33.34% } }
+button { font: inherit; color: inherit; border: 0; background: none; min-width: 8.6rem; min-height: 8.6rem; display: grid; place-items: center; touch-action: manipulation }
 
-button { font: inherit; color: inherit; border: 0; background: none; min-width: 7.6rem; min-height: 7.6rem; display: grid; place-items: center; touch-action: manipulation }
-
-/* A plate: a button with a thick frame. Filled in, it is the one to press. */
-.plate { border: .3rem solid var(--rule); background: var(--paper); padding: 0 1.8rem; font-size: 2.8rem; display: flex; align-items: center; justify-content: center; gap: 1rem }
-.plate svg { width: 3.4rem; height: 3.4rem; flex: none }
+/* A plate: a button with an edge. Filled in, it is the one to press. */
+.plate { border: .3rem solid var(--rule); background: var(--paper); padding: 0 2.4rem; font-size: 3rem; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 1.2rem }
+.plate svg { width: 3.8rem; height: 3.8rem; flex: none }
 .plate.solid { background: var(--press); color: var(--on-press); border-color: var(--press) }
-
-/* The camp fire, or the trig point: what one talks to. */
-#spot { position: absolute; z-index: 3; padding: 0; width: var(--size); height: var(--size); left: calc(var(--x) - var(--size) / 2); top: calc(var(--y) - var(--size) / 2) }
-#spot .halo { fill: var(--halo); stroke: var(--halo); stroke-width: 13; stroke-linejoin: round }
-#spot .fire { fill: var(--fire) }
-#spot > svg { position: absolute; inset: 0 }
-/* The one mark that shows the driver is heard: the light in the fire grows with the voice. */
-#spot .light { position: absolute; left: 22.5%; top: 7.5%; width: 55%; height: 73.75% }
-#spot .light svg { --heard: .6; fill: var(--flame); will-change: transform; transform-origin: 50% 98%; transform: scale(calc(.8 + var(--heard) * .3), calc(.74 + var(--heard) * .4)) }
-#spot .light.peak { left: 16.25%; top: 21.25%; width: 67.5%; height: 61.25% }
-#spot .light.peak svg { fill: var(--fire) }
-html[data-phase=listening] #spot .light svg { --heard: var(--level) }
-#spot .log { fill: var(--log); stroke: var(--halo); stroke-width: 3 }
-#spot .stone { fill: var(--ink) }
-#spot .line { fill: none; stroke: var(--halo); stroke-width: 4 }
-#spot .mic { color: var(--coal) }
-#spot .peak ~ svg .mic { color: var(--halo) }
-#spot span { position: absolute; left: 50%; top: 100%; translate: -50% .2rem; white-space: nowrap; font-size: 2.8rem; font-weight: var(--heavy); background: var(--press); color: var(--on-press); padding: .7rem 1.6rem .5rem }

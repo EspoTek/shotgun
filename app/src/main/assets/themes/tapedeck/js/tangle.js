@@ -3,7 +3,6 @@ import { changed } from './small.js';
 
 const canvas = document.getElementById('tangle');
 const tape = document.getElementById('tape');
-const well = document.getElementById('well');
 const { PI, sin, cos, atan2, abs } = Math;
 
 /** A line that goes through `stops` ([x, y, how big its loops are there]) and turns `turns` times on its way. */
@@ -20,7 +19,7 @@ function loops(stops, turns, start) {
 
 /** The ribbon is wide where its flat side is seen and narrow where it is seen from the edge, and shines where it faces the light. */
 function ribbon(ink, points, wide, night) {
-  const last = points.length - 1, [dark, bright] = night ? ['#28140a', '#b0754a'] : ['#3a1e11', '#e9b88c'];
+  const last = points.length - 1, [dark, bright] = night ? ['#4a2816', '#c98a5b'] : ['#54301c', '#eec09a'];
   // For each point: where it is, which way is across the ribbon there, half its width, and how much it shines.
   const cuts = points.map(([x, y], n) => {
     const [from, to] = [points[Math.max(0, n - 1)], points[Math.min(last, n + 1)]], way = atan2(to[1] - from[1], to[0] - from[0]), along = n / last;
@@ -42,19 +41,16 @@ function ribbon(ink, points, wide, night) {
   }
 }
 
-export function show(on, night) {
-  if (!on) return;
-  const w = innerWidth, h = innerHeight, sharp = devicePixelRatio, at = tape.getBoundingClientRect(), { left, right, top, bottom, height } = well.getBoundingClientRect();
-  if (!changed('tangle', [w, h, sharp, night, at.x, at.y, at.width])) return;
-  [canvas.width, canvas.height] = [w * sharp, h * sharp];
+export function show({ night }) {
+  const { width, height, left, top } = canvas.getBoundingClientRect(), sharp = devicePixelRatio;
+  if (!height) return;
+  const at = tape.getBoundingClientRect();
+  if (!changed('tangle', [width, height, sharp, night, at.x, at.y, at.width])) return;
+  [canvas.width, canvas.height] = [width * sharp, height * sharp];
   const ink = canvas.getContext('2d');
   ink.scale(sharp, sharp);
   ink.lineJoin = 'round';
-  const u = at.width / 100, foot = at.bottom - at.height * .1, x = at.x + at.width * .45, wide = Math.max(6, u * 3.8), far = right - u * 16;
-  const strands = far - at.right > u * 20
-    // Beside the cassette there is room for a heap.
-    ? [[[[x, foot, u * 3], [at.right, bottom - u * 12, u * 15], [far, bottom - u * 20, u * 20], [far - u * 14, top + height * .3, u * 21], [far + u * 2, top - u * 4, u * 9]], 6, 1.2],
-      [[[x + u * 12, foot, u * 3], [at.right + u * 6, bottom - u * 8, u * 17], [far - u * 6, bottom - u * 12, u * 24], [at.right + u * 14, top + height * .42, u * 19], [at.right - u * 4, bottom - u * 6, u * 14]], 6, 3.6]]
-    : [[[[x, foot, u * 3], [left + u * 30, bottom - u * 8, u * 14], [right - u * 26, bottom - u * 14, u * 18], [right - u * 16, top + height * .5, u * 12], [right - u * 6, top - u * 4, u * 7]], 6, 1.2]];
-  for (const [stops, turns, start] of strands) ribbon(ink, loops(stops, turns, start), wide, night);
+  // It comes out at the foot of the cassette, and lies in a heap below it.
+  const u = at.width / 100, x = at.x - left, foot = at.bottom - top, low = height - u * 13;
+  ribbon(ink, loops([[x + u * 45, foot - u * 12, u * 3], [x + u * 18, low - u * 2, u * 12], [x + u * 60, low, u * 17], [x + u * 92, low - u * 4, u * 14], [x + u * 100, foot - u * 26, u * 7]], 7, 1.2), Math.max(6, u * 3.8), night);
 }

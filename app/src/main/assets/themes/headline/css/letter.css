@@ -1,14 +1,13 @@
-/* A new message: a strip pasted over the top of the poster, in the colour of the dot. */
-#letter { position: fixed; z-index: 20; inset: 0 0 auto; padding: 2.2rem var(--margin) 2.4rem; display: flex; align-items: center; gap: 2rem; background: var(--talk); color: var(--on-talk); }
-#letter img { flex: none; width: 7rem; height: 7rem; }
-#letter div { flex: 1; min-width: 0; display: grid; gap: 1rem; }
-#letter b { font-size: 3rem; line-height: 1.1; font-weight: 650; font-stretch: 85%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#letter p { font-size: 4.4rem; line-height: 1.1; font-weight: 850; font-stretch: 75%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* A new message: a strip pasted over the top of the poster, in the colour of the dot. It covers what stands over the clock, and ends
+   where the clock begins; upright it ends over the dot and the words beside it. So nothing sticks out from under it. */
+#letter { position: fixed; z-index: 20; inset: 0 0 calc(var(--bottom) + var(--dot) * 1.055 + 1.2rem); padding: 0 var(--margin); display: flex; align-items: center; gap: 2rem; background: var(--talk); color: var(--on-talk) }
+#letter img { flex: none; width: 7.2rem; height: 7.2rem }
+#letter div { flex: 1; min-width: 0; display: grid; gap: 1rem }
+#letter b { font-size: 3rem; line-height: 1.1; font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+#letter p { font-size: 4.4rem; line-height: 1.1; font-weight: 850; font-stretch: 75%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: pretty; overflow: hidden; overflow-wrap: anywhere }
 
-/* Beside the map there is little width and plenty of height: the words go under the name, smaller, and more of them. */
-@media (max-width: 480px) {
-  #letter { display: block; }
-  #letter img { float: left; width: 40px; height: 40px; margin-right: 12px; }
-  #letter b { font-size: 26px; line-height: 40px; }
-  #letter p { clear: both; padding-top: 6px; font-size: 26px; line-height: 1.15; -webkit-line-clamp: 7; }
-}
+/* Beside the map there is little width and plenty of height: the words go under the name, and more of them. */
+[data-orient=portrait] #letter { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem 1.4rem; align-content: center }
+[data-orient=portrait] #letter div { display: contents }
+[data-orient=portrait] #letter img { width: 4.6rem; height: 4.6rem }
+[data-orient=portrait] #letter p { grid-column: 1 / -1; font-size: 3.4rem; -webkit-line-clamp: 5 }

@@ -22,25 +22,24 @@ html {
   --brushed: var(--brushed-day, linear-gradient(#0000, #0000));
   --metal-light: #f6f7f5; --metal: #cdd0cf; --metal-dark: #9da1a1;
   --cap-light: #fbfcfa; --cap: #dcdedc; --cap-dark: #a8acab; --print: #16191a;
+  /* Paper: cards and messages, what is written on them, and what is written in red. */
+  --card: #f4f1e4; --pen: #17203c; --red: #a3261c;
   --hand: Felt;
-  --bulb: #ffb35c;                  /* the little lamps in the keys */
-  --rec: #ff3322;
   --dim: calc(var(--knob-dimmer) / 100%);
-  --brushed-cap: var(--brushed);
 }
 /* The sun outshines a lamp that is turned down. */
-html[data-night=off] { --dim: calc(.75 + .25 * var(--knob-dimmer) / 100%); --bulb: #ff8a00; }
+html[data-night=off] { --dim: calc(.75 + .25 * var(--knob-dimmer) / 100%); }
 html[data-knob-metal=champagne] {
   --metal-light: #fdf6e6; --metal: #dccba6; --metal-dark: #a8946b;
   --cap-light: #fffaee; --cap: #e9dcbe; --cap-dark: #b5a379; --print: #221a0d;
 }
 html[data-knob-metal=copper] {
   --metal-light: #f3c3a2; --metal: #bf7f5c; --metal-dark: #80492f;
-  --cap-light: #4b4340; --cap: #332c2a; --cap-dark: #1a1615; --print: #ffe9da; --brushed-cap: var(--brushed-night);
+  --cap-light: #4b4340; --cap: #332c2a; --cap-dark: #1a1615; --print: #ffe9da;
 }
 html[data-knob-metal=black] {
   --metal-light: #55595b; --metal: #313436; --metal-dark: #1a1c1d;
-  --cap-light: #4a4e50; --cap: #2c2f31; --cap-dark: #131516; --print: #f2f4f3; --brushed-cap: var(--brushed-night);
+  --cap-light: #4a4e50; --cap: #2c2f31; --cap-dark: #131516; --print: #f2f4f3;
 }
 html[data-knob-hand=marker] { --hand: Marker; }
 html[data-knob-hand=biro] { --hand: Biro; }
@@ -51,6 +50,7 @@ html[data-night=on] {
   --brushed: var(--brushed-night, linear-gradient(#0000, #0000));
   --metal-light: #3b4042; --metal: #212426; --metal-dark: #101213;
   --cap-light: #3a3e40; --cap: #232628; --cap-dark: #0e1011; --print: #ffd9a3;
+  --card: #b5a47b; --pen: #0a0f20; --red: #6b0b05;
 }
 html[data-night=on][data-knob-metal=champagne] {
   --metal-light: #4a412f; --metal: #2c261a; --metal-dark: #15120b;
@@ -84,10 +84,4 @@ html[data-night=on] #front {
     var(--brushed),
     linear-gradient(180deg, #0000 40%, #0006),
     linear-gradient(97deg, var(--metal-dark) -6%, var(--metal) 12%, var(--metal-light) 30%, var(--metal) 48%, var(--metal-dark) 66%, var(--metal) 84%, var(--metal-dark) 104%);
-}
-
-/* Black glass let into the metal: the display and the window of the deck. */
-#tube, #well {
-  position: relative; border-radius: 7px; background: #060909; overflow: hidden;
-  box-shadow: 0 0 0 2px #0a0b0b, 0 0 0 3px var(--metal-dark), 0 2px 0 3px var(--metal-light);
 }

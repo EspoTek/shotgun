@@ -21,7 +21,6 @@
     <svg id="band" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 34C90 8 170 2 300 16S520 62 660 50 880 6 1000 22V400H0z"/></svg>
     <div id="photo"></div>
     <div id="gloom"></div>
-    <div id="stars"></div>
   </div>
   <div id="sunspot">
     <i class="flood"></i>
@@ -36,47 +35,31 @@
       <g class="pencil" transform="translate(4 15) rotate(38)"><path class="wood" d="M0 0l-5-11h10z"/><path class="lead" d="M0 0l-1.900-4.200h3.800z"/><path class="paint" d="M-5-11h10v-30h-10z"/><path class="end" d="M-5-41h10v-4a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3z"/></g>
     </svg>
     <div id="cloud" aria-hidden="true">
-      <i class="drop"></i><i class="drop"></i><i class="drop"></i>
       <svg viewBox="0 0 300 170"><path class="back" d="M96 150c-34 0-58-20-58-47 0-25 19-43 44-45C90 27 117 8 149 8c36 0 64 22 71 54 30 1 52 20 52 45 0 26-22 43-52 43z"/><path class="front" d="M60 168c-34 0-54-16-54-39 0-21 17-37 40-38 9-23 31-37 57-37 25 0 45 12 55 32 6-3 13-4 20-4 26 0 46 18 48 42 22 2 36 11 36 23 0 13-15 21-40 21z"/></svg>
     </div>
   </div>
   <div class="land" id="range" aria-hidden="true"></div>
   <div class="land" id="hill" aria-hidden="true"></div>
   <div class="land" id="near" aria-hidden="true"></div>
-  <div id="meadow" aria-hidden="true"></div>
 
   <main id="home">
-    <header id="hello">
-      <p class="now"><b data-time></b> <span id="day"></span></p>
-      <div class="room"><h1 id="greeting"></h1></div>
-      <div id="turn" data-show="nav">
-        <img data-src="nav.appIcon" alt="">
-        <p><b data-text="nav.title"></b><span data-text="nav.text"></span></p>
-      </div>
-      <p id="notice"><span></span></p>
-    </header>
-    <button id="lists" data-act="say" data-with="show my playlists"><svg viewBox="0 0 126 84" preserveAspectRatio="none" aria-hidden="true"><path d="M27 80C11 80 1 69 1 55c0-13 9-22 21-24C25 14 38 4 55 4c13 0 24 6 30 17 3-1 6-1 8-1 15 0 26 9 27 22 3 3 5 7 5 13 0 15-10 25-26 25z"/></svg><span>Playlists</span></button>
+    <p id="clock" data-time></p>
+    <p id="notice"><span></span></p>
     <button id="settings" data-act="settings" data-icon="settings" aria-label="Settings"></button>
-
     <section id="playing">
-      <div id="cover"></div>
-      <div class="song"><p class="title"><b id="title"></b></p><span data-text="media.artist"></span></div>
-      <div class="controls">
-        <button data-act="media" data-with="previous" data-icon="previous" aria-label="Back one"></button>
-        <button data-act="media" data-with="toggle" id="toggle" aria-label="Play or pause"></button>
-        <button data-act="media" data-with="next" data-icon="next" aria-label="Next"></button>
-      </div>
+      <button data-act="media" data-with="toggle" aria-label="Play or pause"></button>
+      <p class="title"><b id="title"></b></p>
     </section>
-    <section id="earlier"></section>
-    <nav id="fields"></nav>
+    <div id="turn" data-show="nav">
+      <img data-src="nav.appIcon" alt="">
+      <p><b data-text="nav.title"></b><span data-text="nav.text"></span></p>
+    </div>
     <button id="unfold" class="pill quiet">More</button>
   </main>
 
   <section id="talk" aria-live="polite">
     <p class="who"><i></i><span></span></p>
-    <p class="asked"></p>
     <div class="box"><p class="words"></p></div>
-    <p class="heard"></p>
   </section>
   <nav id="answers"></nav>
   <nav id="ways"></nav>
@@ -91,8 +74,8 @@
       <button id="back" aria-label="Back"></button>
       <div role="tablist">
         <button data-page="buttons">Buttons</button>
+        <button data-page="music">Music</button>
         <button data-page="earlier">Earlier</button>
-        <button data-page="looks">Looks</button>
       </div>
     </header>
     <div class="page"></div>

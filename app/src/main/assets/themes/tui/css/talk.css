@@ -1,140 +1,61 @@
-/* A command under way. The top is the transcript, and the same in every phase. The bottom, the stage, differs enough
-   from one phase to the next to be told apart from the back seat.
+/* A command under way, and an alarm: the words along the top, Shifty at the foot on the right, and on the left before him whose
+   turn it is to talk, over the bar of keys. --bar is how many rows of keys that has. */
 
-   The stage has two columns, what goes on and Shifty, over a row of keys. --stage is how many rows it takes. */
+.scene { grid-template: auto minmax(0, 1fr) calc(var(--ch) * var(--key) * var(--bar)) / minmax(0, 1fr) 53%; }
+.top { grid-area: 1 / 1 / 2 / 3; min-width: 0; padding: calc(var(--ch) * .25) 0 0 calc(var(--cw) / 2); }
+.turn { grid-area: 2 / 1; display: grid; place-content: end; }
+.scene .perch { grid-area: 2 / 2 / 4 / 3; }
+.scene .bar { grid-area: 3 / 1; }
+/* Answers take the whole of the bar, and he stands on it. */
+.choices .perch { grid-row: 2; }
+.choices .bar { grid-column: 1 / 3; }
+.crowded .perch { display: none; }
 
-.talk { grid-template: var(--ch) minmax(0, 1fr) auto auto / 100%; }
-.talk .text { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
-.talk .stage { position: relative; display: grid; grid-template: minmax(0, 1fr) calc(var(--ch) * var(--key)) / minmax(0, 1fr) auto; height: calc(var(--ch) * var(--stage)); }
-.talk .stage .keys { display: grid; grid-area: 2 / 1; }
-.talk .stage .perch { grid-area: 1 / 2 / 3 / 3; }
-.talk .waves { position: relative; align-self: stretch; }
-/* The microphone, dark, and as much of it lit as the driver is heard. */
-.meter { position: relative; color: color-mix(in oklab, var(--ink) 32%, var(--ground)); }
-.meter .icon { width: 100%; height: 100%; }
-.meter .full { position: absolute; inset: 0; color: var(--ink); clip-path: inset(calc(100% * (1 - var(--heard, 0))) 0 0 0); }
-.waves canvas { position: absolute; left: 0; bottom: 0; z-index: -1; image-rendering: pixelated; }
+/* --- the words */
 
-[data-shape=car] .talk { --stage: calc(5.5 + var(--key)); }
-[data-shape=car] .talk .perch { --pixel: 1; }
-[data-shape=split] .talk { --stage: calc(5 + var(--key)); }
-/* Upright, the keys go under him, and the voice over him. */
-[data-orient=portrait] .talk .stage .keys { grid-area: 2 / 1 / 3 / 3; }
-[data-orient=portrait] .talk .stage .perch { grid-row: 1; }
-[data-shape=tall] .talk { --stage: calc(16 + var(--key)); }
-[data-shape=tall] .talk .perch { --pixel: 1; }
+.whose { display: flex; align-items: center; gap: var(--cw); height: calc(var(--ch) * 2); margin-bottom: calc(var(--ch) * .5); color: var(--dim); }
+.line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; min-height: calc(var(--ch) * var(--rows-kept, 0)); color: var(--bright); }
+.mark { width: 1em; font-size: calc(var(--ch) * var(--size)); color: var(--edge); }
 
-/* --- the transcript */
+/* --- the keys */
 
-.said { background: var(--band); color: var(--bright); padding-right: var(--cw); flex: none; display: flex; }
-.tool { display: flex; justify-content: space-between; align-items: center; margin-top: var(--ch); color: var(--ink); flex: none; }
-.said + .tool { margin-top: calc(var(--ch) * .5); }
-.tool .app { flex: none; }
-.bullet.run { color: var(--work); }
-.bullet.good { color: var(--good); }
-.bullet.bad { color: var(--bad); }
-.talk .result { padding-left: calc(var(--cw) * 5); position: relative; }
-.talk .result::before { content: '⎿'; position: absolute; left: calc(var(--cw) * 2); top: 0; color: var(--dim); }
-.talk .result[data-size='2']::before { left: calc(var(--cw) * 1); }
-.talk .told { flex: 1; min-height: 0; margin-top: calc(var(--ch) * .5); overflow: hidden; color: var(--bright); }
+.bar { display: grid; grid-template: repeat(var(--bar), minmax(0, 1fr)) / calc(var(--cw) * 9) minmax(0, 1fr); }
+.go:only-child { grid-column: 1 / 3; }
+.again { display: flex; align-items: center; gap: calc(var(--cw) * 1.5); }
+.choices .bar { grid-template-columns: calc(var(--cw) * 9) repeat(var(--across), minmax(0, 1fr)); }
+.choices .esc { grid-row: 1 / -1; }
+.choice { --edge: var(--ask); color: var(--ask); }
+.bar.apart { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+.apart .esc { order: 1; grid-area: auto / span var(--spare); }
 
-.esc { width: calc(var(--cw) * 12); }
-
-/* --- listening */
+/* --- each phase */
 
 .listening { --edge: var(--ink); }
-.listening .heard { color: var(--bright); padding-top: calc(var(--ch) * .5); }
-.listening .stage .keys { grid-template-columns: 1fr 1fr; }
-/* The microphone is right before his snout. */
-.listening .waves { display: grid; place-content: start end; padding-right: calc(var(--cw) * 2.25); }
-/* All ears: he comes so near that only his head is on the screen. */
-.talk .stage .perch.near { --pixel: 1.6667; --shown: 14; width: calc(17 * var(--pixel) * var(--cw)); margin-right: calc((var(--cols) * var(--cw) - 100vw) / 2); }
-
-[data-low] .talk .stage .perch.near { --pixel: 1.3333; }
-[data-shape=split] .talk .stage .perch.near { --pixel: .8333; }
-[data-shape=tall] .listening .waves { align-content: end; padding: 0 calc(var(--cw) * .5) calc(var(--ch) * 5) 0; }
-
-/* --- a question, and its answers in a row of their own */
-
-.asked.speaking { --edge: var(--ask); }
-.asked .question { padding-top: calc(var(--ch) * .5); }
-.whose { display: flex; align-items: center; gap: var(--cw); color: var(--ask); }
-.whose + p { padding-top: calc(var(--ch) * .25); }
-.key.choice { --edge: var(--ask); --fill: var(--ask); color: var(--ask); }
-.talk.choices { --stage: 5; }
-.talk.choices > .keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
-.talk.choices .stage { grid-template: 100% / minmax(0, 1fr) auto auto; align-items: end; }
-.talk.choices .stage .waves { grid-area: 1 / 1; }
-.talk.choices .stage .perch { --pixel: .5; grid-area: 1 / 2; margin-right: calc(var(--cw) * 2); }
-.talk.choices .side { grid-area: 1 / 3; }
-.side .esc { width: calc(var(--cw) * var(--thumb)); }
-/* More than one row of answers: the question gets his room. */
-.talk.crowded { --stage: 4; }
-.talk.crowded .stage .perch { display: none; }
-[data-shape=split] .talk.crowded { --stage: 4.5; }
-[data-shape=split] .talk.crowded .stage .perch { display: block; }
-[data-shape=split] .talk.choices .stage .perch { margin-right: 0; }
-[data-shape=split] .talk.choices .side { grid-area: 1 / 1; z-index: 1; }
-[data-shape=tall] .talk.choices { --stage: 10; }
-[data-shape=tall] .talk.choices .stage .perch { --pixel: 1; margin: 0; grid-area: 1 / 1 / 2 / 4; }
-/* Upright, his voice goes up from his snout. */
-[data-orient=portrait] .speaking:is(.choices, .asked) .stage .waves, [data-shape=tall] .speaking .stage .waves { grid-area: 1 / 1 / 2 / 4; }
-[data-shape=tall] .listening.choices .waves { place-content: start; padding: 0 0 0 calc(var(--cw) * .5); }
-[data-low] .listening.choices .waves { align-content: end; }
-[data-shape=split] .listening.choices .waves { place-content: end start; padding: 0 0 calc(var(--ch) * .5) calc(var(--cw) * 8); }
-[data-orient=portrait] .talk.choices .esc::before { background: var(--ground); }
-[data-shape=tall] .talk.choices .side { align-self: end; justify-self: start; grid-area: 1 / 1; }
-
-/* --- at work */
-
-.working { --edge: var(--work); }
-.busy { display: flex; align-items: center; gap: var(--cw); }
-.star { font-size: calc(var(--ch) * 5); color: var(--work); width: .5em; height: 1em; flex: none; contain: strict; }
-/* The jungle he is in: behind it all, from under the first of the words to the ground. It fades towards the words on the left. */
-.land { position: absolute; z-index: -1; left: calc((var(--cols) * var(--cw) - 100vw) / 2); width: 100vw; bottom: 0; height: calc(var(--ch) * (var(--stage) + 3.5)); overflow: hidden; mask: linear-gradient(90deg, #0002 0 22%, #000 58%); }
-.land canvas { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; }
-.working .esc::before { background: var(--ground); }
-[data-orient=portrait] .land { bottom: calc(var(--ch) * var(--key)); height: calc(var(--ch) * (var(--rows) - var(--key) - 2)); mask: linear-gradient(90deg, #0008, #000 60%); }
-[data-shape=split] .star { font-size: calc(var(--ch) * 3); }
-[data-shape=split] .working { --stage: calc(8 + var(--key)); }
-[data-shape=split] .working .stage { grid-template-rows: auto minmax(0, 1fr) calc(var(--ch) * var(--key)); }
-[data-shape=split] .working .busy { grid-area: 1 / 1 / 2 / 3; }
-[data-shape=split] .working .stage .perch { grid-row: 2; }
-[data-shape=split] .working .stage .keys { grid-row: 3; }
-[data-shape=tall] .working .busy { grid-area: 1 / 1 / 2 / 3; align-self: start; }
-
-/* --- something read out */
-
 .speaking { --edge: var(--ask); }
-
-/* --- how it went: his perch is the frame round the lights */
-
+.working { --edge: var(--work); }
 .done { --edge: var(--good); }
-.done .text .perch { position: absolute; right: calc(var(--cw) * 2); bottom: 0; }
-.done .stage { display: block; }
-.done .panel { height: 100%; }
-[data-orient=landscape] .done { --stage: clamp(8, var(--rows) - 10, 10); }
-[data-orient=landscape] .done .text .perch { --pixel: .5; right: calc(var(--cw) * 6); }
-[data-orient=landscape] .done .told { padding-right: calc(var(--cw) * 22); }
-[data-low] .done .text .perch { --pixel: .3333; }
-[data-shape=split] .done .told { padding-bottom: calc(var(--ch) * 4.5); }
-[data-shape=tall] .done .told { padding-bottom: calc(var(--ch) * 9); }
-[data-shape=split] .done { --stage: 6; }
-[data-shape=tall] .done { --stage: 11; }
-[data-shape] .done.unlit { --stage: 0; }
-[data-shape] .done.unlit .text .perch { --pixel: 1; right: 0; }
-[data-shape=split] .done.unlit .text .perch { --pixel: .5; }
-
 .failed { --edge: var(--bad); }
-.failed .told { color: var(--bad); }
-.again { grid-auto-flow: column; align-items: center; column-gap: calc(var(--cw) * 1.5); }
-[data-shape=split] .failed { --stage: calc(5.5 + var(--key)); }
-[data-shape=split] .failed .stage { grid-template-rows: calc(var(--ch) * 4.5) minmax(0, 1fr) calc(var(--ch) * var(--key)); }
-[data-shape=split] .failed .panel { grid-area: 1 / 1 / 2 / 3; }
-[data-shape=split] .failed .stage .perch { grid-area: 2 / 2 / 4 / 3; }
-[data-shape=split] .failed .stage .keys { grid-area: 3 / 1; }
-[data-shape=tall] .failed .stage { grid-template-rows: calc(var(--ch) * 5) minmax(0, 1fr) calc(var(--ch) * var(--key)); }
-[data-shape=tall] .failed .panel { grid-area: 1 / 1 / 2 / 3; }
-[data-shape=tall] .failed .stage .perch { grid-row: 2; }
-[data-shape=tall] .failed .stage .keys { grid-row: 3; }
-[data-knob-shifty=egg] .talk .stage .perch:not(.out) { display: none; }
+.failed .line { color: var(--bad); }
+
+/* The microphone, dark, and as much of it lit as the driver is heard. */
+.meter { position: relative; color: color-mix(in oklab, var(--ink) 32%, var(--ground)); }
+:is(.meter, .voice) .icon { width: 100%; height: 100%; }
+.voice { color: var(--ask); }
+.full { position: absolute; inset: 0; color: var(--ink); clip-path: inset(calc(100% * (1 - var(--heard, 0))) 0 0 0); }
+
+/* All ears: he comes so near that he goes on past the edge of the screen. */
+[data-shape=car] .perch.near { margin: 0 calc((var(--cols) * var(--cw) - 100vw) / 2) calc((var(--rows) * var(--ch) - 100vh) / 2) 0; }
+[data-orient=portrait] .perch.near { margin-right: calc((var(--cols) * var(--cw) - 100vw) / 2); }
+
+.alarm { --fill: var(--warn); color: var(--warn); }
+.alarm .bar { grid-template: 100% / 100%; }
+
+/* --- upright: he stands on the bar, whatever is in it */
+
+[data-orient=portrait] .scene { grid-template-columns: auto minmax(0, 1fr); }
+[data-orient=portrait] .scene .perch { grid-row: 2; }
+[data-orient=portrait] .scene .bar { grid-column: 1 / 3; }
+[data-orient=portrait] .choices .bar:not(.apart) { grid-template-columns: repeat(calc(var(--across) + 1), minmax(0, 1fr)); }
+[data-orient=portrait] .turn { margin-right: calc(var(--cw) * 1.5); }
+/* So many answers that there is no room for him. */
+.crowded .turn { grid-column: 1 / 3; place-content: end; }

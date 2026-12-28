@@ -1,6 +1,7 @@
 // The speech bubble. It is one line of 260 points whose bumps, spikes and droop are numbers, so on the phone a
 // cloud of thought turns into a burst of joy without a cut.
 import { animate, Spring } from './frame.js';
+import { unit as design } from './fit.js';
 import { around, smooth } from './outline.js';
 
 const POINTS = 260;
@@ -47,7 +48,7 @@ export class Bubble {
     this.el.style.visibility = this.open || s > 0.02 ? 'visible' : 'hidden';
     const { puff, spike, droop, tail, w, h, tx, ty } = Object.fromEntries(Object.entries(this.springs).map(([k, one]) => [k, one.v]));
     if (!w || !h) return more;
-    const unit = Math.min(w, h) / 280;
+    const unit = Math.min(w, h, 240 * design()) / 280;
     const puffs = Math.round((w + h) / (44 * unit)), spikes = Math.round((w + h) / (34 * unit));
     const box = around(w, h, 46 * unit + puff * 30 * unit, POINTS);
     // The tail grows from the points nearest to where it reaches.

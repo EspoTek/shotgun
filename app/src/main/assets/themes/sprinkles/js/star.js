@@ -7,6 +7,8 @@ import { Puppet } from './puppet.js';
 
 /** How far it is from the top of its drawing to the ground, for each px of width. */
 const TALL = 1.02;
+/** Some poses are wider than the drawing: by hands, ears, wings and bumpers. */
+const broad = { home: 1.1, dance: 1.25, speaking: 1.12, noting: 1.12, listening: 1.28, surfing: 1.17, driving: 1.24 };
 
 export class Star {
   constructor(el) {
@@ -26,19 +28,16 @@ export class Star {
   stand(box) {
     if (Math.hypot(box.x - this.x.to, box.floor - this.y.to) > 60) this.puppet.kick({ lift: 260, tall: 0.9 });
     this.box = box;
-    this.shown = true;
     this.size();
   }
   size() {
-    const { x, top, floor, width } = this.box, { up = 0, ears = 0 } = poses[this.name] || {};
-    // Ears take room, and so does the air under its feet.
+    const { x, top, floor, width } = this.box, { up = 0 } = poses[this.name] || {};
+    // The air under its feet takes room too.
     this.x.to = x;
     this.y.to = floor;
-    this.wide.to = Math.round(Math.min(width * TALL * (ears ? 0.84 : 1), (floor - top) * 0.92 / (1 + up / 330)));
+    this.wide.to = Math.round(Math.min(width * TALL / (broad[this.name] || 1), (floor - top) * 0.88 / (1 + up / 330)));
     animate(this.tick);
   }
-  /** Down through the floor. */
-  leave() { this.y.to = innerHeight + this.wide.to * 1.5; this.shown = false; animate(this.tick); }
 
   act(name) { this.name = name; this.puppet.pose(poses[name]); if (this.box) this.size(); }
   /** How well the driver is heard, 0 to 1, in the four steps the car is told it in. */
@@ -58,7 +57,6 @@ export class Star {
     this.el.style.width = `${w.toFixed(1)}px`;
     // On whole pixels once it stands still, or it is blurred.
     this.el.style.transform = more ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` : `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    this.el.style.visibility = this.shown || more ? '' : 'hidden';
     return more;
   }
 }

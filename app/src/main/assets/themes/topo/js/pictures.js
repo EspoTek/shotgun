@@ -30,37 +30,20 @@ const leaf = done => `<rect class="under" x="4" y="5" width="100" height="112" r
 /** It lies on the map while the note is read out. */
 export const notebook = () => draw(200, `<g class="notebook" transform="translate(34 26) rotate(-7 50 56) scale(1.32)">${leaf(false)}</g>`);
 
-/**
- * A walker's compass. Its needle points where `bearing` says, in degrees: not into the hollow arrow on its floor, where it belongs once the way is found.
- * By night its marks shine, as the paint on a real one does.
- */
+/** A walker's compass. Its needle points where `bearing` says, in degrees. By night its marks shine, as the paint on a real one does. */
 export function compass(bearing) {
-  const marks = [];
-  for (let turn = 0; turn < 360; turn += 10) if (turn % 90) marks.push(`<path class="tick${turn % 30 ? '' : ' big'}" d="M0-188V${turn % 30 ? -174 : -162}" transform="rotate(${turn})"/>`);
-  const letters = [['N', 0, -158], ['E', 172, 15], ['S', 0, 187], ['W', -172, 15]].map(([letter, x, y]) => `<text class="point" x="${x}" y="${y}">${letter}</text>`).join('');
-  const floor = [-100, -60, 60, 100].map(x => `<path class="meridian" d="M${x} ${-Math.sqrt(148 * 148 - x * x)}V${Math.sqrt(148 * 148 - x * x)}"/>`).join('');
-  return draw(400, `<circle class="bezel" r="198"/>${marks.join('')}${letters}<circle class="floor" r="148"/>${floor}
-    <path class="shed" d="M-23 122V-74H-44L0-138L44-74H23V122"/>
-    <g transform="rotate(${bearing})"><g class="needle"><path class="south" d="M0 140L27 0H-27Z"/><path class="north" d="M0-140L27 0H-27Z"/><path class="lume" d="M0-104L10-34H-10Z"/><circle class="hub" r="17"/></g></g>`, '-200 -200 400 400');
+  const marks = Array.from({ length: 12 }, (_, n) => (n ? `<path class="tick" d="M0-186V-160" transform="rotate(${n * 30})"/>` : '<text class="point" y="-154">N</text>')).join('');
+  return draw(400, `<circle class="bezel" r="198"/>${marks}<circle class="floor" r="142"/>
+    <g transform="rotate(${bearing})"><g class="needle"><path class="south" d="M0 134L30 0H-30Z"/><path class="north" d="M0-134L30 0H-30Z"/><circle class="hub" r="18"/></g></g>`, '-200 -200 400 400');
 }
 
 /** A flag, or a leaf of the notebook for one, with its foot in the middle of the drawing: that is where the summit is. */
 export const flag = isNote => draw(200, `<rect class="pole" x="95" y="-104" width="9" height="214" rx="4"/><circle class="pole" cx="99.5" cy="-106" r="9"/>
   ${isNote ? `<g class="hoist notebook" transform="translate(108 -92) rotate(3) scale(1.12)">${leaf(true)}</g>` : `<g class="hoist"><path class="cloth" d="M104-94C134-108 160-82 190-92C204-96 214-100 222-104V6C210 12 200 14 190 16C160 26 134 0 104 14Z"/><path class="fold" d="M150-94C160-90 170-88 180-90V18C168 20 158 14 150 12Z"/><path class="tickmark" d="M132-42L156-16L198-68"/></g>`}`);
 
-/** A mark drawn round a place on the map by hand, and a line from it to what is written in the margin. The pencil is still at the end of it. */
-export const ringed = () => draw(200, '<path class="drawn" d="M64 176C10 150-2 84 30 44C66 2 140 4 172 48C204 98 180 168 122 184C84 194 40 180 20 148"/>');
-
 export const hazard = () => draw(400, `<path class="sign" d="M200 14L386 200L200 386L14 200Z"/><path class="edge" d="M200 40L360 200L200 360L40 200Z"/>${icon('alarm', 104, 100, 192, 'bell')}`);
 
 export const pencil = () => `<div class="pencil"><svg viewBox="0 0 400 56" preserveAspectRatio="none"><path class="bare" d="M4 28L74 2V54Z"/><path class="lead" d="M4 28L26 20V36Z"/>
   <path class="lit" d="M74 2C66 8 66 14 72 19H400V2Z"/><path class="side" d="M72 19C64 26 64 32 72 37H400V19Z"/><path class="shaded" d="M72 37C66 43 66 48 74 54H400V37Z"/></svg></div>`;
-
-/** A line drawn under what is written. */
-export const underline = () => '<svg class="underline" viewBox="0 0 540 20" preserveAspectRatio="none"><path d="M3 12C60 5 120 9 190 8S330 13 400 7S500 9 537 6"/></svg>';
-
-/** Who walks along the song: a walker with a pack, or a cup of tea while it is paused. */
-export const walker = () => draw(100, `<g fill="currentColor"><circle cx="57" cy="14" r="11"/><path d="M29 28C22 28 20 34 20 40V56C20 61 24 63 29 62L38 60L42 30C38 28 33 28 29 28Z"/></g>
-  <g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M50 34L46 62L62 74L64 94"/><path d="M46 62L36 80L24 94"/><path d="M52 38L62 52L76 52"/><path d="M80 40V94" stroke-width="5"/></g>`);
 
 export const barrier = () => '<div class="post"></div><div class="post"></div><div class="bar"></div>';

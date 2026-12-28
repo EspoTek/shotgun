@@ -1,6 +1,6 @@
-// The land: two ridges and the small things on them, and before them the nearest hill, with the car. It draws one still picture for each scene
+// The land: two ridges, and before them the nearest hill, with the car. It draws one still picture for each scene
 // (js/views.js says which) and is done. On the phone css/motion.css lets the hill and the car go from one to the next.
-import { views, things, wide, upright, car as drawing } from './views.js';
+import { views, wide, upright, car as drawing } from './views.js';
 import { changed } from './small.js';
 
 const root = document.documentElement;
@@ -8,10 +8,10 @@ const SHADE = [2, 5, 9];     // how far the shadow of a sheet falls on the one b
 const sheet = '<path class="body"/><path class="edge" transform="translate(0 1)"/><g class="lower"><path class="shade" transform="translate(0 -3)"/><path class="fold"/></g>';
 const layers = Object.fromEntries(['range', 'hill', 'near'].map(id => {
   const box = document.getElementById(id);
-  box.innerHTML = `<svg class="ridge"><g>${SHADE.map(y => `<path class="shade" transform="translate(0 ${-y})"/>`).join('')}</g>${sheet}</svg><div class="things"></div>`;
+  box.innerHTML = `<svg class="ridge"><g>${SHADE.map(y => `<path class="shade" transform="translate(0 ${-y})"/>`).join('')}</g>${sheet}</svg>`;
   return [id, box];
 }));
-layers.near.lastChild.innerHTML = `<div id="car">${drawing}</div>`;
+layers.near.insertAdjacentHTML('beforeend', `<div id="car">${drawing}</div>`);
 const car = document.getElementById('car');
 
 /** The points of a ridge, each [x, y] in pixels, as a curve that goes on level past both ends: its outline, and its height at any x. */
@@ -59,20 +59,15 @@ function behind(view) {
     shape(layers[id], ridge);
     layers[id].querySelector('.snow')?.remove();
     if (hasSnow) layers[id].firstChild.insertAdjacentHTML('beforeend', `<path class="snow" d="${snow(at)}"/>`);
-    if (id === 'hill') layers.hill.lastChild.innerHTML = view[isWide() ? 'wide' : 'upright'].map(([name, along, big]) => {
-      const [w, h, thing] = things[name], k = big * unit(), x = along * innerWidth;
-      return `<svg style="left:${x - w * k / 2}px;top:${-ridge.at(x) - h * k}px;width:${w * k}px;height:${(h + 4) * k}px" viewBox="${-w / 2} ${-h} ${w} ${h + 4}">${thing}</svg>`;
-    }).join('');
   }
 }
 
-/** What the car is out for while nobody talks: the next turn, past the road sign, or a drive with the music on. Otherwise it is parked by the house. */
-const errand = ({ media, nav }) => (nav ? 'turn' : media && media.playing ? 'drive' : 'none');
-const along = { none: [.475, .44], drive: [.545, .56], turn: [.6, .65] };     // on a wide screen, and on an upright one
+/** While nobody talks it is on the road when the music is on, and parked otherwise. */
+const isOut = ({ media }) => !!media && media.playing;
 
 /** The nearest hill, and the car on it. */
-function before(scene, errand) {
-  const { ridge, car: pose = { at: along[errand][isWide() ? 0 : 1], lights: errand !== 'none' } } = (isWide() ? wide : upright)[scene];
+function before(scene, isOut) {
+  const { ridge, car: pose = { at: isOut ? .3 : .16, lights: isOut } } = (isWide() ? wide : upright)[scene];
   const near = curve(ridge.map(([x, y]) => [x * innerWidth, y * innerHeight]));
   shape(layers.near, near);
   const { at, up = 0, tilt = 0, lights = false } = pose;
@@ -84,7 +79,7 @@ function before(scene, errand) {
 }
 
 export function draw(state, scene) {
-  const { view } = state.theme.knobs, out = errand(state);
+  const { view } = state.theme.knobs, out = isOut(state);
   if (changed('behind', [view, innerWidth, innerHeight])) behind(views[view]);
   if (changed('near', [scene, out, innerWidth, innerHeight])) before(scene, out);
 }

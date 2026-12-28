@@ -7,17 +7,15 @@
 
 html {
   --paper: #fff8ea;                       /* what is written on dark land */
-  --horizon: 49vh;                        /* the foot of the nearest hill, on the home screen */
+  --horizon: 60vh;                        /* the foot of the nearest hill, on the home screen */
   --ground: var(--horizon);               /* the same, now */
   --sink: calc(var(--ground) - var(--horizon));
-  --sun-size: 46vh; --sun-x: 80vw; --sun-y: calc(24vh + var(--low, 0) * 2.5vh); --sun-scale: 1;
+  --sun-size: 46vh; --sun-x: 78vw; --sun-y: 33vh; --sun-scale: 1;
   background: #17294b;                    /* until js/daylight.js has painted */
 }
 html:not([data-scene]) body { display: none; }
-/* With less on the home screen there is more to see. */
-html[data-knob-parts=buttons] { --horizon: 60vh; } html[data-knob-parts=buttons][data-scene=home] { --sun-y: calc(30vh + var(--low, 0) * 3vh); --sun-scale: 1.13; }
-html[data-knob-parts=view]    { --horizon: 78vh; } html[data-knob-parts=view][data-scene=home]    { --sun-x: 74vw; --sun-y: calc(39vh + var(--low, 0) * 4vh); --sun-scale: 1.36; }
-html[data-knob-side=left], html[data-knob-side=left][data-knob-parts=view][data-scene=home] { --sun-x: 20vw; }
+html[data-knob-side=left] { --sun-x: 22vw; }
+html[data-scene=home]      { --sun-y: calc(33vh + var(--low, 0) * 2vh); --sun-scale: 1.24; }
 html[data-knob-view=mountains] { --low: 0 !important; }      /* they would hide a low sun's word */
 
 html[data-scene=listening] { --ground: 78vh; --sun-y: 40vh; --sun-scale: 1.12; }
@@ -40,11 +38,6 @@ html[data-scene=failed] #gloom { visibility: visible; }
 #photo { position: absolute; inset: 0 0 auto; height: calc(var(--horizon) + 2vh); background: var(--knob-photo) center 30% / cover; visibility: hidden; }
 html[data-photo][data-scene=home] #photo { visibility: visible; }
 html[data-photo][data-scene=home] :is(#range, #hill) { visibility: hidden; }
-#stars { position: absolute; inset: 0; }
-#stars i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--paper); }
-html[data-knob-side=left] #stars { scale: -1 1; } html[data-knob-side=left] #stars i:is(:nth-child(1), :nth-child(3)) { display: none; }
-/* Round a moon that shines or speaks they would be crumbs. */
-html:is([data-light=light], [data-photo], :not([data-scene=home])) #stars { display: none; }
 
 /* --- the sun, what is round it, and the cloud before it */
 
@@ -82,23 +75,20 @@ html[data-light=dark] { --glow: color-mix(in oklab, #9db2f6, var(--sun) 10%); --
 html[data-scene=speaking] #tail { scale: var(--sun-scale); visibility: visible; }
 @media (min-aspect-ratio: 1/1) { html[data-knob-side=left] #tail path { transform: scaleX(-1); } }
 
-/* While something is being done it has all its rays, and the moon has stars round it. */
+/* While something is being done it has all its rays. */
 #rays { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; scale: .5; opacity: 0; }
 html[data-scene=working] #rays { scale: calc(var(--sun-scale) * 1.02); opacity: 1; }
-html[data-light=light] .bynight, html[data-light=dark] .byday { display: none; }
-.byday { fill: color-mix(in oklab, var(--sky), var(--glow) 88%); } .bynight { fill: var(--paper); }
+#rays { fill: color-mix(in oklab, var(--sky), var(--glow) var(--ring-1)); }
 
 /* When it went well its light fills the sky. */
 .flood { background: var(--glad); scale: 0; } html[data-scene=done] .flood { scale: 9; }
 html { --glad: #98dfbd; } html[data-light=dark] { --glad: color-mix(in oklab, var(--hill), #1f8a68 62%); }
 
-/* When it didn't there is a cloud before it, and rain. */
+/* When it didn't there is a cloud before it. */
 #cloud { position: absolute; width: 118%; left: -34%; top: 34%; translate: 60% 0; opacity: 0; pointer-events: none; }
 html[data-scene=failed] #cloud { translate: 0 0; opacity: 1; }
 html[data-knob-side=left] #cloud { left: -8%; scale: -1 1; }
 #cloud .front { fill: var(--cloud); } #cloud .back { fill: color-mix(in oklab, var(--cloud), var(--sky) 45%); }
-.drop { position: absolute; top: 103%; left: 24%; width: 1.7vh; height: 3.6vh; border-radius: 50% 50% 50% 50% / 72% 72% 28% 28%; background: color-mix(in oklab, var(--cloud), #4d8fc4 62%); }
-.drop:nth-child(2) { left: 45%; top: 109%; } .drop:nth-child(3) { left: 66%; }
 
 /* --- land: sheets of paper, one before the other. js/land.js cuts them. */
 
@@ -113,28 +103,13 @@ html[data-knob-side=left] .land { scale: -1 1; }
 .shade { fill: rgb(0 0 0 / .055); } .edge { fill: none; stroke: #fff; stroke-opacity: .2; stroke-width: 2; } html[data-light=dark] .edge { stroke-opacity: .13; } html[data-light=dark] .shade { fill: rgb(0 0 0 / .11); }
 .snow { fill: color-mix(in oklab, var(--cloud), var(--range) 12%); }
 html[data-knob-view=seaside] #hill { --body: color-mix(in oklab, var(--sky), #1f7fa8 50%); --fold: color-mix(in oklab, var(--sky), #14648c 62%); }
-.things > svg { position: absolute; }
-/* They belong to the home screen. While something is going on, and behind a road sign or a notice, the land is bare. */
-html:is(:not([data-scene=home], [data-scene=alarm]), :is([data-turn], [data-notice])[data-scene=home]) #hill .things { visibility: hidden; } html[data-scene=more] :is(#range, #hill) { translate: 0 calc(var(--sink) + 9vh); }
+html[data-scene=more] :is(#range, #hill, #band) { visibility: hidden; }     /* there are words where they would be */
 /* Its colour goes with the sky's. */
 html[data-scene=failed] :is(#range, #hill, #near .ridge) { filter: saturate(.35) brightness(.94); }
 
-/* --- the small things in it */
+/* --- the car on it */
 
-.leaf { fill: var(--tree); } .leaf.lit { fill: color-mix(in oklab, var(--tree), white 18%); }
-.trunk { fill: color-mix(in oklab, var(--near), var(--hill) 20%); }
-.wall, .sail { fill: color-mix(in oklab, var(--cloud), var(--hill) 12%); }
-.roof, .stripe { fill: color-mix(in oklab, #d9503a, var(--near) 18%); }
-.pane { fill: var(--near); }
-.crop0 { fill: var(--crop-0); } .crop2 { fill: var(--crop-2); } .crop3 { fill: var(--crop-3); } .crop4 { fill: var(--crop-4); }
-.beam { fill: #ffe9a8; opacity: 0; }
-.lamp { fill: #ffe08a; }
-html[data-light=dark] .pane { fill: #ffcf73; }
-html[data-light=dark] .beam { opacity: .22; }
-html[data-light=dark] :is(.wall, .sail) { fill: color-mix(in oklab, var(--cloud), var(--hill) 40%); }
-html[data-light=dark] .roof, html[data-light=dark] .stripe { fill: color-mix(in oklab, #b4523f, var(--near) 45%); }
-
-
+.beam { fill: #ffe9a8; opacity: .22; } html[data-light=light] .beam { opacity: 0; }
 #car { position: absolute; left: 0; top: 0; }
 #car svg { position: absolute; width: 48px; left: -24px; bottom: -1px; }
 .paint { fill: var(--car); } .glass { fill: var(--near); } .lights { fill: #ffd36b; } .wheels { fill: #14181f; } .hubs { fill: #c9ccd2; }
@@ -142,24 +117,12 @@ html[data-light=dark] .glass { fill: #51688c; }
 #car:not(.lit) .beam { display: none; }
 html[data-ask] #car, html:is([data-scene=more], [data-scene=alarm]) #car { opacity: 0; }
 
-/* --- the meadow that is out when something went well: js/meadow.js */
-
-#meadow { --high: 21vh; position: absolute; inset: auto 0 -1vh; height: 0; pointer-events: none; }
-#meadow svg { position: absolute; bottom: 0; height: calc(var(--tall) * var(--high)); width: calc(var(--tall) * var(--high) * .48); margin-left: calc(var(--tall) * var(--high) * -.24); transform-origin: 50% 100%; scale: .4 0; }
-html[data-scene=done] #meadow svg { scale: 1 1; }
-.petal { fill: var(--crop); } html[data-light=dark] .petal { fill: color-mix(in oklab, var(--crop), var(--paper) 34%); }
-.stem { fill: none; stroke: var(--stalk); stroke-width: 3.4; stroke-linecap: round; } .blade { fill: var(--stalk); } html { --stalk: color-mix(in oklab, var(--near), #6cba7b 58%); } html[data-light=dark] { --stalk: color-mix(in oklab, var(--near), #4f9c6d 60%); }
-.heart { fill: color-mix(in oklab, #f7b733, var(--near) 12%); } .seed { fill: var(--near); }
-
 /* --- upright: the phone, and the car's screen shared with a map. The words go above the sun. */
 
 @media (max-aspect-ratio: 1/1) {
-  html { --safe: env(safe-area-inset-top, 0px); --horizon: calc(50vh + var(--safe) * .5); --sun-size: 55vw; --sun-x: 62vw; --sun-y: calc(31.5vh + var(--low, 0) * 1vh + var(--safe) * .7); }
-  html[data-knob-parts=buttons] { --horizon: calc(60vh + var(--safe) * .5); } html[data-knob-parts=buttons][data-scene=home] { --sun-y: calc(38vh + var(--safe) * .7); --sun-scale: 1.24; }
-  html[data-knob-parts=view] { --horizon: calc(78vh + var(--safe) * .3); } html[data-knob-parts=view][data-scene=home] { --sun-x: 58vw; --sun-y: calc(48vh + var(--safe) * .7); --sun-scale: 1.4; }
-  html[data-knob-side=left], html[data-knob-side=left][data-knob-parts=view][data-scene=home] { --sun-x: 38vw; }
-  html[data-turn][data-scene=home] { --sun-y: calc(33.5vh + var(--safe) * .7); --sun-scale: .78; }
-  html[data-notice][data-scene=home] { --sun-y: calc(37.5vh + var(--safe) * .7); --sun-scale: .66; } html[data-notice][data-scene=home] #face { bottom: 27%; }
+  html { --safe: env(safe-area-inset-top, 0px); --horizon: calc(60vh + var(--safe) * .4); --sun-size: 55vw; --sun-x: 50vw; --sun-y: calc(39vh + var(--safe) * .6); }
+  html[data-knob-side=left] { --sun-x: 50vw; }
+  html[data-scene=home] { --sun-y: calc(39vh + var(--safe) * .6); --sun-scale: 1.3; } html[data-scene=home][data-notice] { --sun-y: calc(43vh + var(--safe) * .6); --sun-scale: 1; }
   html:is([data-scene=listening], [data-scene=speaking], [data-scene=done], [data-scene=failed], [data-scene=working]) { --ground: 83vh; --sun-x: 50vw; --sun-y: 56vh; --sun-scale: 1.12; }
   html[data-scene=working] { --sun-scale: .92; } html[data-scene=done] { --ground: 87vh; }
   html[data-ask]:is([data-scene=listening], [data-scene=speaking]) { --sun-y: 55vh; --sun-scale: .82; }
@@ -169,20 +132,14 @@ html[data-scene=done] #meadow svg { scale: 1 1; }
   #range { --lower: 3.7vh; } #hill { --foot: calc(var(--horizon) - 1vh); --lower: 3vh; } #near { --lower: 1.8vh; }
   #band { top: calc(var(--horizon) - 15vh); }
   #tail { rotate: 78deg; }
-  #stars { translate: 0 7vh; } #stars i:nth-child(-n+2) { display: none; }     /* they would be in the greeting */
-  #meadow { --high: 15vh; } #meadow svg:not(:nth-child(2), :nth-child(4), :nth-child(7), :nth-child(9)) { display: none; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
-  html, html[data-knob-parts=buttons], html[data-knob-parts=music] { --horizon: 47vh; } html[data-knob-parts=view] { --horizon: 74vh; }
-  html { --sun-size: 58vw; --sun-x: 63vw; }
-  html[data-knob-side=left] { --sun-x: 37vw; }
-  html[data-knob-parts][data-scene=home] { --sun-y: 23vh; --sun-scale: 1; } html[data-knob-parts=view][data-scene=home] { --sun-x: 50vw; --sun-y: 44vh; --sun-scale: 1.3; }
-  html:is([data-turn], [data-notice])[data-knob-parts][data-scene=home] { --sun-x: 79vw; --sun-y: 27vh; --sun-scale: .64; } html:is([data-turn], [data-notice])[data-knob-parts][data-knob-side=left][data-scene=home] { --sun-x: 21vw; }
+  html { --horizon: 57vh; --sun-size: 58vw; }
+  html[data-scene=home] { --sun-y: 38vh; --sun-scale: 1; } html[data-scene=home][data-notice] { --sun-y: 45.5vh; --sun-scale: .68; } html[data-scene=home][data-notice] #face span { display: none; }
   html:is([data-scene=listening], [data-scene=speaking], [data-scene=done], [data-scene=failed], [data-scene=working]) { --ground: 78vh; --sun-x: 50vw; --sun-y: 55vh; --sun-scale: .78; }
   html[data-scene=listening] { --ground: 79vh; --sun-y: 53vh; } html[data-scene=working] { --sun-y: 57vh; --sun-scale: .56; } html[data-scene=done] { --ground: 82vh; } html[data-scene=failed] { --sun-y: 50vh; }
   html[data-ask]:is([data-scene=listening], [data-scene=speaking]) { --sun-y: 53vh; --sun-scale: .52; }
   html[data-ask=many]:is([data-scene=listening], [data-scene=speaking]) { --sun-y: 44vh; --sun-scale: .42; }
   html[data-scene=alarm] { --ground: 84vh; --sun-x: 50vw; --sun-y: 53vh; --sun-scale: 1.2; }
   html[data-scene=more] { --ground: 17vh; --sun-x: 50vw; --sun-y: -30vh; }
-  #stars { translate: 0 0; } html[data-notice][data-scene=home] #car { opacity: 0; }     /* what the notice says is in its place */
 }

@@ -1,4 +1,4 @@
-// Hello: the icing covers everything, the name of the party is on it, and the star, enormous, holds it high. In the
+// Hello: the name of the party, on icing from edge to edge, and the star, enormous, holds it high. In the
 // car that is a picture of its own, for as long as the car says that this theme was chosen. The phone begins with it:
 // the letters hop in and the star comes up under them, once, and then it leaps to its place.
 // And the way out of the phone: eaten, in three bites.
@@ -9,7 +9,7 @@ const title = document.getElementById('title');
 
 /** The name, a letter at a time, as big as fits. Words stay whole when it runs over more lines. */
 export const spell = (name, wait = 0) => {
-  const big = document.createElement('b'), high = innerHeight * (innerHeight > innerWidth * 1.6 ? 0.36 : 0.47), letters = [];
+  const big = document.createElement('b'), high = innerHeight * (innerWidth > innerHeight ? 0.26 : innerHeight > innerWidth * 1.6 ? 0.36 : 0.47), letters = [];
   big.append(...name.split(' ').flatMap(word => {
     const whole = document.createElement('span');
     whole.append(...[...word].map(letter => { const i = document.createElement('i'); i.textContent = letter; letters.push(i); return i; }));

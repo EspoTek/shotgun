@@ -7,12 +7,10 @@
 html:is([data-scene=home], [data-scene=more], [data-scene=alarm]) #talk { opacity: 0; visibility: hidden; }
 .who { display: flex; align-items: center; gap: .8rem; font-size: max(1.65rem, 22px); } html[data-out] .who { max-width: 46vw; min-height: 60px; }
 .who i { display: none; flex: none; } .who .app { display: block; } .who img { display: block; width: 60px; height: 60px; } .who span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .1em; }
-.asked { font-size: 1.9rem; opacity: .85; }
 .box { flex: 1; min-height: 0; display: flex; align-items: center; }
 .words { font-weight: 800; line-height: .98; letter-spacing: -.012em; width: 100%; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
 /* While the driver talks a word stays where it first stood. */
 #talk[data-live] .box { align-items: flex-start; } #talk[data-live] .words { text-wrap: wrap; }
-.heard { font-size: 1.6rem; opacity: .85; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html[data-ask] #talk { height: 50vh; top: 5vh; width: 57vw; }
 
 /* --- the answers: hills, one for each */
@@ -63,6 +61,6 @@ html[data-scene=alarm] #ringing { opacity: 1; visibility: visible; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
   .who img { width: 48px; height: 48px; } #talk { gap: .4rem; }
-  .heard { display: none; } #ways .pill { font-size: 1.5rem; }
   html[data-ask] #face span { display: none; }
+  #answers.many .label { font-size: calc(1.5rem * var(--fit, 1)); }
 }

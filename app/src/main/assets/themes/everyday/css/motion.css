@@ -16,7 +16,6 @@ html[data-motion=on] {
   #car { transition: transform var(--go), opacity .15s; }
   .answer { transition: translate var(--go), transform .12s; }
   &:not([data-ask]) .answer { translate: 0 110%; }
-  #meadow svg { transition: scale var(--go); }
   #ear i { transition: opacity .12s; }
   :is(#home, #talk, #more, #ways, #ringing) { transition: opacity .15s; }
   &[data-scene=home] #home { transition-delay: .14s; }     /* when the land is there to stand on */

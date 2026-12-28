@@ -40,7 +40,7 @@ const mouthPath = (w, h, smile) => {
 
 export class Puppet {
   /** `el` gets the drawing; `figure` is one of figures.js; `hat` is the drawing of one (hats.js). */
-  constructor(el, figure, hat = '') {
+  constructor(el, figure, hat) {
     this.figure = figure;
     this.at = {};
     this.hands = {};
@@ -60,17 +60,17 @@ export class Puppet {
     const hand = key => `<g data-part="${key}">${Object.entries(HANDS).map(([kind, d]) => `<g data-hand="${kind}">${kind === 'hold' && key === 'handR' ? `<g data-part="mic">${MIC}</g>` : ''}${inked(d, 'glove', 9)}${kind === 'hold' ? stroke('M-10,-8C-2,-11 8,-11 16,-8M-11,3C-2,0 8,0 16,3', 4) : ''}</g>`).join('')}</g>`;
     const leg = side => `<path class="stroke ink" stroke-width="13" data-part="leg"/><g data-part="foot">${side ? '' : '<g transform="scale(-1 1)">'}${inked(SHOE, f.shoe, 9)}${flat('M-24,20C-26,29 -20,31 -8,31L44,31C52,31 55,25 53,18C30,23 -2,23 -24,20Z', 'glove')}${stroke('M6,-4L20,-9M12,5L27,0', 4.5, 'glove')}${side ? '' : '</g>'}</g>`;
     el.innerHTML = `<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" class="puppet ${f.id}" aria-hidden="true"><path class="shade" data-part="shadow" d="${oval(200, 404, 96, 9)}"/><g data-part="all">`
-      + (f.hips ? leg(0) + leg(1) : '')
-      + `<g data-part="body">${f.ears ? ear(0) + ear(1) : ''}${f.back || ''}${f.body}`
+      + leg(0) + leg(1)
+      + `<g data-part="body">${ear(0)}${ear(1)}${f.body}`
       + `<g data-part="blush">${f.cheeks.map(([x, y]) => `<g transform="translate(${x} ${y})">${flat(oval(0, 0, 23, 17), 'blush')}</g>`).join('')}</g>`
       + `<g transform="translate(${f.mouth}) scale(${f.mouthSize})">${clip(mouthIn, 'M0,0Z').replace('<path', '<path data-part="mouthClip"')}`
       + (f.hole ? `<path class="line" data-part="lip" stroke-width="11"/><path class="dough2" data-part="lip"/><path class="mouth" data-part="gape"/>` : `<path class="line" data-part="gape" stroke-width="10"/><path class="mouth" data-part="gape"/>`)
       + `<g clip-path="url(#${mouthIn})"><path class="tongue" data-part="tongue" d="${oval(0, 0, 30, 22)}"/></g></g>`
       + eye(0) + eye(1)
       + [0, 1].map(i => `<g transform="translate(${f.eyes[i]})"><path class="stroke ink" stroke-width="11" data-part="brow"/></g>`).join('')
-      + (f.front || '')
+      + f.front
       + `<g transform="translate(${f.hat[0]} ${f.hat[1]}) rotate(${f.hat[2]})"><g data-part="hat">${hat}</g></g><g data-part="glass">${GLASS}</g>`
-      + (f.arms ? `<path class="stroke ink" stroke-width="13" data-part="armL"/><path class="stroke ink" stroke-width="13" data-part="armR"/>${hand('handL')}${hand('handR')}` : '')
+      + `<path class="stroke ink" stroke-width="13" data-part="armL"/><path class="stroke ink" stroke-width="13" data-part="armR"/>${hand('handL')}${hand('handR')}`
       + `</g></g></svg>`;
     this.svg = el.firstElementChild;
     this.parts = {};
@@ -120,7 +120,7 @@ export class Puppet {
     p.shadow[0].style.display = n.up > 6 ? '' : 'none';
     // Volume stays the same: what gets wider gets lower.
     put('body', 0, `translate(200 ${x(336 - n.lift)}) rotate(${x(n.tilt)}) scale(${x(n.wide)} ${x(n.tall)}) translate(-200 -336)`);
-    if (f.hips) f.hips.forEach(([hx, hy], i) => {
+    f.hips.forEach(([hx, hy], i) => {
       const turn = n.tilt * Math.PI / 180, bx = 200 + (hx - 200) * n.wide - Math.sin(turn) * (hy - 336), by = 336 - n.lift + (hx - 200) * Math.sin(turn) + (hy - 336) * n.tall - 6;
       const up = Math.max(0, n.lift - 30), out = i ? 1 : -1, fx = hx + out * (10 + n.stride), fy = 372 - up * 0.9 - n.stride * 0.25;
       p.leg[i].setAttribute('d', `M${x(bx)},${x(by)}Q${x((bx + fx) / 2 + out * Math.max(0, 14 - n.lift * 0.3))},${x((by + fy) / 2)} ${x(fx)},${x(fy)}`);
@@ -137,8 +137,8 @@ export class Puppet {
       put('lid', i, `translate(0 ${x((1 - Math.min(1, n.eye)) * eh * 1.9)})`);
       const inner = i ? -1 : 1, by = -f.brow - n.brow;
       p.brow[i].setAttribute('d', `M${x(-ew * 0.62)},${x(by + (inner > 0 ? 1 : -1) * n.worry * 9 + (i ? 0 : 3))}Q0,${x(by - 12)} ${x(ew * 0.62)},${x(by + (inner > 0 ? -1 : 1) * n.worry * 9 + (i ? 3 : 0))}`);
-      if (f.ears) put('ear', i, `rotate(${x((1 - Math.min(1, n.ears)) * 40 + (n.earTurn || 0))}) scale(${x(Math.max(0.001, n.ears))})`);
-      if (f.ears) p.ear[i].style.display = n.ears < 0.04 ? 'none' : '';
+      put('ear', i, `rotate(${x((1 - Math.min(1, n.ears)) * 40 + (n.earTurn || 0))}) scale(${x(Math.max(0.001, n.ears))})`);
+      p.ear[i].style.display = n.ears < 0.04 ? 'none' : '';
     });
     const w = Math.max(3, n.mouthW), h = Math.max(2.5, n.mouthH), gape = mouthPath(w, h, n.smile);
     p.gape.forEach(el => el.setAttribute('d', gape));
@@ -149,7 +149,7 @@ export class Puppet {
     put('hat', 0, `translate(0 ${x(-n.hat)}) rotate(${x(n.cock)})`);
     put('glass', 0, `translate(${this.lens}) scale(${x(Math.max(0.001, n.glass))})`);
     p.glass[0].style.display = n.glass < 0.05 ? 'none' : '';
-    if (f.arms) ['L', 'R'].forEach((side, i) => {
+    ['L', 'R'].forEach((side, i) => {
       const [sx, sy] = f.arms[i], hx = n[`hand${side}X`], hy = n[`hand${side}Y`], bend = n[`bend${side}`];
       const length = Math.hypot(hx - sx, hy - sy) || 1;
       const cx = (sx + hx) / 2 + bend * Math.abs(hy - sy) / length, cy = (sy + hy) / 2 + Math.abs(bend) * 0.6;
@@ -158,16 +158,16 @@ export class Puppet {
       put(`hand${side}`, 0, `translate(${x(hx)} ${x(hy)}) rotate(${x(n[`hand${side}A`])}) scale(${i ? 1 : -1} 1)`);
       for (const kind of p[`hand${side}`][0].children) kind.style.display = kind.dataset.hand === which ? '' : 'none';
     });
-    if (p.mic) { p.mic[0].style.display = n.mic < 0.05 ? 'none' : ''; put('mic', 0, `rotate(${x(-n.micTurn)}) scale(${x(Math.max(0.001, n.mic))})`); }
+    p.mic[0].style.display = n.mic < 0.05 ? 'none' : '';
+    put('mic', 0, `rotate(${x(-n.micTurn)}) scale(${x(Math.max(0.001, n.mic))})`);
   }
 
-  /** Stick a drawing on the body, so that it leans along: under the arms, or `over` everything. Or `under` its feet. */
+  /** Stick a drawing on the body, so that it leans along: under the arms, or `over` everything. Or `under` its feet, or `in front` of all of it. */
   pin(svg, where = 'under the arms') {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), body = this.parts.body[0];
     g.innerHTML = svg;
     g.setAttribute('class', 'pinned');
-    if (where === 'under') this.parts.all[0].prepend(g); else body.insertBefore(g, where === 'over' ? null : this.parts.armL[0]);
-    return g;
+    if (where === 'under') this.parts.all[0].prepend(g); else if (where === 'in front') this.parts.all[0].append(g); else body.insertBefore(g, where === 'over' ? null : this.parts.armL[0]);
   }
   unpin() { this.svg.querySelectorAll('.pinned').forEach(g => g.remove()); }
 }

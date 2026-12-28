@@ -17,8 +17,7 @@
     { "id": "align", "type": "choice", "label": "Lines run", "default": "edge", "options": [
       { "value": "edge", "label": "From edge to edge" }, { "value": "left", "label": "From the left" }, { "value": "centre", "label": "Down the middle" } ] },
     { "id": "fills", "type": "choice", "label": "The big thing at home", "default": "clock", "options": [
-      { "value": "clock", "label": "The time" }, { "value": "song", "label": "What's playing" }, { "value": "greeting", "label": "A greeting" } ] },
-    { "id": "name", "type": "text", "label": "Your name, for the greeting", "default": "", "max": 20 },
+      { "value": "clock", "label": "The time" }, { "value": "song", "label": "What's playing" } ] },
     { "id": "caps", "type": "switch", "label": "Capitals", "default": true },
     { "id": "dot", "type": "choice", "label": "The button", "default": "round", "options": [
       { "value": "round", "label": "Round" }, { "value": "square", "label": "Square" } ] }

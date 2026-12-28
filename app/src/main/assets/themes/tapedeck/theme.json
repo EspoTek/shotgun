@@ -28,8 +28,6 @@
       { "value": "square", "label": "Square buttons" },
       { "value": "round", "label": "Round buttons" }
     ] },
-    { "id": "dimmer", "type": "range", "label": "Brightness of the lights", "default": 100, "min": 50, "max": 100, "step": 5, "unit": "%" },
-    { "id": "unlit", "type": "range", "label": "Unlit parts of the display", "default": 50, "min": 0, "max": 100, "step": 10, "unit": "%" },
-    { "id": "hello", "type": "text", "label": "What it says when nothing plays", "default": "Press the red key", "max": 40 }
+    { "id": "dimmer", "type": "range", "label": "Brightness of the lights", "default": 100, "min": 50, "max": 100, "step": 5, "unit": "%" }
   ]
 }

@@ -1,11 +1,11 @@
 // The character grid. A cell is twice as tall as it is wide, and both are whole numbers of the screen's own pixels,
 // so that blocks and lines meet with no seam. Every size in the css is a number of cells.
 
-export const grid = { cw: 12, ch: 24, cols: 58, rows: 20, shape: 'car' };
+export const grid = { cw: 12, ch: 24, cols: 64, rows: 19, shape: 'car' };
 
 const root = document.documentElement;
 
-/** Works out the grid for the screen there is. Returns whether it changed. */
+/** Works out the grid for the screen there is. */
 export function measure(knobs) {
   const width = innerWidth;
   const height = innerHeight;
@@ -23,38 +23,23 @@ export function measure(knobs) {
   const ch = cw * 2;
   const cols = Math.floor(width / cw);
   const rows = Math.floor((height - bars) / ch);
-  // As many rows, and columns, as a thumb needs: 76 px in the car, less on a phone held in the hand.
-  // Never fewer than three, for an icon and a word.
-  const key = Math.max(3, Math.ceil((shape === 'tall' ? 64 : 76) / ch));
-  const thumb = Math.ceil(80 / cw);
-  // What a key with a word under its icon has left for the icon, which is 16 pixels square.
-  const icon = Math.max(1, Math.floor(((key * ch - ch - 12) * devicePixelRatio) / 16)) * (16 / devicePixelRatio);
+  // As many rows as a thumb needs: 84 px in the car, less on a phone held in the hand.
+  const key = Math.ceil((shape === 'tall' ? 64 : 84) / ch);
 
-  // The microphone's own block.
-  const mic = { car: Math.ceil(128 / cw), tall: 9, split: Math.min(7, Math.ceil(84 / cw)) }[shape];
+  // The prompt on the home screen, and the microphone's own block in it: square, if the words still go beside it.
+  const prompt = Math.round(rows * { car: 0.37, split: 0.32, tall: 0.2 }[shape]);
+  const mic = Math.min(prompt * 2, cols - 14);
 
-  const next = { cw, ch, cols, rows, shape, key, thumb, mic, icon: Math.min(icon, cw * 4) };
-  if (Object.keys(next).every((k) => grid[k] === next[k])) return false;
-  Object.assign(grid, next);
+  // What the car's home screen has over the prompt. A new message covers it, down to the edge of the prompt in the middle of its row,
+  // or all that is over the keys where that is too little.
+  const hero = rows - prompt - key;
+  const letter = shape === 'car' && hero >= 7 ? hero + 0.5 : rows - key;
+
+  // The icons are 16 pixels each way, and those are whole ones of the screen's too.
+  const icon = (cells) => `${(Math.max(1, Math.floor((cells * cw * devicePixelRatio) / 16)) * 16) / devicePixelRatio}px`;
+  const icons = { icon: icon(4), 'icon-large': icon(5.4), 'icon-mic': icon(Math.min(mic - 2, prompt * 2 - 3)) };
+
+  Object.assign(grid, { cw, ch, cols, rows, shape, key, prompt, mic, hero, letter });
   root.dataset.shape = shape;
-  // Too low for the home screen to have the clock over the prompt, what is playing and the keys.
-  root.toggleAttribute('data-low', width > height && rows - 7 - key * 2 < 4);
-  for (const [name, value] of [
-    ['cw', `${cw}px`],
-    ['ch', `${ch}px`],
-    ['cols', cols],
-    ['rows', rows],
-    ['key', key],
-    ['thumb', thumb],
-    ['mic', mic],
-    ['icon', `${next.icon}px`],
-  ])
-    root.style.setProperty(`--${name}`, value);
-  return true;
+  for (const [name, value] of Object.entries({ cw: `${cw}px`, ch: `${ch}px`, cols, rows, key, prompt, mic, letter, ...icons })) root.style.setProperty(`--${name}`, value);
 }
-
-/** How many cells wide a lamp can be, for so many across and down to go in a space: whole pixels, and never more than a cell. */
-export const lampFor = (cols, across, rows = Infinity, down = 1) => {
-  const pixels = grid.cw * devicePixelRatio;
-  return Math.max(1, Math.floor(pixels * Math.min(1, cols / across, (rows * 2) / down))) / pixels;
-};

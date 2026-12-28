@@ -1,7 +1,7 @@
 // What Shifty has on, or holds: headphones while there is music, and the notepad that a note was just written on.
 //
 // They are a layer of their own, painted over him in the colours of the phosphor. His own pixels stay as they are.
-import { PAD } from './pose.js';
+import { HEIGHT, PAD } from './pose.js';
 
 /** One character per pixel: 'I' the ink, 'W' paper, 'o' what is dark on either. */
 const COLOURS = { I: '--loud', W: '--sheet', o: '--pencil' };
@@ -29,11 +29,14 @@ const NOTEPAD = [
   'WWWWWWWWW',
 ];
 
-/**
- * Paints them over him. `phones` is whether he has those on, over his ears and wherever these are when he lies `down`;
- * `pad` is [x, y] of the notepad's corner, counted from his own as in tapir-pixels.js.
- */
-export function paintThings(context, { phones = false, pad = null }, { down = false, over = false } = {}) {
+/** Where the headphones start, down from the top of him: over his ears, wherever these are. On his back he has thrown them off. */
+const phonesTop = ({ down = false }) => (down ? 1 : -2);
+
+/** How many pixels high he is in a pose with them on. */
+export const tallInPhones = (pose) => HEIGHT - PAD.top - phonesTop(pose);
+
+/** Paints them over him. `phones` is whether he has those on; `pad` is [x, y] of the notepad's corner, counted from his own as in tapir-pixels.js. */
+export function paintThings(context, { phones = false, pad = null }, pose) {
   const look = getComputedStyle(document.documentElement);
   const put = (rows, left, top) =>
     rows.forEach((row, y) =>
@@ -43,7 +46,6 @@ export function paintThings(context, { phones = false, pad = null }, { down = fa
         context.fillRect(PAD.left + left + x, PAD.top + top + y, 1, 1);
       }),
     );
-  // On his back he has thrown them off.
-  if (phones && !over) put(PHONES, 4, down ? 1 : -2);
+  if (phones && !pose.over) put(PHONES, 4, phonesTop(pose));
   if (pad) put(NOTEPAD, ...pad);
 }

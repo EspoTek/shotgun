@@ -4,18 +4,36 @@
 const made = new Map();
 const FINE = 8; // samples across one pixel, each way
 
-/** An icon as an <svg> of `across` pixels each way, in currentColor. */
-export function icon(name, across = 16) {
-  const key = `${name} ${across}`;
-  if (!made.has(key)) made.set(key, pixelate(car.icon(name), across));
+/** An icon as an <svg> of 16 pixels each way, in currentColor. */
+export function icon(name) {
+  if (!made.has(name)) made.set(name, pixelate(car.icon(name), 16));
+  return picture(made.get(name), 16, 16);
+}
+
+/** A path of pixels as an <svg>. */
+export function picture(d, across, down) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', `0 0 ${across} ${across}`);
+  svg.setAttribute('viewBox', `0 0 ${across} ${down}`);
   svg.setAttribute('class', 'icon');
   svg.setAttribute('fill', 'currentColor');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', made.get(key));
+  path.setAttribute('d', d);
   svg.append(path);
   return svg;
+}
+
+/** The pixels for which `lit(x, y)` holds, as a path. */
+export function pathOf(lit, across, down) {
+  let d = '';
+  for (let y = 0; y < down; y++) {
+    for (let x = 0; x < across; x++) {
+      if (!lit(x, y)) continue;
+      const from = x;
+      while (x < across && lit(x, y)) x++;
+      d += `M${from} ${y}h${x - from}v1h${from - x}z`;
+    }
+  }
+  return d;
 }
 
 function pixelate(source, across) {
@@ -32,14 +50,5 @@ function pixelate(source, across) {
     for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) sum += data[((y * FINE + j) * size + x * FINE + i) * 4 + 3];
     return sum > 255 * FINE * FINE * 0.45;
   };
-  let d = '';
-  for (let y = 0; y < across; y++) {
-    for (let x = 0; x < across; x++) {
-      if (!lit(x, y)) continue;
-      const from = x;
-      while (x < across && lit(x, y)) x++;
-      d += `M${from} ${y}h${x - from}v1h${from - x}z`;
-    }
-  }
-  return d;
+  return pathOf(lit, across, across);
 }

@@ -46,25 +46,19 @@ function wrap(text, across) {
   return lines;
 }
 
-/** Whether all of a text goes in a space at a size, with no word broken. */
-export function goes(text, cols, rows, size) {
-  const across = Math.floor(cols / size);
+/** Whether all of a text goes in a space at a size, with no word broken. `lead` is as for `fit`. */
+export function goes(text, cols, rows, size, lead = 0) {
+  const across = Math.floor(cols / size) - lead;
   return text.split(/\s+/).every((word) => width(word) <= across) && wrap(text, across).length * size <= rows;
 }
 
 /**
- * The largest of `sizes` (in cells to a letter) at which the text goes in a space, and its lines at that size.
- * `lead` is how many letters of each line are taken by something else, such as a bullet.
+ * The largest of `sizes` (in cells to a letter) at which the text goes in a space, and its lines at that size. When it goes in
+ * at none of them it is cut, at the last. `lead` is how many letters of each line are taken by something else, such as a mark.
  */
-export function fit(text, cols, rows, sizes = [3, 2, 1], lead = 0) {
-  const longest = Math.max(...text.split(/\s+/).map(width));
-  for (const size of sizes) {
-    const across = Math.floor(cols / size) - lead;
-    if (size > 1 && longest > across) continue;
-    const lines = wrap(text, across);
-    if (lines.length * size <= rows) return { size, lines };
-  }
-  const size = sizes.at(-1);
+export function fit(text, cols, rows, sizes, lead = 0) {
+  const fitting = sizes.find((size) => goes(text, cols, rows, size, lead));
+  const size = fitting ?? sizes.at(-1);
   const across = Math.floor(cols / size) - lead;
   const lines = wrap(text, across);
   const most = Math.max(1, Math.floor(rows / size));
@@ -72,14 +66,10 @@ export function fit(text, cols, rows, sizes = [3, 2, 1], lead = 0) {
   return { size, lines: [...lines.slice(0, most - 1), cut(lines.slice(most - 1).join(' '), across)] };
 }
 
-/** Puts a text in an element, with each letter that isn't one cell wide held to its two. */
-export function put(el, text) {
-  if (!WIDE.test(text)) {
-    if (el.textContent !== text || el.childElementCount) el.textContent = text;
-    return;
-  }
-  el.replaceChildren(
-    ...text
+/** Puts a line in an element, with each letter that isn't one cell wide held to its two. */
+function put(el, line) {
+  el.append(
+    ...line
       .split(new RegExp(`(${WIDE.source}\\ufe0f?)`, 'u'))
       .filter(Boolean)
       .map((part) => {
@@ -98,11 +88,12 @@ export function ending(text, cols, rows) {
   return lines.length <= rows ? text : `…${lines.slice(-rows).join(' ')}`;
 }
 
-/** Words in an element, as large as they fit it, with a cursor after them if there is to be one. */
-export function write(el, text, { cols, rows, sizes, cursor = false }) {
-  const { size, lines } = fit(text, cols, rows, sizes, cursor ? 1 : 0);
+/** Words in an element, as large as they fit a space, with a cursor after them if there is to be one. Returns how many rows they take. */
+export function write(el, text, { cols, rows, sizes, lead = 0, cursor = false }) {
+  const { size, lines } = fit(text, cols, rows, sizes, lead + (cursor ? 1 : 0));
   el.classList.add('words');
-  el.dataset.size = size;
+  el.classList.toggle('large', size > 1);
+  el.style.setProperty('--size', size);
   el.replaceChildren(
     ...lines.map((line) => {
       const row = document.createElement('span');
@@ -111,8 +102,10 @@ export function write(el, text, { cols, rows, sizes, cursor = false }) {
       return row;
     }),
   );
-  if (!cursor) return;
-  const block = document.createElement('i');
-  block.className = 'cursor';
-  el.lastChild.append(block);
+  if (cursor) {
+    const block = document.createElement('i');
+    block.className = 'cursor';
+    el.lastChild.append(block);
+  }
+  return size * lines.length;
 }

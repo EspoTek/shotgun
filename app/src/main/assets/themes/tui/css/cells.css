@@ -8,7 +8,8 @@
 @font-face { font-family: JetBrains; src: url(../fonts/jetbrains-mono.woff2); font-weight: 100 800; size-adjust: 83.3333%; ascent-override: 93.6%; descent-override: 26.4%; line-gap-override: 0%; }
 @font-face { font-family: Departure; src: url(../fonts/departure-mono.woff2); font-weight: 100 900; size-adjust: 78.5714%; ascent-override: 99.3%; descent-override: 28%; line-gap-override: 0%; }
 
-:root { --face: Iosevka; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+:root { --face: Iosevka; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --top: calc(var(--safe-top) + (100vh - var(--safe-top) - var(--safe-bottom) - var(--rows) * var(--ch)) / 2); }
 [data-knob-font=jetbrains] { --face: JetBrains; }
 [data-knob-font=departure] { --face: Departure; }
 
@@ -31,7 +32,7 @@ body {
 #screen {
   position: absolute;
   left: calc((100vw - var(--cols) * var(--cw)) / 2);
-  top: calc(var(--safe-top) + (100vh - var(--safe-top) - var(--safe-bottom) - var(--rows) * var(--ch)) / 2);
+  top: var(--top);
   width: calc(var(--cols) * var(--cw));
   height: calc(var(--rows) * var(--ch));
   text-shadow: 0 0 calc(var(--ch) * .28) color-mix(in srgb, currentColor var(--glow), transparent);
@@ -49,19 +50,17 @@ body {
 
 /* --- letters */
 
-.words { min-width: 0; }
+.words { min-width: 0; font-size: calc(var(--ch) * var(--size)); }
 .row { display: block; height: 1em; }
-[data-size='2'], .x2 { font-size: calc(var(--ch) * 2); font-weight: 700; }
-[data-size='3'], .x3 { font-size: calc(var(--ch) * 3); font-weight: 700; }
+.large, .large b { font-weight: 700; }
+.x2 { font-size: calc(var(--ch) * 2); }
+.x3 { font-size: calc(var(--ch) * 3); }
 .wide { display: inline-block; width: 1.1111em; height: 1.1111em; font-size: .9em; line-height: 1.25; vertical-align: top; font-style: normal; text-align: center; overflow: hidden; }
 .dim { color: var(--dim); }
-.faint { color: var(--faint); }
 .bright { color: var(--bright); }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .warn { color: var(--warn); }
-.ask { color: var(--ask); }
-.work { color: var(--work); }
 b { font-weight: 700; }
 
 .cursor { display: inline-block; width: .5em; height: 1em; background: currentColor; vertical-align: top; box-shadow: 0 0 calc(var(--ch) * .3) color-mix(in srgb, currentColor var(--glow), transparent); }
@@ -77,13 +76,6 @@ b { font-weight: 700; }
   border-radius: calc(var(--cw) * .6);
   pointer-events: none;
 }
-/* The status line. What is going on is written on a block of its colour, to be seen from the back seat. */
-.rule { display: flex; height: var(--ch); color: var(--edge, var(--ink)); overflow: hidden; }
-.rule > * { flex: none; }
-.rule .what { background: currentColor; padding: 0 var(--cw); }
-.rule .what, .rule .what * { -webkit-text-fill-color: var(--ground); text-shadow: none; }
-.rule .line { flex: 1; height: 2px; margin: calc(var(--ch) / 2 - 1px) var(--cw) 0; background: currentColor; opacity: .45; }
-.rule .now { font-weight: 700; padding-right: calc(var(--cw) * .5); }
 
 /* --- keys: what a thumb goes for. The cells round the edge belong to the key too. */
 
@@ -93,8 +85,8 @@ button { all: unset; box-sizing: border-box; cursor: pointer; }
   display: grid;
   place-content: center;
   justify-items: center;
-  height: calc(var(--key) * var(--ch));
   min-width: 0;
+  min-height: 0;
   color: var(--ink);
 }
 .key::before {
@@ -109,38 +101,30 @@ button { all: unset; box-sizing: border-box; cursor: pointer; }
 .key.solid { color: var(--on-loud); text-shadow: none; }
 .key.solid::before { background: var(--fill, var(--loud)); border-color: transparent; }
 .key b { font-weight: 700; }
-.icon { display: block; width: calc(var(--cw) * 4); height: calc(var(--cw) * 4); shape-rendering: crispEdges; }
-.app { display: block; width: calc(var(--ch) * 2); height: calc(var(--ch) * 2); }
+.icon { display: block; flex: none; width: var(--icon); height: var(--icon); shape-rendering: crispEdges; }
+.app { display: block; flex: none; width: calc(var(--ch) * 2); height: calc(var(--ch) * 2); }
 /* Lit for a moment by a touch, so that the car's screen answers at once. */
 .hit.key::before, .hit.box::before { background: var(--ink); border-color: var(--ink); }
 .hit.key, .hit.box { color: var(--ground); text-shadow: none; }
 .hit.key.solid::before { background: var(--bright); }
 
-/* --- where Shifty stands; js/shifty.js reads --pixel, how many cells wide one of his pixels is, and --shown, how many of
-   them there is room for from the top of him down: the foot of the screen can cut the rest off */
+/* --- Shifty. A page leaves him a .perch, and js/shifty.js puts him in the right-hand corner of it, as large as he goes in. */
 
-.perch { --pixel: .5; --shown: 17; width: calc(29 * var(--pixel) * var(--cw)); height: calc(var(--shown) * var(--pixel) * var(--cw)); align-self: end; justify-self: end; pointer-events: none; }
+.perch { min-width: 0; min-height: 0; pointer-events: none; }
 [data-knob-shifty=egg] .perch:not(.out) { display: none; }
-.calf { position: absolute; image-rendering: pixelated; }
 #yard { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #shifty { position: absolute; image-rendering: pixelated; }
 [data-night=off][data-knob-day=paper] #shifty { filter: drop-shadow(0 -1px 0 #2b362e) drop-shadow(1px 0 0 #2b362e) drop-shadow(-1px 0 0 #2b362e); }
 /* On a block of its own, as it may have to go over something else. */
 .quip { position: absolute; white-space: pre; padding: 0 calc(var(--cw) * .5); background: var(--bright); color: var(--ground); font-weight: 700; pointer-events: none; }
 
-#notice { position: fixed; left: 0; right: 0; bottom: 0; padding: var(--cw) calc(var(--cw) * 2); white-space: pre; background: var(--warn); color: var(--ground); font-weight: 700; }
-
-/* --- lights: js/lights.js */
-
-.lights { position: relative; margin: 0 auto; overflow: hidden; background: #040201 radial-gradient(circle, #1c0e04 0 38%, transparent 44%) 0 0 / var(--lamp) var(--lamp); border-radius: calc(var(--cw) * .3); }
-.lights canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lights .bloom { filter: blur(calc(var(--lamp) * .8)); opacity: calc(.75 * var(--bloom, .5)); }
+#notice { position: fixed; left: 0; right: 0; bottom: 0; padding: var(--cw) calc(var(--cw) * 2); z-index: 6; white-space: pre; background: var(--warn); color: var(--ground); font-weight: 700; }
 
 /* --- the glass */
 
 #glass { position: fixed; inset: 0; pointer-events: none; opacity: 1; }
-#glass::before { content: ''; position: absolute; inset: 0; opacity: calc(var(--lines) * .55); background: repeating-linear-gradient(#0000 0 2px, #000000d0 2px 3px); }
-#glass::after { content: ''; position: absolute; inset: 0; opacity: var(--glow); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ink) 7%, transparent) 0, transparent 60%, #0008 100%); }
+#glass::before { content: ''; position: absolute; inset: 0; opacity: calc(var(--lines) * .3); background: repeating-linear-gradient(#0000 0 2px, #000000d0 2px 3px); }
+#glass::after { content: ''; position: absolute; inset: 0; opacity: var(--glow); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ink) 7%, transparent) 0, transparent 60%); }
 [data-night=off] #glass { display: none; }
 
 /* Fanfold paper: a stripe three rows deep, then three without. */

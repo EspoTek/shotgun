@@ -14,16 +14,16 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- A whole number of cells. js/main.js puts one page at a time in it: home, talk, menu, alarm or party. -->
+  <!-- A whole number of cells. js/main.js puts one page at a time in it: home, talk, menu or alarm. -->
   <main id="screen"></main>
   <!-- There is one Shifty, over whatever page is up. On the phone he walks from one to the next. -->
   <div id="yard" aria-hidden="true"><canvas id="shifty"></canvas></div>
   <p id="notice" role="alert" hidden></p>
   <div id="glass" aria-hidden="true"></div>
-  <!-- A new message: css/letter.css. It lies over whatever is there, and a tap puts it away. -->
+  <!-- A new message: js/letter.js. It lies over whatever is there, and a tap puts it away. -->
   <aside id="letter" role="status" data-show="message" data-do="dismiss">
     <img data-src="message.appIcon" alt="">
-    <div><b data-text="message.from"></b><p data-text="message.text"></p></div>
+    <p></p><p></p>
   </aside>
 </body>
 </html>
