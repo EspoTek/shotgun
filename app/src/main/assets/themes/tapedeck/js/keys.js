@@ -83,7 +83,10 @@ function answers({ voice: { options } }) {
 
 export function show(state, scene) {
   // Not before the first news: until then the icons may not be there.
-  if (changed('fixed', true)) [by('settings').innerHTML, by('open').innerHTML] = [cap('settings'), cap(null, 'More')];
+  if (changed('fixed', true)) {
+    by('open').innerHTML = cap(null, 'More');
+    for (const id of ['settings', 'previous', 'next']) by(id).innerHTML = cap(id);
+  }
   talk(state, scene);
   cancel(state);
   toggle(state);

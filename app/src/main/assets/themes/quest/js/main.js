@@ -6,7 +6,16 @@ import { colour, dim, draw, measure } from './picture.js';
 
 // --- the pages. Each says which scene is behind it, and what that has to know.
 
-const home = ({ media, warnings }) => ['idle', { alone: Boolean(warnings.length), phones: Boolean(media && media.playing) }];
+const home = ({ media, warnings, phone: { battery, charging } }) => {
+  // Nearly empty, it has the colour of trouble behind it.
+  const el = $('#battery'), sign = el.firstElementChild, low = battery <= 20;
+  write(el.lastElementChild, `${battery}%`);
+  sign.dataset.item = charging ? 'charging' : 'battery';
+  sign.dataset.full = battery;
+  el.classList.toggle('quiet', !low);
+  if (low) el.dataset.box = 'name'; else delete el.dataset.box;
+  return ['idle', { alone: Boolean(warnings.length), phones: Boolean(media && media.playing) }];
+};
 
 /** Of a long story the last words are what the driver wants to see: whether those were heard right. */
 const latest = words => (words.length > 150 ? `… ${words.slice(-140).replace(/^\S*\s/, '')}` : words);

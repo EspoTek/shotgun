@@ -8,6 +8,7 @@
   --ink: #5a35a3; --shine: #fffdff; --shade: #5a35a326; --rod-line: #5a35a3;
   --paper: #fffafd; --text: #38196f;
   --piped: #ffffff; --piped-line: #5f2fa6; --sender: #b8226b;       /* whose message it is */
+  --trouble: #a00d2b;
 
   --dough: #f9cb8e; --dough2: #e3a263; --scoop: #b4f0e0; --scoop2: #78d6c3; --jelly: #a4eb9c; --jelly2: #6ccb82;
   --glove: #ffffff; --ear-in: #ffa9c6; --mesh: #e0d8f5; --mesh-line: #8f7cc0;
@@ -64,7 +65,7 @@
 :root[data-night=on] {
   --ink: #ff9ad8; --shine: #ffffffb0; --shade: #0a021a55; --rod-line: #0000;
   --paper: #1d1048; --text: #fff4fb;
-  --piped: #fff2fb; --piped-line: #2a0d52; --sender: #ff9ad8;
+  --piped: #fff2fb; --piped-line: #2a0d52; --sender: #ff9ad8; --trouble: #ff6d7e;
 
   --dough: #6b3414; --dough2: #4d210c; --scoop: #125a50; --scoop2: #0c3f3a; --jelly: #1c6a2a; --jelly2: #124a1d;
   --glove: #3d2468; --ear-in: #a02c5c; --mesh: #4a3a78; --mesh-line: #b9a6ff;

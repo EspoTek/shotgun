@@ -120,7 +120,9 @@ class VideoEncoder(
             // Keep frames flowing on a static screen so the head unit's decoder never stalls.
             if (MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER !in dropped) setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / 5)
             // A display draws sixty times a second whatever the car asked for, and one that asked for thirty may take them all and fall behind.
-            if (MediaFormat.KEY_MAX_FPS_TO_ENCODER !in dropped) setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
+            // The encoder leaves out what comes sooner after the last one than this allows. The pictures of a map come thirty times a second, and now and then
+            // one is a sixtieth early: with a limit of thirty that was every third (2026-12-28, 29.5 came and 20 went on).
+            if (MediaFormat.KEY_MAX_FPS_TO_ENCODER !in dropped) setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps * 2f)
             int(MediaFormat.KEY_PRIORITY, 0) // realtime
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) int(MediaFormat.KEY_LATENCY, 1)
             int(MediaFormat.KEY_MAX_B_FRAMES, 0)

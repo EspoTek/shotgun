@@ -32,9 +32,13 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 #screen > #home { display: grid; grid-template: "top top" 3.8rem "room talk" 1fr "box box" auto / 1fr 22rem }
 #home header { grid-area: top; display: flex; gap: .6rem }
 #home header [data-turn] { width: 6.6rem; padding-bottom: .3rem }
-#home header [data-item] { width: 4.2rem }
-/* It hangs in the sky, so it brings its own edge. */
-#clock { margin-right: auto; padding-left: .3rem; font: 4.1rem/3.3rem "Jersey 25"; text-shadow: .1rem 0 var(--box), -.1rem 0 var(--box), 0 .1rem var(--box), 0 -.1rem var(--box), .1rem .1rem var(--box), -.1rem .1rem var(--box), .1rem -.1rem var(--box), -.1rem -.1rem var(--box), 0 .2rem var(--box), .1rem .2rem var(--box), -.1rem .2rem var(--box) }
+#home header button[data-item] { width: 4.2rem }
+/* They hang in the sky, so they bring their own edge. */
+#now { margin-right: auto; padding-left: .3rem; display: flex; align-items: center; gap: 1.2rem; text-shadow: .1rem 0 var(--box), -.1rem 0 var(--box), 0 .1rem var(--box), 0 -.1rem var(--box), .1rem .1rem var(--box), -.1rem .1rem var(--box), .1rem -.1rem var(--box), -.1rem -.1rem var(--box), 0 .2rem var(--box), .1rem .2rem var(--box), -.1rem .2rem var(--box) }
+#clock { font: 4.1rem/3.3rem "Jersey 25" }
+#battery { height: 2.1rem; display: flex; align-items: center; gap: .6rem; font: 2.7rem/2.1rem "Jersey 15" }
+#battery i { width: 2.2rem; height: 1.4rem }
+#battery[data-box] { padding: 0 .6rem; text-shadow: none }
 #home .room { grid-area: room }
 [data-shape=wide] #home:has(#notice:not([hidden])) { grid-template-columns: 1fr 14rem; & #talk { flex-direction: column; gap: .4rem } & #talk i { height: 5.4rem } }
 #notice { display: flex; align-items: center; gap: .6rem; height: 100%; padding: .2rem .6rem .2rem .8rem }
@@ -46,6 +50,7 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 #way [data-room], #song [data-room] { margin: .4rem 0 }
 #song { padding-right: .7rem }
 #song button { width: 5.4rem; height: 4rem }
+:is([data-shape=wide], [data-shape=phone]) #song :is([data-arg=previous], [data-arg=next]) { display: none }
 
 
 /* --- the tale: something is asked, under way, told or done; or a message has come. The scene above, what is said below. */
@@ -124,7 +129,11 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 [data-shape=phone], [data-shape=split] {
   & #screen > #home { grid-template: "top" 3.8rem "room" 1fr "talk" 9.4rem "box" auto / 1fr }
 
-  & #clock { font: 3.4rem/3.3rem "Jersey 20" }
+  & #now { flex-direction: column; align-items: start; gap: 0; padding-left: .2rem }
+  & #clock { font: 3.4rem/2.3rem "Jersey 20" }
+  & #battery { height: 1.5rem; gap: .4rem; font: 1.86667rem/1.4rem "Jersey 10" }
+  & #battery i { width: 1.9rem; height: 1.1rem }
+  & #battery[data-box] { padding: 0 .4rem }
   & #home header [data-turn] { width: 5.8rem }
 
   & #tale .top, & #tale .bottom { display: contents }
@@ -169,14 +178,20 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 [data-shape=split] {
   & #screen > main { padding: .3rem }
   & #screen > #home { grid-template-rows: 3.8rem 1fr 6.2rem auto }
-  & #screen > #home:has(#notice:not([hidden])) { grid-template: "top" 3.8rem "room" 1fr "talk" 4.6rem "box" auto / 1fr }
-  & #notice { padding: .2rem .3rem; gap: .2rem }
-  & #home:has(#notice:not([hidden])) #talk i { width: 3.4rem; height: 3.4rem }
   & #talk { gap: 1.1rem }
   & #talk i { width: 4rem; height: 4rem }
-  & :has(#notice:not([hidden])) #song { height: 4.6rem }
-  & #song { height: 5rem; padding: 0 .5rem 0 .9rem; gap: .4rem }
-  & #song button { width: 4.4rem }
+  /* The song has its name over its three keys, and the button to talk is a little lower for it. */
+  & #screen > #home:has(#song:not([hidden])) { grid-template-rows: 3.8rem 1fr 4.8rem auto; & #talk i { width: 3.6rem; height: 3.6rem } }
+  & #song { display: grid; grid-template: "words words words" 2.8rem "previous toggle next" 3.8rem / 1fr 1fr 1fr; gap: .3rem .6rem; height: auto; padding: .4rem .5rem .5rem }
+  & #song [data-room] { grid-area: words; margin: 0 .3rem }
+  & #song button { width: auto; height: 3.8rem }
+  /* A warning flows round its sign, which leaves it the whole width further down. Next to a song it needs one line of that and a little of the button. */
+  & #notice { position: relative; padding: .2rem .3rem }
+  & #notice i { position: absolute; left: .3rem; top: .4rem }
+  & #notice [data-room] { justify-content: start; text-wrap: wrap }
+  & #notice p:not(.cut)::before { content: ""; float: left; width: 2.5rem; height: 2.6rem }
+  & #notice .cut { padding-left: 2.6rem }
+  & #screen > #home:has(#notice:not([hidden])):has(#song:not([hidden])) { grid-template-rows: 3.8rem 1fr 4rem auto; & #talk i { width: 3.2rem; height: 3.2rem } & #song { grid-template-rows: 1.4rem 3.8rem } }
 
   & #cancel { left: .3rem; top: .3rem; padding: 0 .7rem .3rem }
   & #cancel span { display: none }

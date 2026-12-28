@@ -20,10 +20,12 @@ internal class Auto(context: Context) : AutoCloseable {
     // Held for as long as the map is there: what the helper keeps for it goes when the helper does.
     private val service = lease.acquire(context) ?: throw IOException("Shizuku is off")
 
-    private fun <T> ask(what: (IAuto) -> T): T = try {
+    internal fun <T> ask(what: (IAuto) -> T): T = try {
         what(service)
     } catch (e: RemoteException) {
         throw IOException("Shizuku stopped", e)
+    } catch (e: IllegalStateException) {
+        throw IOException(e.message, e)
     }
 
     init {

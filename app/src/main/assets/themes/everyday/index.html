@@ -43,11 +43,13 @@
   <div class="land" id="near" aria-hidden="true"></div>
 
   <main id="home">
-    <p id="clock" data-time></p>
+    <div id="clock"><b data-time></b><p id="battery"><i></i><span></span></p></div>
     <p id="notice"><span></span></p>
     <button id="settings" data-act="settings" data-icon="settings" aria-label="Settings"></button>
     <section id="playing">
+      <button data-act="media" data-with="previous" data-icon="previous" aria-label="Back one"></button>
       <button data-act="media" data-with="toggle" aria-label="Play or pause"></button>
+      <button data-act="media" data-with="next" data-icon="next" aria-label="Next"></button>
       <p class="title"><b id="title"></b></p>
     </section>
     <div id="turn" data-show="nav">

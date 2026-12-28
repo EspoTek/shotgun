@@ -30,8 +30,9 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 
 - The picture is a private `VirtualDisplay` that draws into the H.264 encoder, with one window on it. All of it is the app's: 800 × 480 on the owner's Pioneer DMH-Z5350BT. That one says 160 dpi
   one day and 170 another; near 160 is taken for 160, so that a CSS pixel is a pixel. It works with the phone locked and its screen off, which is always so in the car.
-- A wireless link that drops is dialled again five times, unless the car's Bluetooth went too: then the ignition is off. A car that has called is called back for three minutes, whatever
-  goes wrong: on the owner's second drive (2026-12-27) the adapter let the phone onto its Wi-Fi and then had no server behind the port it had named, twice.
+- The car is called for three minutes, every few seconds, whether it has just called or its link dropped (`WirelessRetry`). The owner's adapter starts over by itself at times. It then answers over Bluetooth long before
+  it is ready and says nothing, or lets the phone onto its Wi-Fi and has no server behind the port it named (2026-12-27 and 28). The Bluetooth link says nothing about the ignition: the phone hangs up
+  an idle line by itself, and an earlier version took that for the end of the drive and stopped calling after 47 seconds.
 - It may not call at all: on the second trip of that day it didn't. So `CarLookout` calls it, whenever the phone starts to move and when the app is opened, with a question for its services,
   which is enough to make it connect.
 - **Phone calls** have no channel in Android Auto. The car names the address of its own Bluetooth, and the phone connects to that (`calls/HandsFree`, by way of the shell) and has calls go there. Without it
@@ -44,7 +45,7 @@ phone into its accessory, or for a test. `CarSession` is one connection. It asks
 - `car/Opening.kt` is the two seconds of animation at the start of a drive. It waits for the car to say that it shows the picture (`CarFront.seen`), and isn't played when the link comes back within five minutes.
 - When the car goes, whatever still needs the driver (`listening`, or an open question) is dropped. What was agreed to is still done.
 
-**The map** is the car version of Google Maps. Waze has one too, and isn't shown yet: Android Auto stays with Google Maps when Waze is given a place on the phone. Both show it to Google's Android Auto alone: Google Maps talks to it over a private connection, and Waze asks Android's library, which since 1.9 believes only what Google signed.
+**The map** is the car version of Google Maps or Waze. Android Auto remembers the last app selected in its launcher. Starting directions on the phone can leave the car showing the other app.
 So Android Auto it is, on the same phone, and Shotgun plays a car for it. `auto/AutoView` is that car's screen (`aap`'s `HeadUnit` is its end of the protocol), and `auto/AutoService` what switches Android Auto on and off, as the shell.
 All of it was found out on the owner's Pixel 5 with Android Auto 18.2 (2026-12-27):
 
@@ -55,14 +56,15 @@ All of it was found out on the owner's Pixel 5 with Android Auto 18.2 (2026-12-2
 - It draws at a few sizes only. The rest is a margin, and margins may change while it runs: twice within a few seconds, with a new place in between, and the map stayed black. That is why the page lies over a wide map while somebody speaks, and the map keeps its size.
 - With every change of size the map forgets a place it isn't on its way to yet, so it is told again (`resized`). A new place would be one more stop of a route that runs, so that route is left first.
 - Google Maps has all of its buttons only from 800 dp of width on. The owner's 800 pixels are 810 dp at 158 dpi, which is what `AutoView` says it has. Beside the page it leaves most of them out.
-- A place goes to the map app as a link, on the phone, locked or not, and Android Auto shows it in the car. Before the map has said anything of its own (`navigates`), it is lost. Google Maps drops `google.navigation:` links while the phone is
-  locked, and takes the web form. It sets off by itself after a few seconds, if it knows where the phone is.
+- An idle Waze sends no navigation status. The first map picture signals readiness. When switching apps or connecting, `Launcher` opens Android Auto's launcher behind the page, finds the installed app's icon in the video, waits for its position to settle, taps it and checks that the grid disappears. The icons fade in, which takes a hot phone a second, so it doesn't scroll before then, and it turns back every few swipes in case it went past. No screenshots are stored.
+- Google Maps takes a web directions link even while the phone is locked. It drops `google.navigation:` links in that state.
+- Waze 5.30 ignores destination links when locked. On the same display as Android Auto's settings, `Waze` fills the search field and reads the names and addresses. The driver can pick a result by voice or touch. The app looks up that row again, presses “Go now” and waits for active navigation. This depends on the controls exposed by the English app. Without a car, Waze still takes its usual link.
 - It starts the last music by itself, which is a switch in its settings. `AutoService` turns that off on its way.
-- It draws 23 to 28 pictures a second, in the drive of a pretend GPS too. The app on a display of its own, which this was before, made about 20.
+- It draws nearly 30 pictures a second. In the owner's car only 20 of them reached the car at first (2026-12-28): the encoder was told to take no more than thirty a second, and left out each that came a sixtieth early. Qualcomm's own count of it: `adb logcat -s QC2Comp`, `avcE` with 800x480 is what goes to the car.
 - With it on, a car would find Android Auto before it finds Shotgun. It is on only for as long as there is a map.
-- The map never closes by itself, whatever becomes of the route: the owner wants it so (2026-12-28). "Close the map" does it, and first presses the one button on the map app's notification, which leaves the route. When the car goes that is left alone, for a link that only dropped: the route goes on, and is there again when the car is.
+- The map never closes by itself, whatever becomes of the route: the owner wants it so (2026-12-28). "Close the map" ends the route using Google Maps’ notification or Waze’s end navigation button. When the car goes that is left alone, for a link that only dropped: the route goes on, and is there again when the car is.
 
-The page fills the screen, or stands beside the map: two fifths of the width, on the right, 320 on the owner's Pioneer, which leaves 480 for the map. A round button on the map (`SizeButton`) has it fill the screen and back; it is where Google Maps leaves room whatever it shows, which is another place at each size. Round the page is a black edge of 12 (`EDGE_DP`), because that car hides a few pixels at the edges of the picture without saying so. It is the same page, which lays itself out again
+The page fills the screen, or stands beside the map: two fifths of the width, on the left, which leaves the side of the driver to the map. The owner's Pioneer has pixels that are 14% wider than they are high (`CarSession.stretch`), so all of this is laid out 912 wide and squeezed to 800: 364 for the page and 548 for the map. A round button on the map (`SizeButton`) has it fill the screen and back; it sits at the side in Waze to clear the bottom controls, and in the free corner in Google Maps. Round the page is a black edge of 12 (`EDGE_DP`), because that car hides a few pixels at the edges of the picture without saying so. It is the same page, which lays itself out again
 as for any other size, and does everything there: talking, music, new messages. It is told of no directions then (`Stage.isBesideMap`), because they are right next to it. A list to choose from has the whole screen while it is up. The car's Home button hides the map. The way to it again
 is whatever the theme shows of the directions (`nav`): `shotgun.js` makes a tap on that `car.do('map')`. When the map app says nothing of its directions, because its notifications are off, `Stage.map` stands in for them.
 
@@ -93,7 +95,8 @@ Each of these was made to work on the owner's phone.
 
 - **Music**: NewPipe Debug through a `MediaBrowser` connection and `playFromSearch`. Needs notification access. NewPipe takes up to 30 s when YouTube is difficult.
 - **Lists of videos** (`router/Videos.kt`): a search of NewPipe's own, as a car may ask it, which finds channels too; what is newest on one comes from YouTube's feed for it.
-- **Playlists**: NewPipe gives a car its playlists as a tree (`playlists` at the root), and what is in them; playing one thing goes on with the rest of its list.
+- **Playlists**: NewPipe gives a car its playlists as a tree (`playlists` at the root), and what is in them; playing one thing goes on with the rest of its list. Everybody else's (`router/Playlists.kt`) are found with
+  NewPipe's own library, because NewPipe's search for a car has no way to ask for lists alone. NewPipe plays one by its address. When YouTube changes and nothing is found any more, take a newer version of the library.
 - **Calls**: `TelecomManager.placeCall`, with the phone's own contacts. It says who first, and a press of the button then drops it.
 - **Bible**: the YouVersion app the same way, chapter then seek to the verse, paused at the end of the last.
 - **Messages**: the owner's Android Link hub, at the address `androidLinkHub` in `local.properties` gives, on the tailnet, which it is reached on by way of the shell (`Tailnet`): Tailscale has to leave this app out, or it couldn't use the car's Wi-Fi. Android lets no app have a socket

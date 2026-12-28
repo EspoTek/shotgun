@@ -1,4 +1,4 @@
-// The home screen: the fire on the map, the time, and the song or where to turn.
+// The home screen: the fire on the map, the time, the phone's battery, and the song or where to turn.
 import { printMap } from './map.js';
 import { fire, phones, trig } from './pictures.js';
 import { $, changed, rem } from './small.js';
@@ -11,7 +11,9 @@ export const talkTo = ({ theme }) => (theme.knobs.talk === 'trig' ? trig() : fir
 export const atHome = state => talkTo(state) + (state.media && state.media.playing ? phones(state.theme.knobs.talk === 'trig' ? 10 : 0) : '');
 
 /** `refusal` is why the app couldn't do what was tapped. */
-export function show({ media, warnings }, refusal) {
+export function show({ media, warnings, phone }, refusal) {
+  $('battery').innerHTML = `${car.icon(phone.charging ? 'charging' : 'battery')}${phone.battery}%`;
+  $('battery').toggleAttribute('data-low', phone.battery <= 20);
   const news = refusal || warnings.join(' ');
   $('notice').textContent = news;
   $('notice').hidden = !news;

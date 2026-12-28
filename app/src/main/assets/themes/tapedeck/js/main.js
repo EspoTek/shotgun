@@ -42,6 +42,10 @@ function display(state, scene, { tube, big, turn = '', icon = null }) {
   picture(by('source'), icon);
   if (changed('sign', tube)) by('sign').innerHTML = tube === 'warn' ? car.icon('warning') : '';
 
+  const { battery, charging } = state.phone;
+  by('battery').toggleAttribute('data-low', battery <= 20);
+  if (changed('plug', charging)) by('plug').innerHTML = car.icon(charging ? 'charging' : 'battery');
+
   // Each field is drawn again only when it has something else to say, or looks different.
   const { display: colour, dimmer } = state.theme.knobs, { phase } = state.voice;
   const upright = innerHeight > innerWidth, phone = upright && innerHeight >= 600;
@@ -55,6 +59,7 @@ function display(state, scene, { tube, big, turn = '', icon = null }) {
   if (changed('warm', [scene, phase]) && !car.still) by('tube').animate({ opacity: [.4, 1] }, 160);
   const centre = scene === 'alarm' || (upright && !state.media);
   field('clock', car.time(), (el, value) => clock(el, value, centre));
+  field('charge', `${battery}%`, (el, value) => write(el, value, { least: 20 }));
   field('turn', turn, (el, value) => write(el, value, { least: 20 }));
   // As big as it goes, but a title is no bigger than the time, and while words keep coming in they start at a size that has room for more of them.
   const rows = scene === 'home' && tube === 'time' ? 2 : scene === 'listen' ? (upright ? 4 : 3) : 1;

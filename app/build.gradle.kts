@@ -90,6 +90,8 @@ dependencies {
     implementation(libs.androidx.media)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    // Finds whole playlists on YouTube. See router/Playlists.kt.
+    implementation(libs.newpipe.extractor)
     // Runs the one class that gives Gemini the driver's words with the rights adb has. See router/VoiceFeed.kt.
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)

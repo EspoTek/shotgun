@@ -96,17 +96,17 @@ html[data-ask=sheets]:has(.stop) #spot { display: none }
   #who { font-size: 2.6rem }
   #who :is(img, svg) { width: 4.8rem; height: 4.8rem }
   #ways { left: 2rem; bottom: 1.8rem }
-  html[data-scene=listening] #spot { --size: 15.6rem; --x: 17rem; --y: 9rem }
+  html[data-scene=listening] #spot { --size: 15.6rem; --x: 50vw; --y: 9rem }
   html[data-scene=listening] #board { top: 24rem; height: 14.8rem }
-  html[data-scene=working] #spot { --size: 20rem; --x: 17rem; --y: 11.8rem }
+  html[data-scene=working] #spot { --size: 20rem; --x: 50vw; --y: 11.8rem }
 
   html[data-scene=speaking] #board { top: 2rem; height: 24rem }
-  #picture .pencil { --x: 14rem; --y: 28rem; --lean: 40deg }
-  html[data-noted][data-scene=speaking] #spot { --size: 18rem; --x: 23.4rem; --y: 30rem }
-  html[data-noted] #picture .pencil { --x: 22.6rem; --y: 34.4rem; --lean: 56deg }
+  #picture .pencil { --x: calc(50vw - 3rem); --y: 28rem; --lean: 40deg }
+  html[data-noted][data-scene=speaking] #spot { --size: 18rem; --x: calc(100vw - 10.6rem); --y: 30rem }
+  html[data-noted] #picture .pencil { --x: calc(100vw - 11.4rem); --y: 34.4rem; --lean: 56deg }
   html[data-noted][data-scene=speaking] #board { height: 17rem }
 
-  html[data-scene=done] #spot { --size: 12.4rem; --x: 21rem; --y: 35rem }
+  html[data-scene=done] #spot { --size: 12.4rem; --x: calc(50vw + 4rem); --y: 35rem }
   html[data-scene=done] #board { top: 2rem; height: 20rem }
   html[data-scene=failed] #board { top: 2rem; height: 23rem }
   html[data-scene=failed] #picture { --y: 28rem }
@@ -115,7 +115,7 @@ html[data-ask=sheets]:has(.stop) #spot { display: none }
   html[data-scene=failed] #ways { right: 2rem }
   html[data-scene=failed] #ways .plate { flex: 1; padding: 0 }
   html[data-scene=failed] #ways .solid { flex: 1.9 }
-  html[data-scene=alarm] #spot { --size: 23rem; --x: 17rem; --y: 13rem }
+  html[data-scene=alarm] #spot { --size: 23rem; --x: 50vw; --y: 13rem }
   html[data-scene=alarm] :is(#board, #ways) { left: 2rem }
   html[data-scene=alarm] #board { top: 26rem; height: 9rem }
   html[data-scene=alarm] #words p { text-align: center }
@@ -128,9 +128,9 @@ html[data-ask=sheets]:has(.stop) #spot { display: none }
   .finger { font-size: 5rem }
   .finger svg { width: 4.4rem; height: 4.4rem }
   html[data-ask] #picture { display: none }
-  html[data-scene=listening][data-ask] #spot { --size: 8.8rem; --x: 27.4rem; --y: 5.8rem }
+  html[data-scene=listening][data-ask] #spot { --size: 8.8rem; --x: calc(100vw - 6.6rem); --y: 5.8rem }
   html[data-ask=sheets] #answers { height: 29.4rem }
-  html[data-ask=sheets] { --wide: 20rem }
+  html[data-ask=sheets] { --wide: calc(100vw - 14.4rem) }
   html[data-ask=sheets] #board { height: 18rem }
   html[data-ask=sheets] #ways { flex-direction: column; bottom: 30.6rem }
   html[data-ask=sheets] #ways .plate { width: 10.6rem; padding: 0; font-size: 2.6rem }

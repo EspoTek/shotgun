@@ -1,6 +1,7 @@
 package com.espotek.shotgun.car
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
@@ -22,7 +23,7 @@ import com.espotek.shotgun.router.takeCall
 import com.espotek.shotgun.stage.Host
 import com.espotek.shotgun.stage.Stage
 import com.espotek.shotgun.voice.Mic
-import kotlinx.coroutines.CompletableDeferred
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,7 +41,7 @@ import net.prototux.aare.auto.AutoView
 import net.prototux.aare.privileged.Privileged
 
 /**
- * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the right. A [SizeButton] on the map
+ * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the left: whoever drives sits on the right. A [SizeButton] on the map
  * has it fill the screen, and makes room for the page again. Main thread only.
  */
 class CarScreen(private val app: App) : CarFront, Host {
@@ -48,7 +49,7 @@ class CarScreen(private val app: App) : CarFront, Host {
     override val mic: Mic = CarMic { car }
 
     /** What there is while it is on a car's screen. */
-    private inner class Shown(val window: Context) {
+    private inner class Shown(val window: Context, val width: Int) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val size = SizeButton(window, onClick = ::swap).also { it.night(isNight) }
         val stage = Stage(window, Surface.CAR, this@CarScreen).also { it.night = isNight }
@@ -56,11 +57,12 @@ class CarScreen(private val app: App) : CarFront, Host {
         /** Black, all round the page: the owner's Pioneer hides a few pixels of the picture at its edges, and doesn't say so. */
         val edge = (EDGE_DP * window.resources.displayMetrics.density).toInt()
 
-        /** How wide the page is with the map beside it: 320 on the owner's car, which leaves 480 for the map. */
-        val beside = window.resources.displayMetrics.widthPixels * 2 / 5
+        /** How wide the page is with the map beside it: 364 on the owner's car, which leaves 548 for the map. */
+        val beside = width * 2 / 5
         var map: AutoView? = null
         var which: MapApp? = null
         var isMapSeen = false
+        var isSelecting = false
 
         /** The map has the page's place too. */
         var isMapWide = false
@@ -96,9 +98,9 @@ class CarScreen(private val app: App) : CarFront, Host {
 
     // --- from the car
 
-    override fun show(window: Context, car: Car): View {
+    override fun show(window: Context, width: Int, car: Car): View {
         this.car = car
-        val now = Shown(window)
+        val now = Shown(window, width)
         shown = now
         now.stage.shown(true)
         arrange(now)
@@ -131,7 +133,7 @@ class CarScreen(private val app: App) : CarFront, Host {
 
     private suspend fun bring(which: MapApp) {
         try {
-            directions(which, null)
+            mapFor(which)
         } catch (e: CantDo) {
             Log.w(TAG, "${which.title} runs, and can't be shown: ${e.message}")
         }
@@ -221,50 +223,68 @@ class CarScreen(private val app: App) : CarFront, Host {
     // --- the map
 
     /**
-     * Starts directions to [place] in [which], here on the car's screen, and comes back once it is there; without a place, those it is showing
-     * already. The phone stays locked, if it is: see [AutoView].
+     * Select the app before sending a destination. Android Auto may still have the previous app on screen.
      */
-    suspend fun directions(which: MapApp, place: String?) {
+    private suspend fun mapFor(which: MapApp, replaceRoute: Boolean = false): AutoView {
         val now = shown ?: throw CantDo("The car isn't connected.")
         if (!Privileged.now()) throw CantDo("Shizuku is off on your phone, so I can't open ${which.title} here.")
-        // Android Auto goes on showing Google Maps, whatever Waze is told on the phone (2026-12-28).
-        if (which == MapApp.WAZE) throw CantDo("Waze doesn't work in the car yet. Ask for Google Maps.")
-        val link = place?.let(which::link)
-        // Or it would only be one more stop on the way. The route may be one from before this car.
-        if (link != null) MapApp.entries.forEach { PhoneAccess.connected.value?.leaveRoute(it.packageName) }
-        now.which = which
-        now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
-        now.map?.let { map ->
-            link?.let { map.open(which.packageName, it) }
-            return show(map = true)
+        if (which == MapApp.WAZE && app.packageManager.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, which.packageName) != PackageManager.PERMISSION_GRANTED) {
+            throw CantDo("Allow precise location in Waze on your phone first.")
         }
-        val there = CompletableDeferred<AutoView.Is>()
-        val map = newMap(now, there)
-        link?.let { map.open(which.packageName, it) }
+        // Check permissions before abandoning the old route.
+        if (replaceRoute) {
+            stopWaze()
+            PhoneAccess.connected.value?.leaveRoute(MapApp.GOOGLE_MAPS.packageName)
+        }
+        val map = now.map ?: newMap(now)
+        now.isSelecting = map.selected != which.packageName
         show(map = true)
-        when (val outcome = withTimeoutOrNull(MAP_MS) { there.await() }) {
-            AutoView.Is.There -> return
-            else -> {
-                Log.w(TAG, "${which.title}: ${outcome ?: "no answer"}")
-                closeMap()
-                throw CantDo("${which.title} didn't open.")
-            }
+        try {
+            withTimeoutOrNull(MAP_MS) { map.select(which.packageName) }
+                ?: throw IOException("${which.title} didn't open.")
+            now.which = which
+            now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
+            return map
+        } catch (e: IOException) {
+            if (now.which == null && shown?.map === map) closeMap()
+            throw CantDo("I couldn't select ${which.title} in Android Auto.", e)
+        } finally {
+            now.isSelecting = false
+            if (shown === now) arrange(now)
         }
     }
 
-    private fun newMap(now: Shown, there: CompletableDeferred<AutoView.Is>?): AutoView {
+    suspend fun directions(which: MapApp, place: String, choose: suspend (List<String>) -> String) {
+        // End the old trip first so this destination can't be added as a stop.
+        val map = mapFor(which, replaceRoute = true)
+        try {
+            when (which) {
+                MapApp.GOOGLE_MAPS -> map.open(which.packageName, which.link(place))
+                MapApp.WAZE -> {
+                    val choice = choose(map.searchWaze(place))
+                    if (shown?.map !== map) throw CantDo("The car disconnected.")
+                    map.goWaze(choice)
+                }
+            }
+        } catch (e: CantDo) {
+            throw e
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't open ${which.title}", e)
+            throw CantDo(e.message ?: "${which.title} didn't open.", e)
+        }
+    }
+
+    private fun newMap(now: Shown): AutoView {
         lateinit var map: AutoView
-        map = AutoView(now.window, now.window.resources.displayMetrics.widthPixels, isNight) {
-            there?.complete(it)
+        map = AutoView(now.window, now.width, isNight) {
             when (it) {
-                AutoView.Is.There -> Unit
                 AutoView.Is.Black -> again(map)
                 is AutoView.Is.Gone -> mapGone(it)
             }
         }
         now.map = map
         // Under the page. It is there when it isn't seen, too: a new one takes a few seconds.
-        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { rightMargin = if (now.isMapWide) 0 else now.beside })
+        now.root.addView(map, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = if (now.isMapWide) 0 else now.beside })
         return map
     }
 
@@ -274,8 +294,16 @@ class CarScreen(private val app: App) : CarFront, Host {
         Log.w(TAG, "The map is black: another one")
         black.close()
         now.root.removeView(black)
-        val map = newMap(now, there = null)
-        black.pending?.let(map::open)
+        newMap(now)
+        val which = now.which ?: return
+        now.scope.launch {
+            try {
+                val map = mapFor(which)
+                black.pending?.let(map::open)
+            } catch (e: CantDo) {
+                Log.w(TAG, "Couldn't reopen ${which.title}", e)
+            }
+        }
     }
 
     private fun mapGone(how: AutoView.Is.Gone) {
@@ -286,11 +314,30 @@ class CarScreen(private val app: App) : CarFront, Host {
     /** The one there is, seen or not. */
     val mapApp get() = shown?.which
 
+    private suspend fun stopWaze() {
+        try {
+            shown?.map?.stopWaze()
+        } catch (e: IOException) {
+            throw CantDo("I couldn't stop Waze. End the route in Waze first.", e)
+        }
+    }
+
+    /** The map closes whatever Waze does: the driver can't reach the phone to end the route there. */
+    suspend fun endDirections() {
+        try {
+            shown?.map?.stopWaze()
+        } catch (e: IOException) {
+            throw CantDo("The map is closed, but Waze may still be giving directions.", e)
+        } finally {
+            closeMap()
+        }
+    }
+
     /** Only when the driver says so: it stays when they have arrived, and when they have left the route. */
-    fun closeMap() {
+    private fun closeMap() {
         val now = shown ?: return
         val map = now.map ?: return
-        val which = now.which!!
+        val which = now.which
         now.map = null
         now.which = null
         now.isMapWide = false
@@ -299,7 +346,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         map.visibility = View.INVISIBLE
         // Not now.scope: when the car goes meanwhile, the app has to end all the same.
         app.scope.launch {
-            PhoneAccess.connected.value?.leaveRoute(which.packageName)
+            if (which == MapApp.GOOGLE_MAPS) PhoneAccess.connected.value?.leaveRoute(which.packageName)
             map.close()
             now.root.removeView(map)
         }
@@ -320,23 +367,24 @@ class CarScreen(private val app: App) : CarFront, Host {
     }
 
     private fun arrange(now: Shown) {
-        val isBeside = now.isMapSeen && !now.isChoosing
+        // Leave the launcher underneath the page while choosing an app. Its touches and icons are private to Shotgun.
+        val isBeside = now.isMapSeen && !now.isChoosing && !now.isSelecting
         val isWide = isBeside && now.isMapWide
         // While somebody speaks the page lies over the map. The map keeps its size: it takes a second or two to get used to another.
         now.stage.visibility = if (isWide && !now.isTalking) View.INVISIBLE else View.VISIBLE
         now.map?.let { map ->
             val margins = map.layoutParams as FrameLayout.LayoutParams
-            val right = if (now.isMapWide) 0 else now.beside
-            if (margins.rightMargin != right) map.layoutParams = margins.apply { rightMargin = right }
+            val left = if (now.isMapWide) 0 else now.beside
+            if (margins.leftMargin != left) map.layoutParams = margins.apply { leftMargin = left }
         }
         now.stage.isBesideMap = isBeside
         // Next to the map there is no edge of the screen on that side.
-        now.stage.setPadding(if (isBeside) 0 else now.edge, now.edge, now.edge, now.edge)
-        now.stage.layoutParams = FrameLayout.LayoutParams(if (isBeside) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END)
+        now.stage.setPadding(now.edge, now.edge, if (isBeside) 0 else now.edge, now.edge)
+        now.stage.layoutParams = FrameLayout.LayoutParams(if (isBeside) now.beside else FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START)
         // Not gone: its surface would go with it, and the map would start again.
-        now.map?.visibility = if (isBeside) View.VISIBLE else View.INVISIBLE
+        now.map?.visibility = if (isBeside || now.isSelecting) View.VISIBLE else View.INVISIBLE
         now.size.visibility = if (isBeside) View.VISIBLE else View.GONE
-        now.size.place(isWide, now.beside)
+        now.size.place(isWide, now.which == MapApp.WAZE)
     }
 
     private companion object {
@@ -348,7 +396,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         const val A_FEW = 2
 
         /** Shizuku starts a process for it, and the map app has to start too. */
-        const val MAP_MS = 20_000L
+        const val MAP_MS = 25_000L
 
         const val DROPPED_MS = 5 * 60_000L
     }

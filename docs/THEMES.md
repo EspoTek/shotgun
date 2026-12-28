@@ -187,7 +187,7 @@ The script also fills in ordinary HTML, so a theme can be only a page and a styl
 
 `mic music message navigate bible note thread gemini alarm theme play pause next previous close check
 warning home settings heart star phone car battery charging search clock sun moon party map photo video
-people coffee` and every `kind` a command has. An unknown name gives `star`.
+people coffee` and every `kind` a command has. An unknown name gives `star`. `battery` has as many bars as the phone's battery is full: draw it again when that changes.
 
 An app's own icon (`appIcon`) is its real one, taken from the phone. Show it unaltered, never a drawing of it.
 
@@ -195,15 +195,17 @@ An app's own icon (`appIcon`) is its real one, taken from the phone. Show it una
 
 The driver has a button on the wheel and says what they want, so the screen is for a glance. Most of what could be on it is in the way (the owner, 2026-12-28). Leave things out before making them smaller.
 
-**At home**, on the whole screen and beside the map, there is this and nothing else:
+**At home** there is this and nothing else:
 
 1. The button to talk, by far the largest thing.
-2. The time.
+2. The time, and small beside or under it how full the phone's battery is (`phone.battery`, with the icon `battery`, or `charging` while it is): without a cable it runs down on a drive (the owner, 2026-12-28).
+   At 20 or less it is in the theme's colour for trouble.
 3. If there is something to play: its title, and one button to play or pause it.
 4. One quiet button, "More".
 
-That is three buttons at most. Behind More, one tap away and with room to be large, is the rest: the playlists first (`say: 'show my playlists'`), the owner's `shortcuts`, the song with its artist, previous
-and next, what was asked for before, and the other themes. Not at home: greetings, the date, the artist, the player's icon, how far the song is, the battery, hints and slogans.
+That is three buttons at most. **Beside the map** in the car, where the page stays for a whole drive, previous and next stand on either side of play and pause, so there it is five (the owner, in the car, 2026-12-28):
+`surface` is `car` and the page is higher than it is wide. Behind More, one tap away and with room to be large, is the rest: the playlists first (`say: 'show my playlists'`), the owner's `shortcuts`, the song with its artist, previous
+and next, what was asked for before, and the other themes. Not at home: greetings, the date, the artist, the player's icon, how far the song is, hints and slogans.
 
 **While something is asked for**, one thing is said, large: the driver's words while they talk, then `text`. With it goes whose app it is (its icon with `command.label`, small) and the buttons that this
 moment needs: the options, and at most two more. Not the time, not what was said a second time in quotation marks, no second line with a joke in it, no lamps and labels for what isn't happening now.
@@ -230,10 +232,10 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 
 ## What it has to cope with
 
-- **The car.** 776 × 456 at one pixel to a CSS pixel on the owner's Pioneer, whose screen is 800 × 480: the app keeps a black edge of 12 round the page, because a car can hide a little of the picture. A small, coarse screen at arm's length.
+- **The car.** 888 × 456 on the owner's Pioneer: its 800 × 480 pixels are 14% wider than they are high, so the app makes the page 912 wide and squeezes it, and a circle is one. It keeps a black edge of 12 round the page, because a car can hide a little of the picture. A small, coarse screen at arm's length.
   Nothing that matters under 22 px, what matters most over 40 px. Buttons at least 76 × 76 px with 12 px between them.
   Other cars are wider and finer: 1280 × 720 at 1 to 1.5. Lay out with grid, flex, `vh`/`vw` and `clamp()`, not fixed pixels.
-- **Beside the map.** While there are directions the page has only the right of the screen: 308 × 456 on the owner's car. It is the same page, so it has to lay itself out again on `resize`,
+- **Beside the map.** While there are directions the page has only the left of the screen: 352 × 456 on the owner's car. It is the same page, so it has to lay itself out again on `resize`,
   and `nav` is null, because the map is right there. This is what is seen for most of a drive: talking and the music come first.
 - **The phone.** Upright, about 393 × 851, with a status bar over the top: keep clear with `env(safe-area-inset-top)`.
 - **Someone is driving.** One glance has to say what is going on, so each phase looks different from across the

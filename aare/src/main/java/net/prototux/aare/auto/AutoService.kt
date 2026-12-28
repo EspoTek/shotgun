@@ -30,6 +30,7 @@ class AutoService(private val context: Context) : IAuto.Stub() {
 
     override fun start(): String? = try {
         val from = SystemClock.elapsedRealtime()
+        isOn = true
         run("pm", "enable", AUTO)
         // It takes one car, once, and is left in pieces when that one went badly: from the beginning, then.
         run("am", "force-stop", AUTO)
@@ -51,23 +52,50 @@ class AutoService(private val context: Context) : IAuto.Stub() {
         "Android Auto didn't start: $e"
     }
 
+    /** Before it is, and until it is off for certain: a start that fails halfway leaves it on. */
+    private var isOn = false
+
     /** It stays for as long as there is a map: Android Auto still says something on it afterwards, and Android's own SystemUI crashes when it is gone by then. */
     private var hidden: HiddenDisplay? = null
+
+    private fun openWaze(): Int {
+        val display = checkNotNull(hidden).id
+        // Open search without giving Waze a destination link. It drops links when the phone is locked.
+        run("am", "start", "--display", "$display", "-a", "android.intent.action.VIEW", "-p", WAZE_PACKAGE, "-d", "https://waze.com/ul")
+        return display
+    }
+
+    @Synchronized
+    override fun searchWaze(query: String): Array<String> {
+        val display = openWaze()
+        return withEyes { Waze(it, display).search(query) }
+    }
+
+    @Synchronized
+    override fun goWaze(destination: String) = withEyes { Waze(it, checkNotNull(hidden).id).go(destination) }
+
+    @Synchronized
+    override fun stopWaze() {
+        val display = openWaze()
+        withEyes { Waze(it, display).stop() }
+    }
 
     private fun hide() {
         hidden?.close()
         hidden = null
     }
 
+    @Synchronized
     override fun stop() {
         hide()
         run("am", "force-stop", AUTO)
         run("pm", "disable-user", AUTO)
+        isOn = false
     }
 
     /** The app is gone, and may have crashed with a map up. */
     override fun destroy() {
-        if (hidden != null) stop()
+        if (isOn) stop()
         exitProcess(0)
     }
 
@@ -85,15 +113,15 @@ class AutoService(private val context: Context) : IAuto.Stub() {
     }
 
     /** Reads what is on the displays, and presses it, as the tools for testing apps do. */
-    private fun withEyes(use: (UiAutomation) -> Unit) {
+    private fun <T> withEyes(use: (UiAutomation) -> T): T {
         HiddenApi.exempt("Landroid/app/UiAutomation")
         val thread = HandlerThread("eyes").apply { start() }
         val connection = Class.forName("android.app.UiAutomationConnection").getDeclaredConstructor().newInstance()
         val eyes = UiAutomation::class.java.getDeclaredConstructor(Looper::class.java, Class.forName("android.app.IUiAutomationConnection")).apply { isAccessible = true }.newInstance(thread.looper, connection)
         UiAutomation::class.java.getDeclaredMethod("connect", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(eyes, UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         try {
-            eyes.serviceInfo = eyes.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
-            use(eyes)
+            eyes.serviceInfo = eyes.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
+            return use(eyes)
         } finally {
             UiAutomation::class.java.getDeclaredMethod("disconnect").apply { isAccessible = true }.invoke(eyes)
             thread.quitSafely()
@@ -121,8 +149,6 @@ class AutoService(private val context: Context) : IAuto.Stub() {
         if (switch.isChecked) press(line, text)
     }
 
-    private fun AccessibilityNodeInfo.find(isIt: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? =
-        if (isIt(this)) this else (0 until childCount).firstNotNullOfOrNull { getChild(it)?.find(isIt) }
 
     private class HiddenDisplay(context: Context) {
         private val nobody = ImageReader.newInstance(WIDTH, HEIGHT, PixelFormat.RGBA_8888, 2)

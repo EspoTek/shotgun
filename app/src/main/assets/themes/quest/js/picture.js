@@ -35,6 +35,14 @@ const SIGNS = {
   pause: (p, x, y, ink, s) => { for (const at of [-7, 2]) p.rect(x + at * s, y - 8 * s, 5 * s, 16 * s, ink); },
   next: (p, x, y, ink, s) => { for (const at of [-9, -1]) p.shape([x + at * s, y - 7 * s, x + (at + 9) * s, y, x + at * s, y + 7 * s], ink); p.rect(x + 7 * s, y - 7 * s, 3 * s, 14 * s, ink); },
   previous: (p, x, y, ink, s) => { for (const at of [9, 1]) p.shape([x + at * s, y - 7 * s, x + (at - 9) * s, y, x + at * s, y + 7 * s], ink); p.rect(x - 10 * s, y - 7 * s, 3 * s, 14 * s, ink); },
+  // The phone's battery, as full as it is, and what it shows while it is being filled. Their edge is that of the time next to them.
+  battery: (p, x, y, ink, s, full) => {
+    const high = Math.round(s * 40), wide = Math.round(high * 1.6), left = x - (wide >> 1) - 1, top = y - (high >> 1), back = ink === '&' ? '$' : 'E';
+    p.part(() => { p.rect(left, top, wide, high, ink); p.rect(left + wide, top + 3, 2, high - 6, ink); }, back);
+    p.rect(left + 1, top + 1, wide - 2, high - 2, back);
+    p.rect(left + 2, top + 2, Math.max(1, (wide - 4) * full / 100), high - 4, ink);
+  },
+  charging: (p, x, y, ink, s) => p.light(() => p.part(() => p.shape([4, -20, -13, 3, -2, 3, -5, 20, 13, -4, 2, -4].map((v, i) => (i % 2 ? y : x) + v * s), ink === '&' ? ink : 'y'))),
   onward: (p, x, y, ink) => { for (const side of [-1, 1]) p.limb(x - 3, y + side * 7, x + 4, y, 4, 4, ink); },
   talk: (p, x, y, ink, s) => p.light(() => mic(p, x, y, s)),
 };
@@ -60,16 +68,16 @@ export const draw = (page, scene, how, look) => {
   const seen = what => [...page.querySelectorAll(what)].filter(el => el.offsetParent), one = what => { const [el] = seen(what); return el ? place(el) : null; };
   const boxes = seen('[data-box]').map(el => [place(el), el.dataset.box, el.matches('.pressed'), el.matches('#talk, .say')]);
   // On a key itself a sign is in the middle of its face, which ends above its lower edge.
-  const items = seen('[data-item]').filter(el => el.dataset.item).map(el => [place(el), el.dataset.item, (el.matches('button') ? -2 : 0) + (el.closest('.pressed') ? 2 : 0), el.closest('[data-box=main],[data-box=yes],[data-box=no]') ? '&' : '@']);
+  const items = seen('[data-item]').filter(el => el.dataset.item).map(el => [place(el), el.dataset.item, (el.matches('button') ? -2 : 0) + (el.closest('.pressed') ? 2 : 0), el.closest('[data-box=main],[data-box=yes],[data-box=no],[data-box=name]') ? '&' : el.closest('.quiet') ? '%' : '@', el.dataset.full]);
   const now = JSON.stringify([scene, how, look, boxes, items, paper.w, paper.h]);
   if (now === last) return;
   last = now;
   paper.pixels.fill(0);
   const tag = one('.tag'), mouth = SCENES[scene](paper, { ...how, room: one('.room'), corner: one('#cancel') });
   for (const [box, kind, pressed, isSaid] of boxes) frame(paper, box, kind, { pressed, mouth: isSaid ? mouth : null, clear: tag ? tag.x + tag.w : 0 });
-  for (const [box, name, down, ink] of items) {
+  for (const [box, name, down, ink, full] of items) {
     const x = box.x + Math.round(box.w / 2), y = box.y + Math.round(box.h / 2) + down;
-    if (SIGNS[name]) SIGNS[name](paper, x, y, ink, Math.min(box.w, box.h) / 40); else paper.light(() => paper.rows(ITEMS[name] || ITEMS.star, x - 12, y - 12));
+    if (SIGNS[name]) SIGNS[name](paper, x, y, ink, Math.min(box.w, box.h) / 40, full); else paper.light(() => paper.rows(ITEMS[name] || ITEMS.star, x - 12, y - 12));
   }
   show();
 };

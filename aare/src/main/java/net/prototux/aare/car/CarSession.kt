@@ -127,13 +127,15 @@ class CarSession(
 
     // --- what the car has
 
+    /** Its maker and model, by its own account. */
+    @Volatile private var car = ""
     private var video: VideoChannel? = null
     private var playback: MediaPlaybackChannel? = null
     private var bluetooth: BluetoothChannel? = null
     @Volatile private var mic: MicrophoneChannel? = null
 
     override fun onServiceDiscovery(session: AapSession, response: ServiceDiscoveryResponse): List<ServiceChannel> {
-        val car = AapSession.describe(response).substringBefore(" [").ifBlank { response.displayName }
+        car = AapSession.describe(response).substringBefore(" [").ifBlank { response.displayName }
         val channels = mutableListOf<ServiceChannel>()
         val inputs = mutableListOf<Service>()
         var display = 0
@@ -286,12 +288,20 @@ class CarSession(
         encoder = made
         val dpi = density(config.density)
         DiagLog.add("picture: ${width}x$height at $fps, $dpi dpi (the car says ${config.density})")
-        display = ProjectionDisplay(context, width, height, dpi, made.inputSurface) { front.show(it, this) }
+        display = ProjectionDisplay(context, width, height, dpi, stretch(config), made.inputSurface) { window, wide -> front.show(window, wide, this) }
         layOut(config)
         display!!.show()
         videoWatch.frameAt(SystemClock.elapsedRealtime())
         main.postDelayed(stallCheck, videoWatch.stallCheckMs)
         main.postDelayed(pictureReport, REPORT_MS)
+    }
+
+    /** How many times as wide as they are high the car's pixels are. A car can say so, but the maker's own measurements come first. */
+    private fun stretch(config: VideoConfiguration): Float {
+        val said = config.pixelAspectRatioE4 / 10_000f
+        val known = PIXELS.entries.firstOrNull { it.key in car }?.value ?: said.takeIf { it > 0 } ?: 1f
+        DiagLog.add("picture: pixels ${"%.3f".format(known)} times as wide as high (the car says ${if (said > 0) "%.3f".format(said) else "nothing"})")
+        return known
     }
 
     private fun stopPicture() {
@@ -547,6 +557,9 @@ class CarSession(
     internal companion object {
         private const val TAG = "CarSession"
         private const val REPORT_MS = 30_000L
+
+        /** From the manual of the owner's: 152.4 by 80.208 mm, for 800 by 480. */
+        private val PIXELS = mapOf("DMH-Z5350BT" to (152.4f / 800) / (80.208f / 480))
         private val CALLS = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
         private val H264 = MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
         private val STREAMS = setOf(AudioStreamType.AUDIO_STREAM_MEDIA, AudioStreamType.AUDIO_STREAM_GUIDANCE)

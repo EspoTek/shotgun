@@ -14,7 +14,7 @@
 html { font-size: min(100vw / 70.4, 100dvh / 48); font-family: Routed, sans-serif; font-weight: 700; --heavy: 800; --lead: 1.02 }
 html[data-knob-letters=survey] { font-family: Survey, sans-serif; --heavy: 900; --lead: .98 }
 html[data-knob-letters=engraved] { font-family: Engraved, serif; --heavy: 800; --lead: 1 }
-@media (max-aspect-ratio: 1/1) { html { font-size: calc(100vw / 34) } }       /* beside a map in the car */
+@media (max-aspect-ratio: 1/1) { html { font-size: min(100vw / 34, 100dvh / 50.3) } }     /* beside a map in the car: by the width or the height, whichever is short */
 @media (max-aspect-ratio: 6/10) { html { font-size: calc(100vw / 36) } }      /* a phone */
 
 body { position: fixed; inset: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-size: 2.8rem; line-height: 1.12; user-select: none }

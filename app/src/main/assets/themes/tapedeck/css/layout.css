@@ -10,7 +10,7 @@
 [data-scene=more] #front > #tube { display: none; }
 
 #tube { grid-area: tube; } #answers { grid-area: answers; } #more { grid-area: tube; }
-#settings { grid-area: settings; } #open { grid-area: open; } #toggle { grid-area: toggle; } #cancel { grid-area: cancel; } #talk { grid-area: talk; z-index: 1; }
+#settings { grid-area: settings; } #open { grid-area: open; } #previous { grid-area: previous; } #toggle { grid-area: toggle; } #next { grid-area: next; } #cancel { grid-area: cancel; } #talk { grid-area: talk; z-index: 1; }
 #answers { gap: var(--gap); grid-auto-rows: minmax(76px, 1fr); }
 
 /* Which keys there are in each scene. When something is done there is nothing to press. */
@@ -20,12 +20,13 @@
 [data-scene=more] #front > #more, [data-scene=ask] #front > #answers { display: grid; }
 
 /* Which fields of the display. */
-#tube { display: grid; padding: 20px 26px; column-gap: 24px; row-gap: 20px; }
+/* --small is how high the battery is, and --side how wide a column it needs. */
+#tube { --small: max(28px, 5.500vh); --side: calc(var(--small) * 4.200); display: grid; padding: 20px 26px; column-gap: 24px; row-gap: 20px; }
 #tube > * { min-width: 0; min-height: 0; }
-#tube > :is(#side, #clock, #turn, #deck) { display: none; }
-#side { grid-area: side; } #clock { grid-area: clock; } #turn { grid-area: turn; } #words { grid-area: words; } #deck { grid-area: deck; }
+#tube > :is(#side, #clock, #battery, #turn, #deck) { display: none; }
+#side { grid-area: side; } #clock { grid-area: clock; } #battery { grid-area: battery; } #turn { grid-area: turn; } #words { grid-area: words; } #deck { grid-area: deck; }
 :is([data-tube=time], [data-tube=nav], [data-tube=warn], [data-tube=alarm]) #tube > #clock, [data-tube=nav] #tube > #turn { display: block; }
-:is([data-tube=time], [data-tube=tell]:not([data-long])) #tube > #deck, [data-tube=warn] #tube > #side, :is([data-tube=nav], [data-tube=listen], [data-tube=ask]) #tube > #side:has(#source:not([hidden])) { display: grid; }
+:is([data-tube=time], [data-tube=tell]:not([data-long])) #tube > #deck, [data-tube=warn] #tube > #side, :is([data-tube=time], [data-tube=nav], [data-tube=warn]) #tube > #battery, :is([data-tube=nav], [data-tube=listen], [data-tube=ask]) #tube > #side:has(#source:not([hidden])) { display: grid; }
 [data-tube=time][data-media=none] #tube > #words { display: none; }
 
 /* --- the car, and anything else that is wider than it is high */
@@ -41,22 +42,26 @@
 [data-scene=ask][data-many] #front { grid-template-rows: round(25vh, 1px) minmax(0, 1fr); }
 [data-scene=alarm] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' var(--keys) / minmax(0, 1fr); }
 
-[data-tube=time] #tube { grid-template: 'clock deck' 43% 'words deck' minmax(0, 1fr) / minmax(0, 1fr) 45%; }
-[data-tube=time][data-media=none] #tube { grid-template: 'clock deck' minmax(0, 1fr) / minmax(0, 1fr) 45%; }
-[data-tube=nav] #tube { grid-template: 'side turn clock' 40% 'words words words' minmax(0, 1fr) / auto minmax(0, 1fr) 15%; }
-[data-tube=warn] #tube { grid-template: 'side words' minmax(0, 1fr) 'clock words' minmax(0, 1fr) / 15% minmax(0, 1fr); }
+[data-tube=time] #tube { grid-template: 'clock battery deck' 43% 'words words deck' minmax(0, 1fr) / 45vh minmax(0, 1fr) 45%; }
+[data-tube=time][data-media=none] #tube { grid-template: 'clock deck' minmax(0, 1fr) 'battery deck' var(--small) / minmax(0, 1fr) 45%; }
+[data-tube=nav] #tube { grid-template: 'side turn clock' 10vh 'side turn battery' var(--small) 'words words words' minmax(0, 1fr) / auto minmax(0, 1fr) var(--side); row-gap: 10px; }
+[data-tube=warn] #tube { grid-template: 'side words' minmax(0, 1fr) 'clock words' 10vh 'battery words' var(--small) / var(--side) minmax(0, 1fr); row-gap: 10px; }
 :is([data-tube=listen], [data-tube=ask]) #tube { grid-template: 'side words' minmax(0, 1fr) / auto minmax(0, 1fr); }
 :is([data-tube=listen], [data-tube=ask]) #tube:has(#source[hidden]) { grid-template: 'words' minmax(0, 1fr) / minmax(0, 1fr); }
 [data-tube=tell] #tube { grid-template: 'words deck' minmax(0, 1fr) / minmax(0, 1fr) 46%; }
 [data-tube=tell][data-long] #tube { grid-template: 'words' minmax(0, 1fr) / minmax(0, 1fr); }
 [data-tube=alarm] #tube { grid-template: 'clock' minmax(0, 1fr) 'words' 30% / minmax(0, 1fr); }
 
-/* --- narrow and high: beside the map in the car, and the phone. The keys are on two rows, the red one the whole width. */
+/* --- narrow and high: beside the map in the car, and the phone. The keys are on two rows, the red one below. */
 
 @media (max-aspect-ratio: 1) {
   #front { --pad: 10px; --gap: 10px; --keys: 116px; }
-  [data-scene=home] #front { grid-template: 'tube tube' minmax(0, 1fr) 'open toggle' 78px 'talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr); }
-  [data-scene=home][data-media=none] #front { grid-template: 'tube' minmax(0, 1fr) 'open' 78px 'talk' var(--keys) / minmax(0, 1fr); }
+  /* Beside the map it stays for a whole drive, so there the song has all three of its keys. */
+  [data-surface=car][data-scene=home]:not([data-media=none]) #front > :is(#previous, #next), [data-surface=phone][data-scene=home] #front > #settings { display: block; }
+  [data-surface=car][data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'previous toggle next' 78px 'open talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  [data-surface=car][data-scene=home][data-media=none] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'open talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  [data-surface=phone][data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'settings open toggle' 92px 'talk talk talk' var(--keys) / 84px minmax(0, 1fr) minmax(0, 1fr); }
+  [data-surface=phone][data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'settings open' 92px 'talk talk' var(--keys) / 84px minmax(0, 1fr); }
   [data-scene=listen] #front { grid-template: 'tube tube' minmax(0, 1fr) 'cancel talk' var(--keys) / 36% minmax(0, 1fr); }
   [data-scene=tell] #front { grid-template: 'tube' minmax(0, 1fr) 'cancel' 84px / minmax(0, 1fr); }
   [data-scene=tell][data-phase=failed] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' 100px / minmax(0, 1fr); }
@@ -64,12 +69,14 @@
   [data-scene=ask][data-out] #front { grid-template: 'tube' 82px 'answers' minmax(0, 1fr) 'cancel' 76px / minmax(0, 1fr); }
   [data-scene=alarm] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' 34vh / minmax(0, 1fr); }
 
-  #tube { padding: 16px; column-gap: 14px; row-gap: 14px; }
+  #tube { --small: 28px; padding: 16px; column-gap: 14px; row-gap: 14px; }
   #source, #sign svg { width: 52px; height: 52px; }
-  [data-tube=time] #tube { grid-template: 'clock deck' 42% 'words words' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
-  [data-tube=time][data-media=none] #tube { grid-template: 'clock' minmax(0, 1fr) 'deck' minmax(0, 1.2fr) / minmax(0, 1fr); }
-  [data-tube=nav] #tube { grid-template: 'side turn' 60px 'words words' minmax(0, 1fr) 'clock clock' 44px / auto minmax(0, 1fr); }
-  [data-tube=warn] #tube { grid-template: 'side clock' 52px 'words words' minmax(0, 1fr) / auto minmax(0, 1fr); }
+  [data-tube=time] #tube { grid-template: 'clock deck' 58px 'battery deck' var(--small) 'words words' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; }
+  [data-tube=time][data-media=none] #tube { grid-template: 'clock' minmax(0, 1fr) 'battery' var(--small) 'deck' minmax(0, 1.2fr) / minmax(0, 1fr); }
+  [data-tube=time][data-media=none] #battery { justify-self: center; }
+  [data-tube=nav] #tube { grid-template: 'side turn turn' 60px 'words words words' minmax(0, 1fr) 'clock clock battery' 44px / auto minmax(0, 1fr) var(--side); }
+  [data-tube=warn] #tube { grid-template: 'side clock battery' 52px 'words words words' minmax(0, 1fr) / auto minmax(0, 1fr) var(--side); }
+  [data-tube=warn] #battery { align-self: center; }
   :is([data-tube=listen], [data-tube=ask]) #tube { grid-template: 'side' 52px 'words' minmax(0, 1fr) / minmax(0, 1fr); }
   #side { place-content: center start; }
   [data-tube=ask][data-out] #tube > #side:has(#source) { display: none; }
@@ -81,14 +88,11 @@
 
 @media (max-aspect-ratio: 1) and (min-height: 600px) {
   #front { --pad: 14px; --gap: 14px; --keys: 170px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-  [data-scene=home] #front > #settings { display: block; }
-  [data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'settings open toggle' 92px 'talk talk talk' var(--keys) / 84px minmax(0, 1fr) minmax(0, 1fr); }
-  [data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'settings open' 92px 'talk talk' var(--keys) / 84px minmax(0, 1fr); }
   [data-scene=tell] #front { grid-template-rows: minmax(0, 1fr) 110px; }
   [data-scene=tell][data-phase=failed] #front { grid-template-rows: minmax(0, 1fr) var(--keys); }
   [data-scene=ask][data-out] #front { grid-template-rows: minmax(0, 1fr) 380px 84px; }
   [data-scene=ask][data-many] #front { grid-template-rows: 160px minmax(0, 1fr) 84px; }
-  #tube { padding: 24px; row-gap: 20px; }
-  [data-tube=time] #tube { grid-template: 'clock' 110px 'words' minmax(0, 1fr) 'deck' minmax(0, 1.5fr) / minmax(0, 1fr); }
-  [data-tube=nav] #tube { grid-template: 'side turn' 80px 'words words' minmax(0, 1fr) 'clock clock' 64px / auto minmax(0, 1fr); }
+  #tube { --small: 32px; padding: 24px; row-gap: 20px; }
+  [data-tube=time] #tube { grid-template: 'clock' 110px 'battery' var(--small) 'words' minmax(0, 1fr) 'deck' minmax(0, 1.5fr) / minmax(0, 1fr); row-gap: 18px; }
+  [data-tube=nav] #tube { grid-template: 'side turn turn' 80px 'words words words' minmax(0, 1fr) 'clock clock battery' 64px / auto minmax(0, 1fr) var(--side); row-gap: 20px; }
 }

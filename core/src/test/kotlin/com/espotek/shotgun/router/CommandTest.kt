@@ -11,6 +11,7 @@ import com.espotek.shotgun.router.Command.Play
 import com.espotek.shotgun.router.Command.StopAlarm
 import com.espotek.shotgun.router.Command.Call
 import com.espotek.shotgun.router.Command.Help
+import com.espotek.shotgun.router.Command.FindPlaylist
 import com.espotek.shotgun.router.Command.Playlist
 import com.espotek.shotgun.router.Command.Unknown
 import com.espotek.shotgun.router.Command.Videos
@@ -259,6 +260,17 @@ class CommandTest {
         "play playlist road trip" to Playlist("road trip", pick = false),
         "put on the playlist called road trip" to Playlist("road trip", pick = false),
         "play playlisted" to Play("playlisted"),
+        "search for full playlists" to FindPlaylist(""),
+        "search playlists" to FindPlaylist(""),
+        "search playlists for christmas carols" to FindPlaylist("christmas carols"),
+        "search for a playlist of 80s road trip songs" to FindPlaylist("80s road trip songs"),
+        "find me a dire straits playlist" to FindPlaylist("dire straits"),
+        "search youtube for hamilton full playlist" to FindPlaylist("hamilton"),
+        "play search playlist horsies" to FindPlaylist("horsies"),
+        "play the full playlist of Hamilton" to FindPlaylist("Hamilton"),
+        "find playlists for road trips on youtube" to FindPlaylist("road trips"),
+        "search for horsies" to Videos("horsies", isChannel = false),
+        "find my playlists" to Unknown,
         "play some jazz" to Play("some jazz"),
     )
 

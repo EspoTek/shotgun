@@ -6,11 +6,12 @@ import android.net.Uri
 import android.provider.Settings
 import com.espotek.shotgun.App
 import com.espotek.shotgun.CantDo
+import net.prototux.aare.auto.WAZE_PACKAGE
 
 val MapApp.packageName
     get() = when (this) {
         MapApp.GOOGLE_MAPS -> "com.google.android.apps.maps"
-        MapApp.WAZE -> "com.waze"
+        MapApp.WAZE -> WAZE_PACKAGE
     }
 
 /** What opens the app with the way to [place]. */
@@ -24,11 +25,11 @@ fun MapApp.link(place: String) = when (this) {
  * Starts turn-by-turn directions: on the car's screen in the car, where the phone can stay locked ([com.espotek.shotgun.car.CarScreen]),
  * and otherwise on the phone, which the owner is holding.
  */
-suspend fun navigate(app: App, to: Command.Navigate) {
+suspend fun navigate(app: App, to: Command.Navigate, choose: suspend (List<String>) -> String) {
     if (app.packageManager.getLaunchIntentForPackage(to.app.packageName) == null) throw CantDo("${to.app.title} isn't installed.")
     // Android silently drops an app that is opened from the background, unless the owner has allowed it.
     if (!Settings.canDrawOverlays(app)) throw CantDo("On your phone, open Shotgun's settings and let it open ${to.app.title}.")
-    if (app.carFront.isThere) return app.carFront.directions(to.app, to.place)
+    if (app.carFront.isThere) return app.carFront.directions(to.app, to.place, choose)
     try {
         app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(to.app.link(to.place))).setPackage(to.app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {

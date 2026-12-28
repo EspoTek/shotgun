@@ -1,4 +1,4 @@
-// Nothing is under way: the time, Shifty, the prompt, which is the microphone, and what is playing or where to turn.
+// Nothing is under way: the time, the phone's battery, Shifty, the prompt, which is the microphone, and what is playing or where to turn.
 import { fit, goes, width, write } from './text.js';
 import { grid } from './grid.js';
 import { h, slot } from './page.js';
@@ -23,7 +23,8 @@ export const home = {
 
     const time = h('p.time.large');
     const perch = h('i.perch');
-    const hero = h('div.hero', {}, time, perch);
+    const battery = h('p.battery');
+    const hero = h('div.hero', {}, h('div.clock', {}, time, battery), perch);
     if (state.warnings.length) {
       page.el.classList.add('warned');
       // Under the time, which gives way when there is little room. Beside the map so does the song: see `song`.
@@ -44,7 +45,8 @@ export const home = {
     let pose = '';
     const settle = (s) => {
       const phones = Boolean(s.media?.playing);
-      const now = `${poseFor(s)} ${phones}`;
+      // Another title can move the prompt he is on.
+      const now = `${poseFor(s)} ${phones} ${perch.getBoundingClientRect().bottom}`;
       if (now === pose) return;
       pose = now;
       shifty.go(perch, poseFor(s), { phones });
@@ -59,7 +61,9 @@ export const home = {
 
     const more = () => h('button.key.more', { tap: openMenu }, h('b', {}, 'more'));
     const update = (s) => {
-      const { media, nav } = s;
+      const { media, nav, phone } = s;
+      battery.classList.toggle('bad', phone.battery <= 20);
+      slot(battery, phone, () => [icon(phone.charging ? 'charging' : 'battery'), h('span', {}, `${phone.battery}%`)]);
       if (nav) slot(foot, nav, () => [directions(nav), more()]);
       else if (media) slot(foot, [media.title, media.artist, media.playing], () => [...song(media), more()]);
       else slot(foot, null, more);
@@ -80,11 +84,16 @@ function song(media) {
   // What is wrong takes two rows of it, beside the map.
   const most = grid.shape === 'car' ? grid.key : grid.shape === 'split' && car.state.warnings.length ? 2 : 4;
   const space = { cols: across(2), rows: most, sizes: [2, 1.5] };
-  const title = h('p.title');
+  const title = h('p.title', { style: { '--rows': most } });
   write(title, goes(media.title, space.cols, most, 2) ? media.title : songOnly(media), space);
+  const key = (what, arg, label, name) => h(`button.key.${what}`, { do: 'media', arg, 'aria-label': label }, icon(name));
+  // Beside the map, where the page stays for a whole drive, the songs before and after it are here too.
+  const skips = car.still && grid.shape !== 'car';
   return [
-    h('button.key.toggle', { do: 'media', arg: 'toggle', 'aria-label': media.playing ? 'Pause' : 'Play' }, icon(media.playing ? 'pause' : 'play')),
     title,
+    skips && key('skip', 'previous', 'Previous', 'previous'),
+    media.playing ? key('toggle', 'toggle', 'Pause', 'pause') : key('toggle', 'toggle', 'Play', 'play'),
+    skips && key('skip', 'next', 'Next', 'next'),
   ];
 }
 

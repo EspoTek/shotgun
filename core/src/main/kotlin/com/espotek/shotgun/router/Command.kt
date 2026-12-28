@@ -6,6 +6,8 @@ sealed interface Command {
     data class Play(val what: String) : Command
     /** The playlist called [name], or one to be chosen: all of it, or with [pick] one thing out of it. */
     data class Playlist(val name: String, val pick: Boolean) : Command
+    /** One to be chosen among all the playlists there are about [of], and then all of it. */
+    data class FindPlaylist(val of: String) : Command
     /** One to be chosen among the videos about [of], or the newest of the channel [of]. */
     data class Videos(val of: String, val isChannel: Boolean) : Command
     /** [to] is a name or a number. [line] is which of their numbers, when that was said. */
@@ -45,7 +47,7 @@ sealed interface Command {
             question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
-            val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: playlist(text) ?: videos(text) ?: play(text)
+            val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: findPlaylist(text) ?: playlist(text) ?: videos(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
             val isDoubtful = theme is SetTheme && theme.among.isEmpty() && theme.called.isNotEmpty()
             val understood = if (isDoubtful) other ?: theme else theme ?: other
@@ -223,6 +225,17 @@ sealed interface Command {
         private fun playlist(text: String): Command? = playlists.firstNotNullOfOrNull { (pick, pattern) ->
             rest(text, pattern)?.let { name -> Playlist(name, pick = pick || name.isEmpty()) }
         }
+
+        private const val LIST = "(?:playlist|play list)s?"
+        private const val WHOLE = "(?: full| whole| entire| complete)?"
+        private const val FINDS = "(?:(?:play|do|run)(?: an?| the)? )?(?:search(?: youtube| new ?pipe)?(?: for)?|find|get|look for|look up)(?: me)?(?: an?| the| some)?$WHOLE"
+        private val anyPlaylists = arrayOf(
+            pattern("$FINDS $LIST(?: (?:for|about|of|with|by|from|called|named))?( .*)?"),
+            pattern("$FINDS (?!my )(.+?)$WHOLE $LIST"),
+            pattern("(?:play|put on|start)(?: me)?(?: an?| the)? (?:full|whole|entire|complete) $LIST(?: (?:for|about|of|with|by|from|called|named))?( .*)?"),
+        )
+
+        private fun findPlaylist(text: String): Command? = rest(text, *anyPlaylists)?.let { FindPlaylist(it.replace(onNewPipe, "")) }
 
         private val channels = arrayOf(
             pattern("(?:play|put on|show|open|browse|list|see|view)(?: me)?(?: the| my)? channel(?: called| named)?( .*)?"),

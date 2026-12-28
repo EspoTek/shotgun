@@ -25,10 +25,13 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
- * The car version of a map, in a view. Google's Android Auto draws it, on this same phone, for a car that this plays ([HeadUnit]). Which map that is, Android Auto
- * knows: the one that was last given a place. Its own strip of buttons is there too, below the map, and cut off.
+ * The car version of a map, in a view. Google's Android Auto draws it, on this same phone, for a car that this plays ([HeadUnit]). [Launcher] chooses the map. Its own strip of buttons is there too, below the map, and cut off.
  * Main thread only.
  */
 @SuppressLint("ViewConstructor") // Never made from a layout file.
@@ -40,8 +43,6 @@ class AutoView(
     private val onChange: (Is) -> Unit,
 ) : TextureView(context) {
     sealed interface Is {
-        data object There : Is
-
         /** There, and black for [BLACK_LOOKS] looks in a row. Android Auto does that at times, and why isn't known: seen twice in some forty tries (2026-12-28). It takes another to get it back. */
         data object Black : Is
 
@@ -52,7 +53,8 @@ class AutoView(
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var car: HeadUnit? = null
     @Volatile private var isClosed = false
-    private var isThere = false
+    private val ready = CompletableDeferred<Unit>()
+    private val isThere get() = ready.isCompleted
 
     /** Where to, until the map is on its way there. */
     private var next: Intent? = null
@@ -60,6 +62,48 @@ class AutoView(
     private var thereAt = 0L
     private var isTouched = false
     private var looksBlack = 0
+
+    var selected: String? = null
+        private set
+    private var active = false
+    @Volatile private var auto: Auto? = null
+
+    suspend fun select(app: String) {
+        ready.await()
+        if (isClosed) throw IOException("Android Auto has closed.")
+        if (selected == app) return
+        selected = null
+        next = null
+        Launcher(this, dpi, strip, ::send).select(app)
+        if (isClosed) throw IOException("Android Auto has closed.")
+        selected = app
+        thereAt = SystemClock.elapsedRealtime()
+        isTouched = false
+    }
+
+    private suspend fun <T> ask(action: (IAuto) -> T) = withContext(Dispatchers.IO) {
+        (auto ?: throw IOException("Android Auto has closed.")).ask(action)
+    }
+
+    suspend fun searchWaze(query: String) = ask { it.searchWaze(query) }.toList()
+
+    suspend fun stopWaze() {
+        if (!active || selected != WAZE_PACKAGE) return
+        ask { it.stopWaze() }
+        waitForRoute(false)
+    }
+
+    suspend fun goWaze(destination: String) {
+        ask { it.goWaze(destination) }
+        waitForRoute(true)
+    }
+
+    private suspend fun waitForRoute(expected: Boolean) {
+        val until = SystemClock.elapsedRealtime() + 8_000
+        while (active != expected && !isClosed && SystemClock.elapsedRealtime() < until) delay(100)
+        if (isClosed) throw IOException("Android Auto has closed.")
+        if (active != expected) throw IOException(if (expected) "Waze didn't start directions." else "Waze didn't stop directions.")
+    }
 
     /** What it was told, and hasn't set off for. */
     val pending get() = next
@@ -88,7 +132,14 @@ class AutoView(
 
             // Pictures may still be on their way to it: it is let go once there are no more.
             override fun onSurfaceTextureDestroyed(texture: SurfaceTexture) = false
-            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+            override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {
+                if (!isClosed && !isThere && hasMap()) {
+                    ready.complete(Unit)
+                    thereAt = SystemClock.elapsedRealtime()
+                    tell()
+                    main.postDelayed(look, LOOK_MS)
+                }
+            }
         }
     }
 
@@ -96,11 +147,15 @@ class AutoView(
         try {
             if (isClosed) return
             val identity = headUnitIdentity(context)
-            Auto(context).use { auto -> drive(auto.connect(), identity, surface, width, height) }
+            Auto(context).use { connected ->
+                auto = connected
+                drive(connected.connect(), identity, surface, width, height)
+            }
         } catch (e: IOException) {
             Log.w(TAG, "No Android Auto", e)
             gone(e.toString())
         } finally {
+            auto = null
             surface.release()
         }
     }
@@ -146,15 +201,8 @@ class AutoView(
     /** The map says whether it is on its way. */
     private fun heard(isOn: Boolean) {
         if (isClosed) return
+        active = isOn
         if (isOn) next = null
-        if (!isThere) {
-            // It speaks for the first time. It would have lost what it was told before.
-            isThere = true
-            thereAt = SystemClock.elapsedRealtime()
-            tell()
-            onChange(Is.There)
-            main.postDelayed(look, LOOK_MS)
-        }
     }
 
     /**
@@ -172,6 +220,15 @@ class AutoView(
             if (looksBlack == BLACK_LOOKS) return onChange(Is.Black)
             main.postDelayed(this, LOOK_MS)
         }
+    }
+
+    /** Waze sends no navigation status when idle. Wait for a picture beyond the small startup logo. */
+    private fun hasMap(): Boolean {
+        // The texture includes the black margins and the taskbar. Sample only the centre of the map.
+        val small = getBitmap(32, 18) ?: return false
+        val count = (0 until 64).count { small.getPixel(12 + it % 8, 4 + it / 8) and 0xffffff != 0 }
+        small.recycle()
+        return count > 40
     }
 
     /** Not dark, as at night: nothing at all. */
@@ -220,6 +277,7 @@ class AutoView(
     /** For good. */
     fun close() {
         isClosed = true
+        ready.complete(Unit)
         main.removeCallbacks(look)
         send {
             leave()

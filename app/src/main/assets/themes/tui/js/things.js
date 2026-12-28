@@ -3,18 +3,18 @@
 // They are a layer of their own, painted over him in the colours of the phosphor. His own pixels stay as they are.
 import { HEIGHT, PAD } from './pose.js';
 
-/** One character per pixel: 'I' the ink, 'W' paper, 'o' what is dark on either. */
-const COLOURS = { I: '--loud', W: '--sheet', o: '--pencil' };
+/** One character per pixel: 'I' the ink, 'i' the same but behind him, 'W' paper, 'o' what is dark on either. */
+const COLOURS = { I: '--loud', i: '--loud', W: '--sheet', o: '--pencil' };
 
 const PHONES = [
   '...IIIIII....',
-  '.II......II..',
-  '.I........I..',
-  '.I........I..',
-  '.I........I..',
-  'III......III.',
-  'III.....IIIII',
-  'II......IIoII',
+  '.ii......II..',
+  '.i........I..',
+  '.i........I..',
+  '.i........I..',
+  'iii......III.',
+  'iii.....IIIII',
+  'ii......IIoII',
   '........IIIII',
   '.........III.',
 ];
@@ -42,10 +42,12 @@ export function paintThings(context, { phones = false, pad = null }, pose) {
     rows.forEach((row, y) =>
       [...row].forEach((p, x) => {
         if (p === '.') return;
+        context.globalCompositeOperation = p === 'i' ? 'destination-over' : 'source-over';
         context.fillStyle = look.getPropertyValue(COLOURS[p]);
         context.fillRect(PAD.left + left + x, PAD.top + top + y, 1, 1);
       }),
     );
   if (phones && !pose.over) put(PHONES, 4, phonesTop(pose));
   if (pad) put(NOTEPAD, ...pad);
+  context.globalCompositeOperation = 'source-over';
 }

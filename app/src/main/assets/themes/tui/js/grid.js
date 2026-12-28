@@ -37,7 +37,7 @@ export function measure(knobs) {
 
   // The icons are 16 pixels each way, and those are whole ones of the screen's too.
   const icon = (cells) => `${(Math.max(1, Math.floor((cells * cw * devicePixelRatio) / 16)) * 16) / devicePixelRatio}px`;
-  const icons = { icon: icon(4), 'icon-large': icon(5.4), 'icon-mic': icon(Math.min(mic - 2, prompt * 2 - 3)) };
+  const icons = { 'icon-small': icon(2.7), icon: icon(4), 'icon-large': icon(5.4), 'icon-mic': icon(Math.min(mic - 2, prompt * 2 - 3)) };
 
   Object.assign(grid, { cw, ch, cols, rows, shape, key, prompt, mic, hero, letter });
   root.dataset.shape = shape;

@@ -20,11 +20,14 @@
   <!-- The map is printed on one canvas for the home screen, and on another for all the rest. -->
   <main id="home">
     <canvas id="country" aria-hidden="true"></canvas>
-    <p id="time" data-time></p>
+    <div id="clock"><p id="time" data-time></p><p id="battery"></p></div>
     <p id="notice" role="alert"></p>
     <button id="settings" data-do="settings" data-show="surface=phone" data-icon="settings" aria-label="Settings"></button>
     <div id="foot">
+      <!-- Back and next are only for beside a map: css/home.css. -->
+      <button class="plate skip" data-show="media && !nav" data-act="media" data-with="previous" data-icon="previous" aria-label="Previous"></button>
       <button id="toggle" class="plate solid" data-show="media && !nav" data-act="media" data-with="toggle"></button>
+      <button class="plate skip" data-show="media && !nav" data-act="media" data-with="next" data-icon="next" aria-label="Next"></button>
       <b id="title" data-show="media && !nav" data-text="media.title"></b>
       <article id="route" data-show="nav"><b data-text="nav.title"></b><p data-text="nav.text"></p></article>
       <button id="unfold" class="plate">More</button>

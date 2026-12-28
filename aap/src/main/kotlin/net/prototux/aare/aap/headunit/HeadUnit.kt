@@ -281,8 +281,9 @@ class HeadUnit(private val transport: Transport, identity: PhoneIdentity, @Volat
 
         /** What Android calls KEYCODE_NAVIGATION in a car: the map. */
         const val KEY_MAP = 65538
+        const val KEY_HOME = 3
         const val KEY_BACK = 4
-        private val KEYS = listOf(3, KEY_BACK, KEY_MAP)
+        private val KEYS = listOf(KEY_HOME, KEY_BACK, KEY_MAP)
         private const val VIDEO = 1
         private const val VOICE = 2
         private const val INPUT = 3

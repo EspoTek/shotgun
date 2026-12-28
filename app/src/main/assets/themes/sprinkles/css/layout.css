@@ -54,15 +54,17 @@ body[data-more] :is(#home, #star) { visibility: hidden; }
 #home { grid-template: 'star top' auto 'star slot' minmax(0, 1fr) / minmax(0, 1fr) calc(340 * var(--u)); gap: var(--gap) calc(24 * var(--u)); }
 #speak { grid-area: star; position: relative; }
 #top { grid-area: top; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: var(--gap); }
-#clock { flex: 1; min-width: 0; min-height: calc(86 * var(--u)); align-content: center; }
+#time { flex: 1; min-width: 0; min-height: calc(86 * var(--u)); align-content: center; }
 /* A warning runs around the buttons, or it would be a column of single words. */
-#top:has(#warning:not([hidden])) { display: block; }
+#top:has(#warning:not([hidden])), #time:has(#warning:not([hidden])) { display: block; align-content: normal; }
 #top:has(#warning:not([hidden])) .bean { float: right; margin: 0 0 calc(6 * var(--u)) var(--gap); }
 .slot { grid-area: slot; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--gap); min-height: 0; }
 .words { height: calc(180 * var(--u)); display: flex; flex-direction: column; justify-content: flex-end; }
+/* Only beside the map: see below. */
+#song .skip { display: none; }
 /* Nothing to play: the time has the place of the song too. */
 #home:not(:has(.slot:not([hidden]))) #top { grid-row: 1 / -1; }
-#home:not(:has(.slot:not([hidden]))) #clock { align-self: stretch; margin-right: calc(-60 * var(--u)); }
+#home:not(:has(.slot:not([hidden]))) #time { align-self: stretch; margin-right: calc(-60 * var(--u)); }
 
 #talk { grid-template: 'star corner' auto 'star say' minmax(0, 1fr) 'star answers' auto / minmax(0, 320fr) minmax(0, 440fr); column-gap: calc(26 * var(--u)); }
 [data-star-place=talk] { grid-area: star; margin: calc(24 * var(--u)) 0 calc(14 * var(--u)); }
@@ -92,6 +94,10 @@ body:is([data-scene=done], [data-scene=alarm]) #bubble { margin: calc(22 * var(-
   .slot .words { flex: 1; min-width: 0; height: calc(130 * var(--u)); justify-content: center; }
   #nav { flex-direction: column; align-items: stretch; }
   #home:not(:has(.slot:not([hidden]))) #top { grid-row: auto; }
+  /* Beside the map, where the page stays for a whole drive: the title, and under it back, play and next. */
+  html[data-surface=car] #song { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8 * var(--u)) calc(14 * var(--u)); }
+  html[data-surface=car] #song .words { grid-column: 1 / -1; height: calc(66 * var(--u)); }
+  html[data-surface=car] #song .skip { display: flex; }
 
   #talk { grid-template: 'corner' auto 'star' minmax(0, 5fr) 'say' minmax(0, 6fr) 'answers' auto / minmax(0, 1fr); }
   [data-star-place=talk] { margin: calc(12 * var(--u)) 0 calc(24 * var(--u)); }
@@ -107,8 +113,9 @@ body:is([data-scene=done], [data-scene=alarm]) #bubble { margin: calc(22 * var(-
 
 @media (max-aspect-ratio: 1/1) and (max-height: 640px) {
   body { --u: clamp(0.9px, min(100vw / 340, 100vh / 480), 1.5px); --edge: calc(12 * var(--u)); }
-  #speak { margin-top: calc(-4 * var(--u)); }
-  .slot .words { height: calc(104 * var(--u)); }
+  /* The star may stand up beside the battery. */
+  #speak { margin-top: calc(-34 * var(--u)); container-type: size; }
+  #home:has(#warning:not([hidden])) #speak { margin-top: calc(-24 * var(--u)); }
   #talk { grid-template-rows: auto minmax(0, 4fr) minmax(0, 5fr) auto; }
   #corner { padding: 0; }
   [data-star-place=talk] { margin-bottom: calc(14 * var(--u)); }

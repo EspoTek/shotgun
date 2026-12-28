@@ -150,7 +150,8 @@
     }
     if (d.icon !== undefined) {
       const name = /[.]/.test(d.icon) ? look(d.icon, item) : d.icon;
-      if (el.__icon !== name) { el.__icon = name; el.innerHTML = name ? icon(name) : ''; }
+      const drawn = name === 'battery' ? name + bars() : name;
+      if (el.__icon !== drawn) { el.__icon = drawn; el.innerHTML = name ? icon(name) : ''; }
     }
     if (d.time !== undefined) set(el, 'textContent', time());
     if (d.date !== undefined) set(el, 'textContent', date());
@@ -201,8 +202,11 @@
 
   // --- what a page is given
 
+  /** How many of the battery's three bars are full. */
+  const bars = () => { const { battery } = state.phone; return battery > 66 ? 3 : battery > 33 ? 2 : battery > 10 ? 1 : 0; };
   const icon = name => {
-    const inside = window.__carIcons[name] || window.__carIcons.star;
+    const full = name === 'battery' ? [64, 104, 144].slice(0, bars()).map(x => `<path d="M${x},104v48a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"/>`).join('') : '';
+    const inside = (window.__carIcons[name] || window.__carIcons.star) + full;
     return `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${inside}</svg>`;
   };
   const time = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: !(state && state.phone.clock24) }).replace(/\s?[ap]\.?m\.?$/i, '');

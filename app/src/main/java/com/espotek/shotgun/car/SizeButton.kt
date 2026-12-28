@@ -29,12 +29,13 @@ internal class SizeButton(context: Context, onClick: () -> Unit) : ImageView(con
         invalidate()
     }
 
-    /** In the corner by the page that is [beside] a small map, and on a wide one above the speed and the maker's name: its turns can be at the top of either side. */
-    fun place(isWide: Boolean, beside: Int) {
+    /** In the corner of a small map that is by the driver, and on a wide one above the speed and the maker's name: its turns can be at the top of either side. */
+    fun place(isWide: Boolean, waze: Boolean) {
         setImageResource(if (isWide) R.drawable.ic_smaller else R.drawable.ic_larger)
         contentDescription = context.getString(if (isWide) R.string.map_smaller else R.string.map_larger)
-        layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or if (isWide) Gravity.START else Gravity.END).apply {
-            setMargins(dp(10), 0, (if (isWide) 0 else beside) + dp(12), dp(if (isWide) 124 else 16))
+        layoutParams = FrameLayout.LayoutParams(dp(56), dp(56),
+            (if (waze) Gravity.CENTER_VERTICAL else Gravity.BOTTOM) or if (isWide) Gravity.START else Gravity.END).apply {
+            setMargins(dp(10), 0, dp(12), if (waze) 0 else dp(if (isWide) 124 else 16))
         }
     }
 }

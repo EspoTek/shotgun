@@ -30,6 +30,8 @@ function colour({ night, theme: { knobs } }, scene, phase) {
   // The button to talk has the colour of what comes next. By day the dot is the dark one of the two, to stand out in the sun.
   set('talk', night ? talking.bright : dark);
   set('on-talk', night ? dark : talking.bright);
+  // What is wrong while nothing else is: the red of what failed at night, and by day the darker one of an alarm, to be read on a bright ground.
+  set('trouble', night ? inks(knobs.palette, 'failed', night).bright : inks(knobs.palette, 'alarm', night).dark);
 }
 
 let minute = 0;

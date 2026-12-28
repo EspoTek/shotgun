@@ -25,6 +25,7 @@
       <div id="side"><img id="source" alt="" hidden><span id="sign" aria-hidden="true"></span></div>
       <!-- Each canvas is one field of the display: js/tube.js. -->
       <canvas id="clock" role="img"></canvas>
+      <div id="battery"><span id="plug" aria-hidden="true"></span><canvas id="charge" role="img"></canvas></div>
       <canvas id="turn" role="img"></canvas>
       <canvas id="words" role="img"></canvas>
       <!-- The cassette, js/tape.js, and the tape that has come out of it when something went wrong, js/tangle.js. -->
@@ -39,7 +40,9 @@
 
     <button class="key" id="settings" data-act="settings" aria-label="Settings"></button>
     <button class="key" id="open" data-act="more" data-with="keys"></button>
+    <button class="key" id="previous" data-act="media" data-with="previous" aria-label="Back one"></button>
     <button class="key" id="toggle" data-act="media" data-with="toggle"></button>
+    <button class="key" id="next" data-act="media" data-with="next" aria-label="Next"></button>
     <button class="key" id="cancel" data-act="cancel"></button>
     <button class="key" id="talk"></button>
   </main>

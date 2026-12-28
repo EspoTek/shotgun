@@ -9,10 +9,11 @@ export const cased = (text, caps, always = false) => tied(caps && (always || tex
 /** The lines as js/fit.js has worked them out, as HTML. The box of each is its ink: the little room a letter has on its left hangs out of it. */
 export function lines(found, face, { drop = 0 } = {}) {
   const px = n => `${n.toFixed(2)}px`;
-  const colon = `<i class="colon" style="margin:0 ${AIR}em">:</i>`;
+  // Its dots are as wide as it is, so what is put between the letters goes beside it, and not into it.
+  const colon = space => `<i class="colon" style="letter-spacing:0;margin:0 calc(${AIR}em + ${px(space)}) 0 ${AIR}em">:</i>`;
   return found.lines.map(({ text, x, y, size, width, weight, space = 0, ink, long }) => {
     const tall = face.cap * size, top = drop + y - tall;
-    const letters = text.split(TIME).map((piece, i) => (i % 2 ? colon : escape(piece))).join('');
+    const letters = text.split(TIME).map((piece, i) => (i % 2 ? colon(space) : escape(piece))).join('');
     return `<span class="line" style="left:${px(ink)};top:${px(top)};width:${px(long)};text-indent:${px(x - ink)};font-size:${px(size)};line-height:${px(tall)};font-stretch:${width.toFixed(2)}%;font-weight:${weight}${space ? `;letter-spacing:${px(space)}` : ''}">${letters}</span>`;
   }).join('');
 }

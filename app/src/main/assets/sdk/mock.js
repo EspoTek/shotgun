@@ -29,7 +29,7 @@ window.shotgunMock = (location, manifest) => {
     nav: null,
     alarm: null,
     message: null,
-    phone: { battery: 81, charging: true, clock24: false },
+    phone: { battery: 65, charging: false, clock24: false },
     warnings: [],
     theme: { id, name: id, knobs: Object.fromEntries(manifest.map(k => [k.id, k.default === undefined ? null : k.default])) },
     themes: [
@@ -85,6 +85,8 @@ window.shotgunMock = (location, manifest) => {
     letter: { message: { app: 'WhatsApp', appIcon: '/_app/com.whatsapp.png', from: 'Mum', text: 'Can you pick up milk on the way home?' } },
     letters: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' }, message: { app: 'Telegram', appIcon: '/_app/org.telegram.messenger.png', from: 'Aunt Philippa in The Whole Extended Family Christmas Lunch', text: 'We’re doing it at ours this year after all, so bring a salad, folding chairs if you have any, and something for the kids to do in the afternoon because the pool is still green and the…' } },
     nav: { nav: { ...MAPS, title: '400 m', text: 'Turn right onto Smith Street' } },
+    low: { phone: { battery: 14, charging: false, clock24: false } },
+    charging: { phone: { battery: 100, charging: true, clock24: false } },
     warning: { warnings: ['Shizuku is off, so there is no sound, no map and no messages in the car.'] },
     long: {
       media: { ...song, title: 'Symphony No. 9 in D minor, Op. 125 "Choral": IV. Presto – Allegro assai (Live at the Philharmonie, 1989)', artist: 'Berliner Philharmoniker, Herbert von Karajan & the Vienna Singverein', art: null },

@@ -12,3 +12,5 @@
   #letter img { width: 5rem; height: 5rem }
   #letter p { grid-column: 1 / -1; margin: 0; font-size: 3.2rem; -webkit-line-clamp: 8 }
 }
+/* The media buttons stay free. */
+@media (min-aspect-ratio: 6/10) and (max-aspect-ratio: 1/1) { #letter p { -webkit-line-clamp: 6 } }

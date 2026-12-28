@@ -8,7 +8,7 @@ html, body { height: 100%; overflow: hidden }
 
 html { --margin: 2rem; --gap: 1.2rem; --dot: 22rem; --word: 12rem; --tall: 8.4rem; --top: max(var(--margin), env(safe-area-inset-top)); --bottom: max(var(--margin), env(safe-area-inset-bottom)) }
 html[data-orient=portrait] { --dot: 23rem; --word: 10rem; --tall: 7.2rem }
-html[data-orient=portrait][data-surface=car] { --dot: 18rem; --tall: 8.4rem }
+html[data-orient=portrait][data-surface=car] { --dot: 17rem; --tall: max(76px, 8rem); --word: calc((100vw - 2 * var(--margin) - 2 * 1.4rem) / 3) }
 
 body { position: relative; background: var(--ground); color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none }
 #poster { position: absolute; inset: var(--top) var(--margin) var(--bottom); display: grid; gap: var(--gap); grid-template: minmax(0, 1fr) / minmax(0, 1fr); z-index: 1; pointer-events: none }
@@ -20,10 +20,12 @@ body { position: relative; background: var(--ground); color: var(--ink); -webkit
 #ways { position: absolute; top: 0; right: 0; display: grid; grid-auto-flow: column; grid-auto-columns: var(--word); gap: 2rem }
 [data-orient=portrait] #ways { inset: auto auto 0 0; width: var(--word); height: var(--dot); grid-auto-flow: row; gap: var(--gap); align-content: end }
 
-/* At home there is a line over everything, and under it, as tall as the dot, the time. */
-[data-scene=home] #poster { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: 2rem }
+/* At home there is a line over everything, and under it the time with the battery, together as tall as the dot. */
+[data-scene=home] #poster { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; gap: 1.6rem 2rem }
 [data-orient=landscape][data-scene=home] #ways { position: static; grid-area: 1 / 2 }
-[data-scene=home] #headline { grid-area: 2 / 1 / auto / -1; align-self: end; height: var(--dot); margin-right: calc(var(--dot) * 1.06 + 2rem) }
+[data-scene=home] #headline { grid-area: 2 / 1 / auto / -1; align-self: end; height: calc(var(--dot) - 2.6rem - 1.6rem); margin-right: calc(var(--dot) * 1.06 + 2rem) }
+#battery { height: 2.6rem }
+[data-orient=landscape] #battery { grid-area: 3 / 1 }
 #line { height: 4.5rem }
 #turn { height: 14rem }
 
@@ -37,8 +39,15 @@ body { position: relative; background: var(--ground); color: var(--ink); -webkit
 [data-orient=portrait] #poster { display: flex; flex-direction: column; gap: 2rem }
 [data-orient=portrait]:is([data-scene=home], [data-scene=listening], [data-scene=working], [data-scene=speaking], [data-scene=failed]) #poster { padding-bottom: calc(var(--dot) + 2.4rem) }
 [data-orient=portrait] #headline { flex: 1 1 0 }
-[data-orient=portrait][data-scene=home] #headline { order: -1; align-self: stretch; margin: 0; height: auto; max-height: 30rem }
-[data-orient=portrait][data-surface=car][data-scene=home] #headline { max-height: 15rem }
+[data-orient=portrait] #battery { order: -1 }
+[data-orient=portrait][data-scene=home] #headline { order: -2; align-self: stretch; margin: 0; height: auto; max-height: 30rem }
+/* Beside the map the three words for the music are a row over the dot, and More is under the first of them. The time gets what is left. */
+[data-orient=portrait][data-surface=car][data-scene=home] #poster { padding: 0; display: grid; grid-template: minmax(0, 15rem) auto minmax(min-content, 1fr) / minmax(0, 1fr) auto; gap: 1.4rem 1.2rem }
+[data-orient=portrait][data-surface=car][data-scene=home] #headline { grid-area: 1 / 1; max-height: none }
+[data-orient=portrait][data-surface=car] #battery { grid-area: 1 / 2 }
+[data-orient=portrait][data-surface=car][data-scene=home] :is(#turn, #notice, #line) { grid-area: 2 / 1 / auto / -1 }
+[data-orient=portrait][data-surface=car][data-scene=home] #ways { position: static; grid-area: 3 / 1 / auto / -1; align-self: end; width: auto; height: auto; grid-template: var(--tall) calc(var(--dot) * 1.055) / repeat(3, var(--word)); gap: 1.2rem 1.4rem }
+[data-orient=portrait][data-surface=car][data-scene=home] #rest { grid-area: 2 / 1; align-self: end }
 
 /* Yes and No: half of what is under the question each, side by side; upright, the one over the other. */
 #answers { position: absolute; inset: 0 }

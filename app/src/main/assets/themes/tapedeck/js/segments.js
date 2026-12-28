@@ -15,7 +15,7 @@ const LETTERS = {
   U: 'bcdef', V: 'efkl', W: 'bcefln', X: 'ikln', Y: 'bfghm', Z: 'adkl',
   0: 'abcdef', 1: 'bck', 2: 'abdegh', 3: 'abcdh', 4: 'bcfgh', 5: 'acdfgh', 6: 'acdefgh', 7: 'abc', 8: 'abcdefgh', 9: 'abcdfgh',
   '-': 'gh', '+': 'ghjm', '=': 'dgh', '/': 'kl', '\\': 'in', '(': 'kn', ')': 'il', '[': 'adef', ']': 'abcd', '<': 'kn', '>': 'il',
-  '*': 'ghikln', _: 'd', '&': 'acdegijn', '?': 'abhm', '!': 'j.', $: 'acdfghjm', '%': 'cfkl', '#': 'bcdghjm', '@': 'abcdehj', ' ': '',
+  '*': 'ghikln', _: 'd', '&': 'acdegijn', '?': 'abhm', '!': 'j.', $: 'acdfghjm', '%': '%', '#': 'bcdghjm', '@': 'abcdehj', ' ': '',
 };
 /** What goes in the gap after a letter, so that it takes no place of its own. */
 const MARKS = { '.': '.', ':': '.:', ',': '.,', ';': '.:,', "'": "'" };
@@ -81,5 +81,8 @@ export function shapes(w, h, t, lean, room) {
   made[':'] = dot(h * .42);
   made[','] = path([[x + r * .2, h + r * .3], [x + r, h + r * .3], [x - r * .1, h + r * 2.6], [x - r, h + r * 2.6]]);
   made["'"] = path([[high - r * .7, 0], [high + r * .9, 0], [high + r * .3, h * .26], [high - r * .8, h * .26]]);
+  // Bars would make it look like ½, so it has a shape of its own: a stroke and two dots.
+  made['%'] = path([[w - t, 0], [w, 0], [t, h], [0, h]]);
+  for (const [px, py] of [[w * .2, h * .2], [w * .8, h * .8]]) { const [cx, cy] = at([px, py]), p = new Path2D(); p.arc(cx, cy, w * .2, 0, 7); made['%'].addPath(p); }
   return made;
 }

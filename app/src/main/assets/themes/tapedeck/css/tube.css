@@ -9,13 +9,14 @@ html {
   --beam: oklch(from var(--knob-display) max(l, .74) min(c, .19) h);
   --lit: color-mix(in oklab, #000, oklch(from var(--beam) calc(l + .06) calc(c * .72) h) var(--bright));
   --glow: oklch(from var(--beam) calc(l - .12) calc(c * 1.1) h / calc(var(--dim) * .9));
+  --trouble: color-mix(in oklab, #000, #ff7f55 var(--bright)); --trouble-glow: rgb(255 50 10 / calc(var(--dim) * .9));
 }
 html[data-night=off] { --lit: oklch(from var(--beam) calc(l + .09) calc(c * .62) h); }
 
 #tube { position: relative; isolation: isolate; border-radius: 8px; overflow: hidden; background: #050808; box-shadow: 0 0 0 1px #0a0b0b, 0 0 0 2px var(--metal-dark), 0 2px 0 2px var(--metal-light); }
 
 /* A canvas is a little bigger than its field, for the glow of what is in it. */
-#tube > canvas { display: block; margin: -10px; width: calc(100% + 20px); height: calc(100% + 20px); }
+#tube > canvas, #charge { display: block; margin: -10px; width: calc(100% + 20px); height: calc(100% + 20px); }
 
 #side { place-content: center; }
 #source, #sign svg { display: block; width: clamp(52px, 13vh, 96px); height: clamp(52px, 13vh, 96px); }
@@ -23,8 +24,13 @@ html[data-night=off] { --lit: oklch(from var(--beam) calc(l + .09) calc(c * .62)
 #sign { display: none; color: color-mix(in oklab, #000, #ffc060 var(--bright)); }
 [data-tube=warn] #sign { display: block; }
 
-/* What went wrong is written in red. */
-[data-phase=failed] #words { --lit: color-mix(in oklab, #000, #ff7f55 var(--bright)); --glow: rgb(255 50 10 / calc(var(--dim) * .9)); }
+/* What went wrong is written in red, and so is a phone that is nearly empty. */
+[data-phase=failed] #words, #battery[data-low] { --lit: var(--trouble); --glow: var(--trouble-glow); }
+
+/* How full the phone is: small, and quieter than the time until it matters. */
+#battery { place-self: end start; display: grid; grid-template: var(--small) / auto calc(var(--small) * 2.700); column-gap: calc(var(--small) * .25); color: var(--lit); }
+#battery:not([data-low]) { opacity: .75; }
+#plug svg { display: block; width: calc(var(--small) * 1.150); height: var(--small); }
 
 /* The driver's turn: red light comes up from the keys. */
 [data-phase=listening] #tube::before { content: ''; position: absolute; z-index: -1; inset: 40% 0 0; opacity: var(--dim); background: radial-gradient(75% 100% at 50% 100%, #d81c0c, #7a100899 45%, #0000 100%); }

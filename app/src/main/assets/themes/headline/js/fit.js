@@ -15,7 +15,7 @@ const EM = 200;      // the size at which everything is measured
 
 /** The colon in a time of day, which gets a little air on both sides, or it would run into a 1. */
 export const TIME = /(?<=\d)(:)(?=\d\d)/;
-export const AIR = .035;     // in ems
+export const AIR = .055;     // in ems
 const pen = document.createElement('canvas').getContext('2d');
 let known = new Map();
 

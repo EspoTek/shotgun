@@ -35,6 +35,7 @@ internal class Errands(private val app: App) {
     suspend fun carryOut(command: Command, talk: Talk): Outcome = when (command) {
         is Command.Play -> talk.play(command.what)
         is Command.Playlist -> talk.playlist(command)
+        is Command.FindPlaylist -> talk.findPlaylist(command.of)
         is Command.Videos -> talk.videos(command)
         is Command.Call -> talk.call(command)
         is Command.Bible -> talk.playBible(command.passage)
@@ -70,15 +71,37 @@ internal class Errands(private val app: App) {
         working("Getting your playlists…")
         val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
         try {
-            val lists = remote.children(MediaRemote.PLAYLISTS).ifEmpty { throw CantDo("There are no playlists in NewPipe.") }
+            val lists = remote.children(MediaRemote.PLAYLISTS)
             val names = lists.map { it.title }
-            val list = lists[picked(said.name, names) ?: choose("Which playlist?", names)]
+            val named = picked(said.name, names)
+            // One that isn't the driver's own is somebody else's.
+            if (named == null && said.name.isNotEmpty()) return findPlaylist(said.name)
+            if (lists.isEmpty()) throw CantDo("There are no playlists in NewPipe.")
+            val list = lists[named ?: choose("Which playlist?", names)]
             asked = asked(Kind.MUSIC, "Playlist", newPipe, list.title)
             working("Opening ${list.title}…")
             val songs = remote.children(list.id).ifEmpty { throw CantDo("There is nothing in ${list.title}.") }
             val song = if (said.pick && songs.size > 1) songs[maxOf(0, choose("Which one?", listOf(ALL_OF_IT) + shortNames(songs)) - 1)] else songs.first()
             working("Finding ${shortened(song.title)}…")
             return Outcome(remote.play(song))
+        } finally {
+            remote.close()
+        }
+    }
+
+    private suspend fun Talk.findPlaylist(said: String): Outcome {
+        asked = asked(Kind.MUSIC, "Playlist", newPipe, said)
+        val of = said.ifEmpty { ask("A playlist of what?") }
+        asked = asked(Kind.MUSIC, "Playlist", newPipe, of)
+        working("Looking for playlists of $of…")
+        val lists = playlistsAbout(of)
+        val list = lists[choose("Which playlist?", shortNames(lists))]
+        asked = asked(Kind.MUSIC, "Playlist", newPipe, list.title)
+        working("Opening ${shortened(list.title)}…")
+        val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
+        try {
+            remote.play(list)
+            return Outcome(list.title)
         } finally {
             remote.close()
         }
@@ -192,14 +215,18 @@ internal class Errands(private val app: App) {
         val to = if (said.place.isEmpty()) said.copy(place = ask("Where to?")) else said
         asked = asked(Kind.NAVIGATE, said.app.title, doer, to.place)
         working("Opening ${said.app.title}…")
-        navigate(app, to)
+        navigate(app, to) { places ->
+            val choice = if (places.size == 1) places.single() else places[choose("Which place?", places)]
+            working("Starting Waze…")
+            choice
+        }
         return Outcome(to.place)
     }
 
-    private fun Talk.closeMap(): Outcome {
+    private suspend fun Talk.closeMap(): Outcome {
         val which = app.carFront.mapApp ?: throw CantDo("There is no map open in the car.")
         asked = asked(Kind.NAVIGATE, which.title, Doer(which.title, which.packageName))
-        app.carFront.closeMap()
+        app.carFront.endDirections()
         return Outcome("Map closed.")
     }
 

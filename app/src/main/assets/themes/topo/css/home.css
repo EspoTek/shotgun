@@ -1,11 +1,16 @@
-/* The home screen: the fire, the time, and at the foot the song, or where to turn, and the way to the rest. */
+/* The home screen: the fire, the time with the phone's battery under it, and at the foot the song, or where to turn, and the way to the rest. */
 
 html:not([data-scene=home]) #home { display: none }
 html[data-scene=home] #spot { --size: 33rem; --x: calc(100vw - 20.6rem); --y: 18.8rem }
-#time { position: absolute; left: 3rem; top: 3.4rem; font-size: 11rem; line-height: .74; font-weight: var(--heavy); letter-spacing: -.02em; white-space: nowrap }
+#clock { position: absolute; left: 3rem; top: 3.4rem; display: grid; justify-items: start; gap: 1.6rem }
+#time { font-size: 11rem; line-height: .74; font-weight: var(--heavy); letter-spacing: -.02em; white-space: nowrap }
+#battery { display: flex; align-items: center; gap: .6rem; font-size: 2.8rem; line-height: 1; color: var(--soft) }
+#battery svg { width: 1.3em; height: 1.3em }
+#battery[data-low] { color: var(--stripe) }
 #foot { position: absolute; left: 2.6rem; right: 2.6rem; bottom: 2.6rem; display: flex; align-items: end; gap: 2rem }
 #toggle { width: 11rem; height: 9.6rem; padding: 0 }
 #toggle svg { width: 5.6rem; height: 5.6rem }
+.skip { display: none }
 #title { flex: 1; min-width: 0; align-self: center; font-size: 4.2rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #route { flex: 1; min-width: 0; padding-left: .4rem }
 #route b { font-size: 8rem; line-height: 1 }
@@ -15,31 +20,44 @@ html[data-scene=home] #spot { --size: 33rem; --x: calc(100vw - 20.6rem); --y: 18
 #settings svg { width: 4.2rem; height: 4.2rem }
 
 /* What is wrong, or why the app couldn't do what was tapped. */
-#notice { position: absolute; left: 3rem; top: 14.6rem; width: 34rem; padding-left: 1.8rem; border-left: .8rem solid var(--flame); font-size: 2.8rem; line-height: 1.16; max-height: calc(5 * 1.16em); overflow: hidden }
+#notice { position: absolute; left: 3rem; top: 18rem; width: calc(100vw - 46rem); padding-left: 1.8rem; border-left: .8rem solid var(--flame); font-size: 2.8rem; line-height: 1.16; max-height: calc(5 * 1.16em); overflow: hidden }
 
-/* --- beside a map in the car */
+/* --- upright: beside a map, and the phone */
 @media (max-aspect-ratio: 1/1) {
-  html[data-scene=home] #spot { --size: 25rem; --x: 17rem; --y: 20.6rem }
-  #time { left: 2rem; top: 2rem; font-size: 7rem }
   #foot { left: 1.6rem; right: 1.6rem; bottom: 1.6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem }
   #title { order: -1; grid-column: 1 / -1; font-size: 3.2rem; text-align: center }
   #route { order: -1; grid-column: 1 / -1 }
   #toggle, #unfold { width: 100%; min-width: 0 }
   #toggle[hidden] ~ #unfold { grid-column: 1 / -1 }
+  #notice { width: auto; font-size: 2.5rem; padding-left: 1.4rem }
+}
+/* --- beside a map in the car: the media buttons are in one row, and More is up beside the time */
+@media (min-aspect-ratio: 6/10) and (max-aspect-ratio: 1/1) {
+  html[data-scene=home] #spot { --size: 21.4rem; --x: 50vw; --y: 20.7rem }
+  html[data-scene=home][data-media=none] #spot { --size: 29rem; --y: 29rem }
+  #clock { left: 1.8rem; top: 2rem; gap: .7rem }
+  #time { font-size: 6.4rem }
+  #battery { font-size: 2.5rem }
+  #foot { grid-template-columns: repeat(3, 1fr); gap: 1.2rem 1.4rem }
+  .skip { display: flex; width: 100%; height: 9.6rem; padding: 0 }
+  .skip svg { width: 4.6rem; height: 4.6rem }
+  #title { font-size: 3rem; line-height: 1.12; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+  #unfold { position: fixed; right: 1.6rem; top: 1.4rem; width: 9.8rem; height: 8.6rem; padding: 0; font-size: 2.8rem }
   /* What is wrong needs the room of the song's name, and some of the fire's. */
-  html[data-news][data-scene=home] #spot { --size: 18rem; --y: 16.6rem }
+  html[data-news][data-scene=home] #spot { --size: 15rem; --y: 17.8rem }
   html[data-news] #title { display: none }
-  #notice { left: 2rem; right: 1.6rem; width: auto; top: auto; bottom: 12.6rem; font-size: 2.5rem; padding-left: 1.4rem }
+  #notice { left: 2rem; right: 1.6rem; top: auto; bottom: 12.4rem }
 }
 /* --- the phone */
 @media (max-aspect-ratio: 6/10) {
   html[data-scene=home] #spot { --size: 32rem; --x: 18rem; --y: 36rem }
-  #time { left: 2.4rem; top: calc(3rem + env(safe-area-inset-top)); font-size: 8.4rem }
+  #clock { left: 2.4rem; top: calc(3rem + env(safe-area-inset-top)) }
+  #time { font-size: 8.4rem }
+  #battery { font-size: 2.4rem }
   #foot { left: 2rem; right: 2rem; bottom: calc(2.4rem + env(safe-area-inset-bottom)); gap: 2rem 1.4rem }
-  #notice { left: 2.4rem; right: 2rem; top: calc(13rem + env(safe-area-inset-top)); bottom: auto }
+  #notice { left: 2.4rem; right: 2rem; top: calc(15.4rem + env(safe-area-inset-top)) }
   html[data-news][data-scene=home] #spot { --size: 28rem; --y: 43rem }
-  html[data-news] #title { display: block }
   /* Where to turn needs more room than a song. */
   html[data-scene=home]:has(#route:not([hidden])) #spot { --size: 28rem; --y: 30rem }
-  html[data-news][data-scene=home]:has(#route:not([hidden])) #spot { --size: 20rem; --y: 37.4rem }
+  html[data-news][data-scene=home]:has(#route:not([hidden])) #spot { --size: 19rem; --y: 38rem }
 }

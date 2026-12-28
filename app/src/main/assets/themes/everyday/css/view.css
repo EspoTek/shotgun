@@ -135,7 +135,7 @@ html[data-ask] #car, html:is([data-scene=more], [data-scene=alarm]) #car { opaci
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
   html { --horizon: 57vh; --sun-size: 58vw; }
-  html[data-scene=home] { --sun-y: 38vh; --sun-scale: 1; } html[data-scene=home][data-notice] { --sun-y: 45.5vh; --sun-scale: .68; } html[data-scene=home][data-notice] #face span { display: none; }
+  html[data-scene=home] { --sun-x: 46vw; --sun-y: 40vh; --sun-scale: .94; } html[data-scene=home][data-notice] { --sun-y: 45.5vh; --sun-scale: .68; } html[data-scene=home][data-notice] #face span { display: none; }
   html:is([data-scene=listening], [data-scene=speaking], [data-scene=done], [data-scene=failed], [data-scene=working]) { --ground: 78vh; --sun-x: 50vw; --sun-y: 55vh; --sun-scale: .78; }
   html[data-scene=listening] { --ground: 79vh; --sun-y: 53vh; } html[data-scene=working] { --sun-y: 57vh; --sun-scale: .56; } html[data-scene=done] { --ground: 82vh; } html[data-scene=failed] { --sun-y: 50vh; }
   html[data-ask]:is([data-scene=listening], [data-scene=speaking]) { --sun-y: 53vh; --sun-scale: .52; }

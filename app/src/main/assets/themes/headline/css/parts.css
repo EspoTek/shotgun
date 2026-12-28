@@ -28,7 +28,7 @@ html[data-knob-dot=round] #phones .square, html[data-knob-dot=square] #phones .r
 /* The colon of a time is two dots, as the button is one. */
 .colon { font-style: normal; position: relative }
 html[data-knob-dot=round] .colon { -webkit-text-fill-color: transparent }
-html[data-knob-dot=round] .colon::before, html[data-knob-dot=round] .colon::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: currentColor }
+html[data-knob-dot=round] .colon::before, html[data-knob-dot=round] .colon::after { content: ''; position: absolute; left: 11%; right: 11%; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: currentColor }
 html[data-knob-dot=round] .colon::before { bottom: auto; top: 17% }
 
 /* Whose work it is. */
@@ -49,6 +49,12 @@ html[data-noted] #pad { display: block }
 #turn .set { flex: 1 1 0 }
 #turn b + .set { flex-grow: 1.6 }
 #notice { padding: 1.2rem 1.4rem 1.3rem; text-wrap: balance }
+[data-orient=portrait][data-surface=car] #notice { padding: .8rem 1.2rem .9rem; font-size: 2.45rem; line-height: 1.08 }
+
+#battery { display: flex; align-items: center; gap: .6rem; line-height: 1 }
+#battery i { width: 2.8rem; height: 2.8rem }
+#battery svg { display: block; width: 100%; height: 100% }
+#battery.low { color: var(--trouble) }
 
 /* The answers: the first is printed in one ink, the second in the other, and so on. A theme's is in its own colours. */
 .half:first-child, .row, .stop { background: var(--ink); color: var(--ground) }

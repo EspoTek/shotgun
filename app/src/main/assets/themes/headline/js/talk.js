@@ -103,8 +103,8 @@ function halves(el, { prompt, text, options }, type) {
 
 /** In how many columns so many things have to stand for each to be as tall as a finger needs. */
 export function columns(el, count) {
-  const rem = parseFloat(getComputedStyle(root).fontSize);
-  return [1, 2].find(across => el.clientHeight / Math.ceil(count / across) >= 8.4 * rem) || 3;
+  const finger = Math.max(76, 8 * parseFloat(getComputedStyle(root).fontSize));
+  return [1, 2].find(across => el.clientHeight / Math.ceil(count / across) >= finger) || 3;
 }
 
 /** Any other answers: a line for each, from one side of the screen to the other. A theme's line is in its own colours. */

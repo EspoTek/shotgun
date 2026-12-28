@@ -22,8 +22,11 @@
     <header id="top">
       <button id="open" class="bean"><ink-shape kind="bean"></ink-shape><span>More</span></button>
       <button class="bean" data-do="settings" data-show="surface=phone" aria-label="Settings"><ink-shape kind="round"></ink-shape><i data-icon="settings"></i></button>
-      <b id="clock" data-time data-show="!warnings"></b>
-      <p id="warning" data-show="warnings" data-text="warnings.0"></p>
+      <div id="time">
+        <b id="clock" data-time data-show="!warnings"></b>
+        <p id="warning" data-show="warnings" data-text="warnings.0"></p>
+        <p id="battery"><i data-show="phone.charging" data-icon="charging"></i><i data-show="!phone.charging" data-icon="battery"></i><span><span data-text="phone.battery"></span>%</span></p>
+      </div>
     </header>
     <section id="nav" class="slot" data-show="nav">
       <header><img data-src="nav.appIcon" alt=""><b data-text="nav.title"></b></header>
@@ -31,7 +34,9 @@
     </section>
     <section id="song" class="slot" data-show="media&&!nav">
       <div class="words"><b data-text="media.title"></b></div>
+      <button class="bean skip" data-do="media" data-arg="previous" aria-label="Previous"><ink-shape kind="bean"></ink-shape><i data-icon="previous"></i></button>
       <button class="bean" data-do="media" data-arg="toggle" aria-label="Play or pause"><ink-shape kind="bean"></ink-shape><i data-show="media.playing" data-icon="pause"></i><i data-show="!media.playing" data-icon="play"></i></button>
+      <button class="bean skip" data-do="media" data-arg="next" aria-label="Next"><ink-shape kind="bean"></ink-shape><i data-icon="next"></i></button>
     </section>
   </main>
 

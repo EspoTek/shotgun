@@ -7,6 +7,10 @@ interface IAuto {
 
     void stop() = 2;
 
+    String[] searchWaze(String query) = 3;
+    void goWaze(String destination) = 4;
+    void stopWaze() = 5;
+
     /** Shizuku's own number for the end of the process. */
     void destroy() = 16777114;
 }

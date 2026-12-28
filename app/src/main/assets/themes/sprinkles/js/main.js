@@ -105,6 +105,7 @@ const show = (s, before) => {
   body.dataset.mode = look.mode;
   body.dataset.scene = to;
   if (more.isOpen()) more.draw(s, act);
+  $('battery').toggleAttribute('data-low', s.phone.battery <= 20);
   if (to === 'idle') {
     for (const box of document.querySelectorAll('#home .slot:not([hidden]) .words')) fit(box.firstElementChild, box, 56, 27);
   }
