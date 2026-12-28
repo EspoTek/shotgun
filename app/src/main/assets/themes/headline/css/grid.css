@@ -23,6 +23,12 @@ body { position: relative; background: var(--ground); color: var(--ink); -webkit
 /* At home there is a line over everything, and under it the time with the battery, together as tall as the dot. */
 [data-scene=home] #poster { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; gap: 1.6rem 2rem }
 [data-orient=landscape][data-scene=home] #ways { position: static; grid-area: 1 / 2 }
+/* In the car the three words for the music are a row of their own under the line, and More stays in the corner. */
+[data-orient=landscape][data-scene=home]:has(#previous:not([hidden])) { --tall: 7.8rem }
+[data-orient=landscape][data-scene=home]:has(#previous:not([hidden])) #poster { grid-template: var(--tall) minmax(0, 1fr) auto / minmax(0, 1fr) var(--word) }
+[data-orient=landscape][data-scene=home]:has(#previous:not([hidden])) #ways { position: absolute; grid-area: 1 / 1 / -1 / -1; inset: 0 0 auto; grid-template: var(--tall) var(--tall) / repeat(3, 16rem) minmax(0, 1fr) var(--word); gap: 1.6rem 2rem; pointer-events: none }
+[data-orient=landscape][data-scene=home]:has(#previous:not([hidden])) :is(#previous, #play, #next) { grid-row: 2 }
+[data-orient=landscape][data-scene=home]:has(#previous:not([hidden])) #rest { grid-area: 1 / 5 }
 [data-scene=home] #headline { grid-area: 2 / 1 / auto / -1; align-self: end; height: calc(var(--dot) - 2.6rem - 1.6rem); margin-right: calc(var(--dot) * 1.06 + 2rem) }
 #battery { height: 2.6rem }
 [data-orient=landscape] #battery { grid-area: 3 / 1 }

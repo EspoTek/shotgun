@@ -30,6 +30,13 @@
 .nav { grid-column: 1 / 3; padding-left: calc(var(--cw) / 2); display: flex; align-items: center; gap: calc(var(--cw) * 2); color: var(--ink); }
 .far { display: flex; align-items: center; gap: var(--cw); }
 
+/* In the car the song has three keys. */
+[data-orient=landscape] .foot:has(.skip) { grid-template-columns: repeat(3, calc(var(--cw) * 10)) minmax(0, 1fr) calc(var(--cw) * 10); }
+[data-orient=landscape] .foot:has(.skip) .key { grid-row: 1; }
+[data-orient=landscape] .foot:has(.skip) :is(.toggle, .skip) { margin-right: calc(var(--cw) * .7); }
+[data-orient=landscape] .foot:has(.skip) .title { grid-column: 4; }
+[data-orient=landscape] .foot:has(.skip) .more { grid-column: 5; }
+
 /* --- upright: the title is over the keys */
 
 [data-orient=portrait] .foot { grid-template: auto calc(var(--ch) * var(--key)) / 1fr 1fr; }
@@ -40,7 +47,7 @@
    so that the prompt stays where it is from one song to the next. */
 [data-orient=portrait] .foot:has(.skip) { --out: calc((100vw - var(--cols) * var(--cw)) / 2); grid-template-columns: repeat(3, minmax(76px, 1fr)) minmax(0, 1fr); margin: 0 calc(-1 * var(--out)); }
 [data-orient=portrait] .foot:has(.skip) .title { grid-column: 1 / 5; display: grid; align-content: center; min-height: calc(var(--ch) * (var(--rows) + .5)); padding: calc(var(--ch) * .25) calc(var(--out) + var(--cw) * .5); }
-.foot:has(.skip) .icon { width: var(--icon); height: var(--icon); }
+[data-orient=portrait] .foot:has(.skip) .icon { width: var(--icon); height: var(--icon); }
 [data-orient=portrait] .warning { gap: calc(var(--cw) / 2); }
 [data-orient=portrait] .nav { flex-direction: column; align-items: start; gap: calc(var(--ch) * .5); }
 [data-shape=tall] .time { font-size: calc(var(--ch) * 4); }

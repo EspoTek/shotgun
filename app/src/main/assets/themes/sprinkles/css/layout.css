@@ -60,8 +60,11 @@ body[data-more] :is(#home, #star) { visibility: hidden; }
 #top:has(#warning:not([hidden])) .bean { float: right; margin: 0 0 calc(6 * var(--u)) var(--gap); }
 .slot { grid-area: slot; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--gap); min-height: 0; }
 .words { height: calc(180 * var(--u)); display: flex; flex-direction: column; justify-content: flex-end; }
-/* Only beside the map: see below. */
-#song .skip { display: none; }
+/* In the car: the title, and under it back, play and next. On the phone back and next are behind More. */
+html[data-surface=phone] #song .skip { display: none; }
+html[data-surface=car] #song { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: end; }
+html[data-surface=car] #song .words { grid-column: 1 / -1; }
+html[data-surface=car] #song .bean { min-width: 0; width: auto; padding-inline: 0; }
 /* Nothing to play: the time has the place of the song too. */
 #home:not(:has(.slot:not([hidden]))) #top { grid-row: 1 / -1; }
 #home:not(:has(.slot:not([hidden]))) #time { align-self: stretch; margin-right: calc(-60 * var(--u)); }
@@ -94,10 +97,8 @@ body:is([data-scene=done], [data-scene=alarm]) #bubble { margin: calc(22 * var(-
   .slot .words { flex: 1; min-width: 0; height: calc(130 * var(--u)); justify-content: center; }
   #nav { flex-direction: column; align-items: stretch; }
   #home:not(:has(.slot:not([hidden]))) #top { grid-row: auto; }
-  /* Beside the map, where the page stays for a whole drive: the title, and under it back, play and next. */
-  html[data-surface=car] #song { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8 * var(--u)) calc(14 * var(--u)); }
-  html[data-surface=car] #song .words { grid-column: 1 / -1; height: calc(66 * var(--u)); }
-  html[data-surface=car] #song .skip { display: flex; }
+  html[data-surface=car] #song { gap: calc(8 * var(--u)) calc(14 * var(--u)); }
+  html[data-surface=car] #song .words { height: calc(66 * var(--u)); }
 
   #talk { grid-template: 'corner' auto 'star' minmax(0, 5fr) 'say' minmax(0, 6fr) 'answers' auto / minmax(0, 1fr); }
   [data-star-place=talk] { margin: calc(12 * var(--u)) 0 calc(24 * var(--u)); }

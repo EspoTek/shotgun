@@ -14,7 +14,7 @@
 #answers { gap: var(--gap); grid-auto-rows: minmax(76px, 1fr); }
 
 /* Which keys there are in each scene. When something is done there is nothing to press. */
-[data-scene=home] #front > :is(#open, #talk), [data-scene=home]:not([data-media=none]) #front > #toggle,
+[data-scene=home] #front > :is(#open, #talk), [data-scene=home]:not([data-media=none]) #front > #toggle, [data-surface=car][data-scene=home]:not([data-media=none]) #front > :is(#previous, #next),
 [data-scene=listen] #front > :is(#cancel, #talk), [data-scene=tell]:is([data-phase=working], [data-phase=speaking]) #front > #cancel, [data-scene=tell][data-phase=failed] #front > #talk,
 [data-scene=ask][data-out] #front > #cancel, [data-scene=alarm] #front > #talk { display: block; }
 [data-scene=more] #front > #more, [data-scene=ask] #front > #answers { display: grid; }
@@ -32,7 +32,8 @@
 /* --- the car, and anything else that is wider than it is high */
 
 [data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'open toggle talk' var(--keys) / 15% 21% minmax(0, 1fr); }
-[data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'open talk' var(--keys) / 15% minmax(0, 1fr); }
+[data-surface=car][data-scene=home] #front { grid-template: 'tube tube tube tube tube' minmax(0, 1fr) 'open previous toggle next talk' var(--keys) / 12.5% 11.5% 14% 11.5% minmax(0, 1fr); }
+[data-scene=home][data-media=none] #front, [data-surface=car][data-scene=home][data-media=none] #front { grid-template: 'tube tube' minmax(0, 1fr) 'open talk' var(--keys) / 15% minmax(0, 1fr); }
 [data-scene=listen] #front { grid-template: 'tube tube' minmax(0, 1fr) 'cancel talk' var(--keys) / 30% minmax(0, 1fr); }
 [data-scene=tell] #front { grid-template: 'tube' minmax(0, 1fr) 'cancel' round(20vh, 1px) / minmax(0, 1fr); }
 [data-scene=tell][data-phase=failed] #front { grid-template: 'tube' minmax(0, 1fr) 'talk' round(26vh, 1px) / minmax(0, 1fr); }
@@ -56,8 +57,7 @@
 
 @media (max-aspect-ratio: 1) {
   #front { --pad: 10px; --gap: 10px; --keys: 116px; }
-  /* Beside the map it stays for a whole drive, so there the song has all three of its keys. */
-  [data-surface=car][data-scene=home]:not([data-media=none]) #front > :is(#previous, #next), [data-surface=phone][data-scene=home] #front > #settings { display: block; }
+  [data-surface=phone][data-scene=home] #front > #settings { display: block; }
   [data-surface=car][data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'previous toggle next' 78px 'open talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   [data-surface=car][data-scene=home][data-media=none] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'open talk talk' var(--keys) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   [data-surface=phone][data-scene=home] #front { grid-template: 'tube tube tube' minmax(0, 1fr) 'settings open toggle' 92px 'talk talk talk' var(--keys) / 84px minmax(0, 1fr) minmax(0, 1fr); }

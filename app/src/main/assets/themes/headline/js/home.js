@@ -1,5 +1,5 @@
-// The home screen: the time with how full the phone is, the button to talk, what plays with one word to stop it, and the way to the rest. Beside the map,
-// where it stays for a whole drive, it has the words for the song before and the next one too.
+// The home screen: the time with how full the phone is, the button to talk, what plays with one word to stop it, and the way to the rest. In the car
+// it has the words for the song before and the next one too, and on the phone those are behind More.
 import { print } from './poster.js';
 import { short } from './words.js';
 import { firm } from './faces.js';
@@ -29,10 +29,10 @@ export function show({ media, nav, warnings, surface, phone, theme: { knobs } },
   const notice = refusal || (turn ? '' : warnings.join(' '));
   const song = !turn && !notice && title;
   const upright = document.documentElement.dataset.orient === 'portrait', beside = upright && surface === 'car';
-  const keys = media && !turn;
+  const keys = media && !turn, skips = keys && surface === 'car';
   // The owner may have the song as the big thing. Then it is the time that is the line.
   const [big, small] = song && knobs.fills === 'song' ? [title, time] : [time, song];
-  reveal('headline', 'battery', 'dot', 'rest', turn && 'turn', notice && 'notice', song && 'line', keys && 'play', ...(keys && beside ? ['previous', 'next'] : []), media && media.playing && 'phones', surface === 'phone' && 'settings');
+  reveal('headline', 'battery', 'dot', 'rest', turn && 'turn', notice && 'notice', song && 'line', keys && 'play', ...(skips ? ['previous', 'next'] : []), media && media.playing && 'phones', surface === 'phone' && 'settings');
 
   if (turn) {
     const [far, way] = $('turn').children;
@@ -45,7 +45,7 @@ export function show({ media, nav, warnings, surface, phone, theme: { knobs } },
   if (notice) say($('notice'), short(notice, beside ? 72 : upright ? 90 : 140));
   if (song) line($('line'), small, type);
   if (keys) word($('play'), media.playing ? 'Pause' : 'Play', type);
-  if (keys && beside) { word($('previous'), 'Back', type); word($('next'), 'Next', type); }
+  if (skips) { word($('previous'), 'Back', type); word($('next'), 'Next', type); }
   if (surface === 'phone') word($('settings'), 'Settings', type);
   word($('rest'), 'More', type);
   battery(phone);

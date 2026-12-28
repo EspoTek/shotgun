@@ -22,7 +22,8 @@ html[data-notice] #clock { display: none; }     /* there is room for one of them
 #playing, #turn { grid-area: 2 / 1; display: flex; align-items: center; gap: 1.6rem; color: var(--paper); min-width: 0; }
 #playing button { flex: none; width: max(92px, 21vh); height: max(92px, 21vh); display: grid; place-items: center; border-radius: 50%; background: var(--paper); color: var(--near); }
 #playing svg { width: 50%; height: 50%; }
-#playing button:not([data-with=toggle]) { display: none; }     /* beside the map only: see the end of this */
+#playing button:not([data-with=toggle]) { background: none; color: var(--paper); width: max(80px, 18vh); }
+html[data-surface=phone] #playing button:not([data-with=toggle]) { display: none; }     /* there they are behind "More" */
 .title { flex: 1; min-width: 0; height: 26vh; display: flex; align-items: center; }
 .title b { width: 100%; line-height: .96; letter-spacing: -.012em; padding-bottom: .06em; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 #turn img { width: max(60px, 15vh); height: max(60px, 15vh); }
@@ -57,13 +58,12 @@ html[data-photo] #clock { margin: 0 0 0 -4vw; padding: 7vh 4vw 4vh; width: fit-c
   html[data-photo] #settings { background: var(--sky); border-radius: 50%; }
 }
 
-/* --- beside the map: there for a whole drive, so back and next are too, and "More" goes up beside the time */
+/* --- beside the map: the three buttons in a row, and "More" goes up beside the time */
 
 @media (max-aspect-ratio: 1/1) and (max-height: 600px) {
   #home { grid-template: var(--horizon) minmax(0, 1fr) auto / repeat(3, minmax(0, 1fr)); gap: 1vh 0; padding: 0 5vw 2.5vh; }
   :is(#clock, #notice) { grid-area: 1 / 1 / 2 / 4; } #clock { display: flex; align-items: center; gap: .8rem; } #battery { flex-direction: column; gap: 0; margin: 0; }  .title, #turn { grid-area: 2 / 1 / 3 / 4; }
   #playing button { width: 84px; height: 84px; justify-self: center; }
-  #playing button:not([data-with=toggle]) { display: grid; background: none; color: var(--paper); }
   #playing [data-with=previous] { grid-area: 3 / 1; } #playing button[data-with=toggle] { grid-area: 3 / 2; } #playing [data-with=next] { grid-area: 3 / 3; }
   #unfold { grid-area: 1 / 2 / 2 / 4; align-self: start; margin-top: 2vh; min-width: 0; padding: 0 1.2rem; font-size: min(1.6rem, 8.5vw); }
   html[data-notice] #unfold { grid-area: 2 / 3; align-self: center; margin: 0; } html[data-notice] .title { grid-area: 2 / 1 / 3 / 3; }

@@ -32,9 +32,11 @@
   <footer class="row">
     <button class="mic" data-meter data-do="listen" data-icon="mic"></button>
     <template data-each="voice.options"><button data-do="answer" data-arg-from="." data-text="."></button></template>
-    <span data-show="voice.phase=idle"><span data-show="media">
+    <span data-show="voice.phase=idle"><span class="row" data-show="media">
+      <button data-show="surface=car" data-do="media" data-arg="previous" data-icon="previous"></button>
       <button data-show="media.playing" data-do="media" data-arg="toggle" data-icon="pause"></button>
       <button data-show="!media.playing" data-do="media" data-arg="toggle" data-icon="play"></button>
+      <button data-show="surface=car" data-do="media" data-arg="next" data-icon="next"></button>
     </span></span>
   </footer>
   <!-- A new message: #letter. It lies over whatever is there, and a tap puts it away. -->

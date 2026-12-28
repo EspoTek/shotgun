@@ -50,7 +50,8 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
 #way [data-room], #song [data-room] { margin: .4rem 0 }
 #song { padding-right: .7rem }
 #song button { width: 5.4rem; height: 4rem }
-:is([data-shape=wide], [data-shape=phone]) #song :is([data-arg=previous], [data-arg=next]) { display: none }
+#song button + button { margin-left: -.4rem }
+[data-shape=phone] #song :is([data-arg=previous], [data-arg=next]) { display: none }
 
 
 /* --- the tale: something is asked, under way, told or done; or a message has come. The scene above, what is said below. */
@@ -182,6 +183,7 @@ i[data-item] { flex: none; display: block; width: 2.4rem; height: 2.4rem }
   & #talk i { width: 4rem; height: 4rem }
   /* The song has its name over its three keys, and the button to talk is a little lower for it. */
   & #screen > #home:has(#song:not([hidden])) { grid-template-rows: 3.8rem 1fr 4.8rem auto; & #talk i { width: 3.6rem; height: 3.6rem } }
+  & #song button + button { margin: 0 }
   & #song { display: grid; grid-template: "words words words" 2.8rem "previous toggle next" 3.8rem / 1fr 1fr 1fr; gap: .3rem .6rem; height: auto; padding: .4rem .5rem .5rem }
   & #song [data-room] { grid-area: words; margin: 0 .3rem }
   & #song button { width: auto; height: 3.8rem }

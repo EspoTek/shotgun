@@ -200,11 +200,11 @@ The driver has a button on the wheel and says what they want, so the screen is f
 1. The button to talk, by far the largest thing.
 2. The time, and small beside or under it how full the phone's battery is (`phone.battery`, with the icon `battery`, or `charging` while it is): without a cable it runs down on a drive (the owner, 2026-12-28).
    At 20 or less it is in the theme's colour for trouble.
-3. If there is something to play: its title, and one button to play or pause it.
+3. If there is something to play: its title, and a button to play or pause it. In the car (`surface` is `car`), whole or beside the map, previous and next stand on either side of that one
+   (the owner, in the car, 2026-12-28). On the phone they are behind More.
 4. One quiet button, "More".
 
-That is three buttons at most. **Beside the map** in the car, where the page stays for a whole drive, previous and next stand on either side of play and pause, so there it is five (the owner, in the car, 2026-12-28):
-`surface` is `car` and the page is higher than it is wide. Behind More, one tap away and with room to be large, is the rest: the playlists first (`say: 'show my playlists'`), the owner's `shortcuts`, the song with its artist, previous
+That is five buttons at most in the car and three on the phone. **Beside the map** the page is higher than it is wide, and has the same five. Behind More, one tap away and with room to be large, is the rest: the playlists first (`say: 'show my playlists'`), the owner's `shortcuts`, the song with its artist, previous
 and next, what was asked for before, and the other themes. Not at home: greetings, the date, the artist, the player's icon, how far the song is, hints and slogans.
 
 **While something is asked for**, one thing is said, large: the driver's words while they talk, then `text`. With it goes whose app it is (its icon with `command.label`, small) and the buttons that this

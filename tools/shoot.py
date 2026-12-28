@@ -52,11 +52,12 @@ CHECK = """() => {
 # How many buttons there are to choose from, and how many there may be: see "How little to show" in docs/THEMES.md.
 BUTTONS = """() => {
   const all = [...document.querySelectorAll('button,[data-do],a,[role=button]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({opacityProperty: true}) && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; });
-  const found = all.filter(el => !all.some(other => other !== el && other.contains(el))), { voice, message, surface, media } = car.state;
-  const isBeside = surface === 'car' && innerHeight > innerWidth;
+  const found = all.filter(el => !all.some(other => other !== el && other.contains(el))), { voice, message, surface, media, nav } = car.state;
+  // In the car the song has all three of its buttons. Where to turn may take their place.
+  const hasSong = surface === 'car' && voice.phase === 'idle' && media;
   // A new message lies over the rest and is one itself. The phone has the way to the settings too.
-  const most = (voice.phase === 'idle' ? (isBeside && media ? 5 : 3) : voice.options.length + 2) + (message ? 1 : 0) + (surface === 'phone' ? 1 : 0);
-  if (isBeside && media && voice.phase === 'idle' && !car.state.alarm && found.length - (message ? 1 : 0) < 5 && !message) return `${found.length} buttons beside the map, where there are five: back and next are missing`;
+  const most = (voice.phase === 'idle' ? (hasSong ? 5 : 3) : voice.options.length + 2) + (message ? 1 : 0) + (surface === 'phone' ? 1 : 0);
+  if (hasSong && !nav && !car.state.alarm && !message && found.length < 5) return `${found.length} buttons with a song in the car, where there are five: back and next are missing`;
   return found.length > most ? `${found.length} buttons, and ${most} is the most: ${found.map(el => (el.textContent.trim() || el.getAttribute('aria-label') || el.id || el.className || '?').slice(0, 14)).join(' | ')}` : '';
 }"""
 

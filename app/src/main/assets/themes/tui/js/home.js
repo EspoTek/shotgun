@@ -83,12 +83,12 @@ const across = (keys) => (grid.shape === 'car' ? grid.cols - keys * 10 - 1 : gri
 function song(media) {
   // What is wrong takes two rows of it, beside the map.
   const most = grid.shape === 'car' ? grid.key : grid.shape === 'split' && car.state.warnings.length ? 2 : 4;
-  const space = { cols: across(2), rows: most, sizes: [2, 1.5] };
+  // In the car the songs before and after it are here too. On the phone they are behind "more".
+  const skips = car.still;
+  const space = { cols: across(skips ? 4 : 2), rows: most, sizes: [2, 1.5] };
   const title = h('p.title', { style: { '--rows': most } });
   write(title, goes(media.title, space.cols, most, 2) ? media.title : songOnly(media), space);
   const key = (what, arg, label, name) => h(`button.key.${what}`, { do: 'media', arg, 'aria-label': label }, icon(name));
-  // Beside the map, where the page stays for a whole drive, the songs before and after it are here too.
-  const skips = car.still && grid.shape !== 'car';
   return [
     title,
     skips && key('skip', 'previous', 'Previous', 'previous'),
