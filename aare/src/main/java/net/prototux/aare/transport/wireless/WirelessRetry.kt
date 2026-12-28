@@ -1,77 +1,42 @@
 package net.prototux.aare.transport.wireless
 
 import net.prototux.aare.aap.wireless.WirelessBootstrapException
-import net.prototux.aare.service.ProjectionService
-import net.prototux.aare.service.wirelessCarNotReady
 
 /**
- * What to do after a failed wireless attempt of the initial connect: redial at once, wait and try
- * again, or give up. The rules only; the service runs the returned [Step] and keeps the counters.
- * Apart from [WirelessReconnect], which has its own budget for a link that dropped mid-drive.
+ * What follows a call to the car that came to nothing. The same whether the car has just called or its link dropped in the middle of a drive: it is called again
+ * for as long as [PERSIST_MS], whatever went wrong. An adapter starts over by itself at times, answers over Bluetooth long before it is ready, says nothing then,
+ * and is ready at some later call: on the owner's car that was the second one on 2026-12-28 at 13:01, and more than three at 12:44.
+ *
+ * Whether the ignition is off can't be told from the Bluetooth link: the phone itself hangs up a line that nobody uses, a few seconds after each call.
  */
 internal object WirelessRetry {
-    /** Immediate redials after a head unit restarted its wireless setup mid-attempt, per connection. */
-    const val RESTART_REDIALS = 2
-    /** The first wait; later ones are twice that. */
-    const val RETRY_DELAY_MS = 10_000L
+    /** Counted from the car's own call, or from when the link dropped that had it on the screen. */
+    const val PERSIST_MS = 3 * 60_000L
+    const val AGAIN_MS = 3_000L
 
-    /** What a failed attempt was, as far as the rules of [next] care. */
-    data class Failure(
-        /** A car that isn't ready yet, see [wirelessCarNotReady]. */
-        val carNotReady: Boolean,
-        /** An adapter's quick first try, which is there to be redialled. */
-        val quickTry: Boolean,
-        /** The head unit started its setup over while we dialled the server it had announced. */
-        val setupRestarted: Boolean,
-        /** A VPN kept the socket off the car's Wi-Fi. */
-        val vpnBlocked: Boolean,
-    )
+    /** One that is ready speaks within 3 seconds, and one that isn't never does on that line. */
+    const val FIRST_MESSAGE_MS = 6_000L
 
-    sealed interface Step {
-        /** Dial again at once, not as one of the retries. */
-        data object RedialNow : Step
-        /** Dial again at once, as one of the [RESTART_REDIALS]. */
-        data object RedialCountingRestart : Step
-        /** Count a retry and dial again after [waitMs]; [budget] is how many retries there are in all. */
-        data class RetryAfter(val waitMs: Long, val budget: Int) : Step
-        /** Over; [vpnBlocked] says to tell the driver about the VPN instead of the raw reason. */
-        data class GiveUp(val vpnBlocked: Boolean) : Step
+    enum class Step {
+        NOW,
+        /** After [AGAIN_MS]. */
+        SOON,
+        /** There is no car: it can't be reached at all, and the last thing it did was to drop the link. That is how a drive ends. */
+        GONE,
+        FAILED,
+        /** Only the owner can do something about that. */
+        VPN,
     }
 
-    /**
-     * [quickTry] is read on [e] itself, as the connector throws it; the other flags anywhere in
-     * its causes.
-     */
-    fun classify(e: Throwable): Failure {
-        val chain = generateSequence(e) { it.cause }
-        return Failure(
-            carNotReady = wirelessCarNotReady(e),
-            quickTry = e is WirelessException && e.quickTry,
-            setupRestarted = chain.any { it is WirelessBootstrapException && it.setupRestarted },
-            vpnBlocked = chain.any { it is WirelessVpnBlockedException },
-        )
-    }
-
-    /**
-     * The step after [failure], with [retries] waits and [restartRedials] immediate redials done so
-     * far in this series. [hasSession] and [budget] are asked only when a rule gets to them, and
-     * [budget] (a Bluetooth check for some cars) not before the redials are ruled out.
-     */
-    fun next(
-        failure: Failure,
-        retries: Int,
-        restartRedials: Int,
-        retryWhenNotReady: Boolean,
-        hasSession: () -> Boolean,
-        budget: () -> Int,
-    ): Step {
-        if (failure.carNotReady && failure.quickTry && !hasSession()) return Step.RedialNow
-        if (failure.setupRestarted && restartRedials < RESTART_REDIALS && !hasSession()) return Step.RedialCountingRestart
-        val allowed = budget()
-        if (failure.carNotReady && retryWhenNotReady && retries < allowed && !hasSession()) {
-            // The wait stops growing at the usual retry count, whatever the budget, as it always did.
-            return Step.RetryAfter(RETRY_DELAY_MS * minOf(retries + 1, ProjectionService.RETRIES), allowed)
+    /** [hadLink]: this began with a link that dropped. [isOver]: that was [PERSIST_MS] ago. */
+    fun next(e: Throwable, hadLink: Boolean, isOver: Boolean): Step {
+        val causes = generateSequence(e) { it.cause }
+        return when {
+            causes.any { it is WirelessVpnBlockedException } -> Step.VPN
+            isOver -> if (hadLink && e is WirelessException && e.serviceUnreachable) Step.GONE else Step.FAILED
+            // It is there and has begun anew, or was only tried in passing.
+            e is WirelessException && e.quickTry || causes.any { it is WirelessBootstrapException && it.setupRestarted } -> Step.NOW
+            else -> Step.SOON
         }
-        return Step.GiveUp(failure.vpnBlocked)
     }
 }

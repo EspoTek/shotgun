@@ -6,12 +6,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
@@ -20,7 +17,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,11 +30,11 @@ import net.prototux.aare.DiagAapLog
 import net.prototux.aare.DiagLog
 import net.prototux.aare.PinnedHeadUnits
 import net.prototux.aare.R
+import net.prototux.aare.aap.AapSession
 import net.prototux.aare.aap.CertificateRefusal
 import net.prototux.aare.aap.PinRefusal
 import net.prototux.aare.aap.Transport
 import net.prototux.aare.aap.wireless.WirelessBootstrap
-import net.prototux.aare.aap.wireless.WirelessBootstrapException
 import net.prototux.aare.aap.wireless.WirelessHandshake
 import net.prototux.aare.car.HasCarFront
 import net.prototux.aare.car.CarSession
@@ -47,8 +43,6 @@ import net.prototux.aare.transport.AdbHeadUnit
 import net.prototux.aare.transport.UsbAccessoryTransport
 import net.prototux.aare.transport.UsbPeerKey
 import net.prototux.aare.transport.wireless.WirelessConnector
-import net.prototux.aare.transport.wireless.WirelessException
-import net.prototux.aare.transport.wireless.WirelessReconnect
 import net.prototux.aare.transport.wireless.WirelessRetry
 import java.io.IOException
 import java.util.UUID
@@ -61,7 +55,6 @@ class ProjectionService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: CarSession? = null
-    private var sessionSince = 0L
     private var isWireless = false
 
     /** Dialling the car over Bluetooth, for as long as it takes: the first time, or again after the link dropped. */
@@ -69,27 +62,17 @@ class ProjectionService : Service() {
 
     /** The car of the wireless session, or the one being dialled. */
     private var carAddress: String? = null
-    private var redials = 0
 
-    /** When that car's Bluetooth last went (elapsedRealtime): with the ignition off there is nothing to dial again. */
-    private var bluetoothWentAt: Long? = null
+    /** Until when that car is called (elapsedRealtime). */
+    private var callUntil = 0L
     private var testCar: AdbHeadUnit? = null
     private lateinit var awake: PowerManager.WakeLock
-
-    private val bluetoothGone = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
-            if (device?.address == carAddress) bluetoothWentAt = SystemClock.elapsedRealtime()
-        }
-    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shotgun:car")
-        // Exported, because the Bluetooth stack sends it. No other app can: it's a protected broadcast.
-        ContextCompat.registerReceiver(this, bluetoothGone, IntentFilter(BluetoothDevice.ACTION_ACL_DISCONNECTED), ContextCompat.RECEIVER_EXPORTED)
         getSystemService(NotificationManager::class.java).run {
             createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.car_channel), NotificationManager.IMPORTANCE_LOW))
             // Of its own, because it has to be seen: otherwise nothing happens, and nothing says why.
@@ -101,9 +84,10 @@ class ProjectionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Null when Android starts it again by itself, which START_NOT_STICKY keeps it from.
         when (intent!!.action) {
-            WIRELESS -> {
-                redials = 0
-                dial(intent.getStringExtra(ADDRESS)!!)
+            // Calling the car makes its Bluetooth come up too, which arrives here like a call of its own.
+            WIRELESS -> if (session == null && dialling == null) {
+                callUntil = SystemClock.elapsedRealtime() + WirelessRetry.PERSIST_MS
+                dial(intent.getStringExtra(ADDRESS)!!, hadLink = false)
             }
             USB -> plugged(intent.getParcelableExtra(UsbManager.EXTRA_ACCESSORY, UsbAccessory::class.java)!!)
             TEST -> awaitTestCar()
@@ -114,7 +98,6 @@ class ProjectionService : Service() {
     }
 
     override fun onDestroy() {
-        unregisterReceiver(bluetoothGone)
         testCar?.close()
         scope.cancel()
         if (awake.isHeld) awake.release()
@@ -136,73 +119,47 @@ class ProjectionService : Service() {
 
     // --- ways to begin
 
-    /** Over Bluetooth the car says which Wi-Fi is its own, and the rest goes over that. */
+    /** Over Bluetooth the car says which Wi-Fi is its own, and the rest goes over that. Again and again, by the rules of [WirelessRetry]. */
     @SuppressLint("MissingPermission")
-    private fun dial(address: String, after: Long = 0) {
-        if (session != null || dialling != null) return
+    private fun dial(address: String, hadLink: Boolean) {
         carAddress = address
         val adapter = getSystemService(BluetoothManager::class.java).adapter
         val device = adapter.getRemoteDevice(address)
         val connector = WirelessConnector(this, DiagAapLog, WirelessConnector.Options(
-            bootstrap = WirelessBootstrap.Options(deviceSerial = instanceId(this), instanceId = instanceId(this), deviceName = adapter.name, handshake = WirelessHandshake.ADAPTER)))
+            bootstrap = WirelessBootstrap.Options(firstMessageTimeoutMs = WirelessRetry.FIRST_MESSAGE_MS, deviceSerial = instanceId(this), instanceId = instanceId(this),
+                deviceName = adapter.name, handshake = WirelessHandshake.ADAPTER)))
         val missing = connector.missingPermissions()
         if (missing.isNotEmpty()) return failed("The car can't connect: Shotgun isn't allowed ${missing.joinToString { it.substringAfterLast('.') }}")
-        DiagLog.add("wireless: connecting to $address")
-        val since = SystemClock.elapsedRealtime()
+        DiagLog.add("wireless: connecting to $address${if (hadLink) ", whose link dropped" else ""}")
         dialling = scope.launch {
-            delay(after)
-            var retries = 0
-            var restarts = 0
+            if (hadLink) delay(WirelessRetry.AGAIN_MS)
             while (true) {
-                val step = try {
+                val error = try {
                     val transport = connector.connect(device)
                     dialling = null
                     begin(transport, wireless = true, trustedAs = null)
                     return@launch
                 } catch (e: IOException) {
-                    DiagLog.add("wireless: ${e.message}")
-                    // Some cars take the connection right after Bluetooth comes up and aren't ready to go on. A little later they are.
-                    WirelessRetry.next(WirelessRetry.classify(e), retries, restarts, retryWhenNotReady = after == 0L, { session != null }, { RETRIES }) to e
+                    e
                 }
-                when (val next = step.first) {
-                    WirelessRetry.Step.RedialNow -> Unit
-                    WirelessRetry.Step.RedialCountingRestart -> restarts++
-                    is WirelessRetry.Step.RetryAfter -> {
-                        retries++
-                        delay(next.waitMs)
+                val next = WirelessRetry.next(error, hadLink, isOver = SystemClock.elapsedRealtime() > callUntil)
+                DiagLog.add("wireless: ${error.message} -> $next")
+                when (next) {
+                    WirelessRetry.Step.NOW -> continue
+                    WirelessRetry.Step.SOON -> {
+                        delay(WirelessRetry.AGAIN_MS)
+                        continue
                     }
-                    is WirelessRetry.Step.GiveUp -> {
-                        // An adapter starts up with the car, twice over sometimes, and has nothing behind the door it names until it has found the car's
-                        // screen: on the owner's second drive it turned the phone away for a minute. It is there, so it will be ready.
-                        if (after == 0L && !next.vpnBlocked && SystemClock.elapsedRealtime() - since < PERSIST_MS) {
-                            retries = 0
-                            restarts = 0
-                            delay(AGAIN_MS)
-                            continue
-                        }
-                        dialling = null
-                        // A link that dropped is dialled a few times more.
-                        if (after > 0 && dialAgain(address)) return@launch
-                        failed(if (next.vpnBlocked) getString(R.string.car_vpn) else step.second.message ?: step.second.toString())
-                        stopIfIdle()
-                        return@launch
-                    }
+                    WirelessRetry.Step.GONE -> Unit
+                    WirelessRetry.Step.FAILED -> failed(error.message ?: error.toString())
+                    WirelessRetry.Step.VPN -> failed(getString(R.string.car_vpn))
                 }
+                dialling = null
+                stopIfIdle()
+                return@launch
             }
         }
     }
-
-    /** The link dropped in the middle of a drive. False when the car has gone, or after [WirelessReconnect.ATTEMPTS]. */
-    private fun dialAgain(address: String): Boolean {
-        val wait = WirelessReconnect.delayBefore(redials + 1) ?: return false
-        if (WirelessReconnect.bluetoothWentDown(bluetoothWentAt, sessionEndedAt)) return false
-        redials++
-        DiagLog.add("wireless: the link dropped, again in ${wait / 1000} s ($redials/${WirelessReconnect.ATTEMPTS})")
-        dial(address, wait)
-        return true
-    }
-
-    private var sessionEndedAt = 0L
 
     private fun plugged(accessory: UsbAccessory) {
         if (session != null) return
@@ -242,9 +199,7 @@ class ProjectionService : Service() {
         }
         DiagLog.add("connecting ${transport.name}, with a certificate good until ${certificate.certificate.notAfter}")
         awake.acquire()
-        sessionSince = SystemClock.elapsedRealtime()
         isWireless = wireless
-        bluetoothWentAt = null
         session = CarSession(this, transport, certificate, instanceId(this), (application as HasCarFront).carFront, wireless, trustedAs, listener).also { it.start() }
     }
 
@@ -261,16 +216,17 @@ class ProjectionService : Service() {
         override fun onEnded(session: CarSession, reason: String, error: Throwable?, refused: CertificateRefusal?, stranger: PinRefusal?) {
             this@ProjectionService.session = null
             awake.release()
-            sessionEndedAt = SystemClock.elapsedRealtime()
-            redials = WirelessReconnect.usedAfter(sessionEndedAt - sessionSince, redials)
             DiagLog.add("disconnected: $reason")
             now.value = State(null, null)
-            val address = carAddress
             when {
                 stranger != null -> askToTrust(stranger)
                 refused != null -> failed(getString(R.string.car_refused))
-                // A cable that comes loose is plugged in again, or it isn't.
-                isWireless && address != null && WirelessReconnect.linkDropped(session.closedDuring, error, reconnecting = redials > 0, refused = false) && dialAgain(address) -> Unit
+                // Neither side said goodbye. A cable that comes loose is plugged in again, or it isn't.
+                isWireless && error != null -> {
+                    // One that never gets as far as the screen isn't called for ever.
+                    if (session.closedDuring == AapSession.State.RUNNING) callUntil = SystemClock.elapsedRealtime() + WirelessRetry.PERSIST_MS
+                    dial(carAddress!!, hadLink = true)
+                }
             }
             stopIfIdle()
         }
@@ -320,12 +276,6 @@ class ProjectionService : Service() {
         private const val TEST_MS = 60_000L
         private const val ADDRESS = "address"
 
-        /** How often a car that isn't ready yet is tried again. */
-        const val RETRIES = 2
-
-        /** How long a car that has called is called back, and how soon after each time. */
-        private const val PERSIST_MS = 3 * 60_000L
-        private const val AGAIN_MS = 3_000L
         private val now = MutableStateFlow(State(null, null))
         val state = now.asStateFlow()
 
@@ -348,7 +298,3 @@ class ProjectionService : Service() {
         }
     }
 }
-
-/** Whether a failed attempt was a car that isn't ready yet: it hung up or stayed silent before it said which Wi-Fi is its own. */
-internal fun wirelessCarNotReady(e: Throwable): Boolean =
-    generateSequence(e) { it.cause }.any { it is WirelessBootstrapException && it.whileNegotiating }
