@@ -27,6 +27,7 @@ data class Manifest(
     val swatch: List<String>,
     val internet: List<String> = emptyList(),
     val knobs: List<Knob> = emptyList(),
+    val sounds: Sounds = Sounds(),
 ) {
     /** What a theme is called is how the driver asks for it, so no two can be called the same. */
     internal fun hasNameOf(other: Manifest) = id != other.id && name.equals(other.name, ignoreCase = true)
@@ -53,6 +54,12 @@ data class Manifest(
         /** Keys nobody knows are for a later version, or the author's own. */
         private val loose = Json { ignoreUnknownKeys = true }
     }
+}
+
+/** Files of the theme's that the app plays: see voice/Cues.kt. It has silence for each that is null. */
+@Serializable
+data class Sounds(val listening: String? = null, val heard: String? = null, val done: String? = null) {
+    val files get() = listOfNotNull(listening, heard, done)
 }
 
 @Serializable
@@ -141,6 +148,11 @@ private class Fields(private val json: JsonObject, private val where: String, pr
         texts("internet")?.forEach {
             if (!HOST.matches(it)) wrong += "$where: \"internet\" takes host names, like \"fonts.example.com\", with no https:// and no path. It has \"$it\"."
         }
+        when (val sounds = json["sounds"]) {
+            null -> Unit
+            is JsonObject -> Fields(sounds, "$where: \"sounds\"", wrong).checkSounds()
+            else -> wrong += "$where: \"sounds\" has to be an object: { … }."
+        }
         val ids = mutableSetOf<String>()
         list("knobs")?.forEachIndexed { i, knob ->
             if (knob !is JsonObject) wrong += "$where: knob ${i + 1} has to be an object: { … }."
@@ -150,6 +162,10 @@ private class Fields(private val json: JsonObject, private val where: String, pr
                 if (id != null && !ids.add(id)) wrong += "$where: two knobs are called \"$id\"."
             }
         }
+    }
+
+    private fun checkSounds() {
+        for (key in listOf("listening", "heard", "done")) text(key)?.let { if (!staysInside(it)) wrong += "$where: \"$key\" has to be a file of the theme's, like \"sounds/$key.wav\". It is \"$it\"." }
     }
 
     private fun checkKnob() {

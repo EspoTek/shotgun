@@ -5,6 +5,7 @@ import com.espotek.shotgun.App
 import com.espotek.shotgun.CantDo
 import com.espotek.shotgun.live.Asked
 import com.espotek.shotgun.live.Did
+import com.espotek.shotgun.live.Kind
 import com.espotek.shotgun.live.Live
 import com.espotek.shotgun.live.Phase
 import com.espotek.shotgun.live.Voice
@@ -42,6 +43,8 @@ class Conversation internal constructor(
     private val listenTo: (Mic, closed: () -> Unit) -> Ears,
     /** Says something, and returns when that's over: false when it wasn't said to its end. */
     private val say: suspend (String) -> Boolean,
+    /** Lets the driver hear how far it is. `withMusic` when what they hear next is the music they asked for. */
+    private val sound: (Cue, withMusic: Boolean) -> Unit,
     private val carryOut: suspend (Command, Talk) -> Outcome,
     private val remember: (Did) -> Unit,
 ) {
@@ -56,6 +59,7 @@ class Conversation internal constructor(
             Dictation.open(app, mic, closed) { app.live.level.tryEmit(it) }
         },
         say = { speaker.say(it) },
+        sound = Cues(app)::play,
         carryOut = Errands(app)::carryOut,
         remember = Recent(app, app.scope, app.live)::add,
     )
@@ -129,6 +133,9 @@ class Conversation internal constructor(
             private set
         private var ears: Ears? = null
 
+        /** The driver has said that this was all. The last words may still be on their way. */
+        private var isHeard = false
+
         /** What the driver says is for Gemini to hear from now on. */
         private var geminiHears = false
 
@@ -155,6 +162,8 @@ class Conversation internal constructor(
                 readOut(outcome.text)
             }
             show(Voice(if (outcome.isDone) Phase.DONE else Phase.FAILED, heard, text = outcome.text, command = asked))
+            val kind = asked?.kind
+            if (outcome.isDone && outcome.isOver && !outcome.isSaid && kind !in HEARD_ANYWAY) sound(Cue.DONE, kind in PLAYED)
             delay(glance(outcome.text))
         }
 
@@ -163,7 +172,11 @@ class Conversation internal constructor(
         }
 
         fun finish() {
-            ears?.finish()
+            val ears = ears ?: return
+            // Pressed again before the last words are there, it is no news.
+            if (!isHeard) sound(Cue.HEARD, false)
+            isHeard = true
+            ears.finish()
         }
 
         fun press(): Boolean {
@@ -181,7 +194,7 @@ class Conversation internal constructor(
 
         /** The microphone has closed by itself, as when the car goes. Gemini would go on, and hear nobody. */
         private fun closed() {
-            if (!geminiHears) finish() else if (exchange === this) cancel()
+            if (!geminiHears) ears?.finish() else if (exchange === this) cancel()
         }
 
         private suspend fun understand(said: String?): Command {
@@ -326,7 +339,10 @@ class Conversation internal constructor(
         private suspend fun hear(prompt: String?, options: List<String>, orGemini: Boolean): String {
             fun showHeard(words: String) = show(Voice(Phase.LISTENING, words, prompt, text = prompt.orEmpty(), options = options, command = asked))
             showHeard("")
+            isHeard = false
             val opened = open()
+            // After a question they know that it is their turn, and a quick "yes" would be lost under it.
+            if (prompt == null) sound(Cue.LISTENING, false)
             try {
                 return opened.words(::showHeard).also {
                     recording = opened.recording()
@@ -348,6 +364,12 @@ class Conversation internal constructor(
     internal companion object {
         private const val TAG = "Conversation"
         private const val STOPPED = "Okay, never mind."
+
+        /** These play by the time they are done. */
+        private val PLAYED = setOf(Kind.MUSIC, Kind.BIBLE)
+
+        /** A call rings, and Gemini has just been talking. */
+        private val HEARD_ANYWAY = setOf(Kind.CALL, Kind.GEMINI)
 
         /** How long the driver is kept waiting for what gets done without them. */
         private const val PATIENCE_MS = 3_000L

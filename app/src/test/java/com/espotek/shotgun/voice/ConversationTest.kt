@@ -69,6 +69,7 @@ class ConversationTest {
     private val said = ArrayList<String>()
     private val cutOff = ArrayList<String>()
     private val done = ArrayList<Did>()
+    private val sounds = ArrayList<Pair<Cue, Boolean>>()
 
     /** Until it is completed, whatever is being said goes on. */
     private var speech = CompletableDeferred(Unit)
@@ -85,6 +86,7 @@ class ConversationTest {
         scope, live, themes = { emptyList() },
         listenTo = { _, closed -> refusesMic?.let { throw it }; assertTrue("two microphones at once", opened.none { it.isOpen }); FakeEars(closed).also(opened::add) },
         say = { text -> said += text; var over = false; try { speech.await(); delay(5); over = true } finally { if (!over) cutOff += text }; canSpeak },
+        sound = { cue, withMusic -> sounds += cue to withMusic },
         carryOut = { command, talk -> carryOut(command, talk) },
         remember = { done += it },
     )
@@ -112,6 +114,74 @@ class ConversationTest {
 
     private val music = Asked(Kind.MUSIC, "Music", "NewPipe", null, "jazz")
     private val toMum = Asked(Kind.MESSAGE, "WhatsApp to Mum", "WhatsApp", null, "Mum")
+
+    private val listening = Cue.LISTENING to false
+    private val heard = Cue.HEARD to false
+
+    @Test
+    fun aSongIsHeardFromTheButtonToItsStart() = test {
+        carryOut = { _, talk -> talk.asked = music; Outcome("jazz") }
+        conversation.listen(mic)
+        settle()
+        assertEquals(listOf(listening), sounds)
+        // At the press, and not when the last words have been made out. Once, however often it is pressed.
+        conversation.press()
+        conversation.press()
+        assertEquals(listOf(listening, heard), sounds)
+        opened.single().result.complete("play jazz")
+        until(Phase.DONE)
+        settle()
+        assertEquals(listOf(listening, heard, Cue.DONE to true), sounds)
+    }
+
+    @Test
+    fun nothingIsHeardOverAnAnswerNorAfterWhatIsReadOut() = test {
+        carryOut = { _, talk -> talk.asked = toMum; talk.ask("What should I say?"); Outcome("Sent.", isSaid = true) }
+        conversation.listen(mic)
+        settle()
+        conversation.press()
+        opened[0].result.complete("message Mum")
+        until { it.phase == Phase.LISTENING && it.prompt != null }
+        settle()
+        conversation.press()
+        opened[1].result.complete("running late")
+        until(Phase.DONE)
+        settle()
+        assertEquals(listOf(listening, heard, heard), sounds)
+    }
+
+    @Test
+    fun nothingIsCalledDoneThatIsnt() = test {
+        for ((kind, outcome) in listOf(
+            Kind.MESSAGE to Outcome("On its way.", isOver = false), Kind.CALL to Outcome("Calling Mum"), Kind.GEMINI to Outcome(""), Kind.MUSIC to Outcome("Nothing found.", isDone = false),
+        )) {
+            carryOut = { _, talk -> talk.asked = music.copy(kind = kind); outcome }
+            conversation.say("something", mic)
+            until { it.phase == Phase.DONE || it.phase == Phase.FAILED }
+            settle()
+            conversation.cancel()
+        }
+        assertEquals(emptyList<Any>(), sounds)
+        carryOut = { _, talk -> talk.asked = music.copy(kind = Kind.NAVIGATE); Outcome("Smith St") }
+        conversation.say("something", mic)
+        until(Phase.DONE)
+        settle()
+        assertEquals(listOf(Cue.DONE to false), sounds)
+    }
+
+    @Test
+    fun aMicrophoneThatDoesntOpenOrGoesByItselfIsSilent() = test {
+        refusesMic = CantDo("The car isn't connected.")
+        conversation.listen(mic)
+        until(Phase.FAILED)
+        assertEquals(emptyList<Any>(), sounds)
+        refusesMic = null
+        conversation.listen(mic)
+        settle()
+        opened.single().closesByItself()
+        assertTrue(opened.single().isFinished)
+        assertEquals(listOf(listening), sounds)
+    }
 
     @Test
     fun theButtonCutsAQuestionShortAndHearsItsAnswer() = test {

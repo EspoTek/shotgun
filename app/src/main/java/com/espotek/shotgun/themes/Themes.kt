@@ -1,9 +1,11 @@
 package com.espotek.shotgun.themes
 
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.webkit.WebStorage
 import androidx.core.content.edit
@@ -130,6 +132,11 @@ class Themes(private val app: App) {
         }
         else -> File(folder(theme.id), path).takeIf { it.isFile }?.inputStream()
     }
+
+    /** One of [theme]'s [Sounds], as Android's players take it. */
+    fun openSound(theme: Theme, path: String): AssetFileDescriptor =
+        if (theme.builtIn) app.assets.openFd("$ASSETS/${theme.id}/$path")
+        else File(folder(theme.id), path).let { AssetFileDescriptor(ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY), 0, it.length()) }
 
     private fun files(theme: Theme): List<String> =
         if (theme.builtIn) assets("$ASSETS/${theme.id}").map { it.removePrefix("$ASSETS/${theme.id}/") }

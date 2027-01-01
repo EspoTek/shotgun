@@ -472,6 +472,7 @@ class CarSession(
             source, AudioChannelSink(channel), if (guidance) focus.guidance else focus.media,
             StartSilence.configured(wireless, guidance, aap.headUnitVersion?.first, null, null),
             holdThroughStalls = wireless,
+            silenceMs = if (guidance) VOICE_SILENCE_MS else CarAudioOut.SILENCE_MS,
             onFailed = { how -> main.post { if (outs.remove(type, out)) soundEnded(type, "$how, ${source.failure}") } },
             onStarted = { if (guidance) voices.complete(Unit) },
         )

@@ -53,6 +53,13 @@ class ThemeZipTest {
     }
 
     @Test
+    fun `its sounds have to be in it`() {
+        val withSound = "theme.json" to manifest.dropLast(1) + ", \"sounds\": { \"done\": \"sounds/bling.wav\" } }"
+        assertEquals("The theme.json names a sound that isn't in the .zip: sounds/bling.wav", refusal(zip(withSound, theme[1])))
+        assertEquals(listOf("index.html", "sounds/bling.wav", "theme.json"), files(unpack(zip(withSound, theme[1], "sounds/bling.wav" to "RIFF"))))
+    }
+
+    @Test
     fun `packed without its folder`() {
         assertEquals(listOf("css/a.css", "index.html", "theme.json"), files(unpack(zip(*theme, "css/a.css" to "a {}"))))
     }

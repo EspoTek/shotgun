@@ -53,6 +53,7 @@ internal object ThemeZip {
         zip.getInputStream(own.getValue(MANIFEST)).use { it.copyTo(text, MAX_MANIFEST) { throw CantDo("The theme.json is larger than ${MAX_MANIFEST shr 10} KB.") } }
         val manifest = Manifest.read(text.toString("UTF-8"))
         if ("index.html" !in own) throw CantDo("There is no index.html beside the theme.json.")
+        manifest.sounds.files.find { it !in own }?.let { throw CantDo("The theme.json names a sound that isn't in the .zip: $it") }
         own.keys.map { it.substringBefore('/') }.firstOrNull { it in OURS }?.let { throw CantDo("The app keeps the name $it for itself. Call the theme's something else.") }
 
         var room = MAX_UNPACKED

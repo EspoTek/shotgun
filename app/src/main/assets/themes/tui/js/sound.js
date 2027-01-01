@@ -1,4 +1,4 @@
-// The one sound here: tapirs whistle. Never while the microphone is open.
+// The one sound of the page's own: tapirs whistle. Never while the microphone is open. Those of a command are in sounds/, and the app plays them.
 
 let context = null;
 

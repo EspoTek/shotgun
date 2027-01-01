@@ -61,6 +61,12 @@ interface Car {
     suspend fun callsThroughCar(): Boolean
 }
 
+/**
+ * How long the car's channel for voices stays open once they are silent. Music that was on before is not heard until it closes: the owner's Pioneer has it wait. With the usual three seconds it came
+ * back 3.5 s after the sound that ends a short command, and with this 1.5 s. No shorter: Google's voice pauses for up to 0.72 s between two sentences (2027-01-01), and the music mustn't come up in there.
+ */
+const val VOICE_SILENCE_MS = 1_000L
+
 enum class MediaButton { PLAY, PAUSE, TOGGLE, NEXT, PREVIOUS }
 
 data class Playing(val app: String, val title: String, val artist: String, val isPlaying: Boolean, val positionMs: Long, val durationMs: Long?)

@@ -22,6 +22,7 @@ class ManifestTest {
     private val full = """{
         "api": 1, "id": "my-theme", "name": "My Theme", "say": ["mine", "the good one"], "about": "One line about it.", "author": "You",
         "background": "#101418", "swatch": ["#101418", "#ff8800", "#ffffff"], "internet": ["fonts.gstatic.com"],
+        "sounds": { "listening": "sounds/talk.wav", "done": "sounds/bling.ogg" },
         "knobs": [
           { "id": "accent", "type": "color",  "label": "Accent", "default": "#ff8800" },
           { "id": "size",   "type": "range",  "label": "Text size", "default": 100, "min": 80, "max": 140, "step": 5, "unit": "%" },
@@ -40,6 +41,16 @@ class ManifestTest {
         assertEquals("my-theme", manifest.id)
         assertEquals(listOf("color", "range", "choice", "switch", "text", "image"), manifest.knobs.map { it.type })
         assertEquals(140.0, manifest.knobs[1].max!!, 0.0)
+        assertEquals(Sounds(listening = "sounds/talk.wav", heard = null, done = "sounds/bling.ogg"), manifest.sounds)
+    }
+
+    @Test
+    fun `a sound is a file of the theme's`() {
+        fun withSounds(sounds: String) = with("").dropLast(1) + ", \"sounds\": $sounds }"
+        assertEquals(Sounds(), Manifest.read(with("")).sounds)
+        assertEquals(listOf("theme.json: \"sounds\" has to be an object: { … }."), wrong(withSounds("[]")))
+        assertEquals(listOf("theme.json: \"sounds\": \"done\" has to be text, in quotes."), wrong(withSounds("{ \"done\": 1 }")))
+        for (path in listOf("../other/a.wav", "/a.wav", "")) assertTrue(path, wrong(withSounds("{ \"heard\": \"$path\" }")).single().contains("has to be a file of the theme's"))
     }
 
     @Test
@@ -49,6 +60,7 @@ class ManifestTest {
         for (folder in folders) {
             assertEquals(folder.name, Manifest.read(File(folder, "theme.json").readText()).id)
             assertTrue("${folder.name} has no index.html", File(folder, "index.html").exists())
+            for (sound in Manifest.read(File(folder, "theme.json").readText()).sounds.files) assertTrue("${folder.name} has no $sound", File(folder, sound).isFile)
         }
     }
 

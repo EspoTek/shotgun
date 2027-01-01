@@ -29,6 +29,7 @@ built-in ones are in `app/src/main/assets/themes/`.
   "background": "#101418",
   "swatch": ["#101418", "#ff8800", "#ffffff"],
   "internet": [],
+  "sounds": { "listening": "sounds/listening.wav", "heard": "sounds/heard.wav", "done": "sounds/done.wav" },
   "knobs": []
 }
 ```
@@ -43,10 +44,23 @@ built-in ones are in `app/src/main/assets/themes/`.
 | `background` | A colour, `#rgb` or `#rrggbb`, shown for the instant before the page has drawn. Needed. |
 | `swatch` | Two to five colours that stand for it in a list. Needed. |
 | `internet` | Hosts the page may load from. Without any, all its files have to be in its own folder. It is no wall: see below. |
+| `sounds` | What a command sounds like, for a driver who doesn't look. See below. |
 | `knobs` | What the owner can set without touching the code. See below. |
 
 A theme is told what the driver says, their messages, where they go and what plays. The app can't stop one from sending that out:
 `internet` limits what a page loads, not all that it can reach. So add a theme only from someone you trust.
+
+### Sounds
+
+The app plays these itself, at the right moment and on the right channel of the car. Each is a file of the theme's own, .wav, .ogg or .mp3, and each can be left out: then there is silence.
+
+| | |
+|---|---|
+| `listening` | The microphone is open for a fresh command. Not after a question: whoever was asked knows that it is their turn, and a quick "yes" would be lost under it. |
+| `heard` | The driver has said that this was all. At the press of the button, before the last words are understood. |
+| `done` | What they asked for is done, and nobody says so: a song that begins, directions, another theme. With a song it plays over its start. |
+
+There is none for what fails, as that is always said. Keep them under half a second or so, and `listening` quieter than a voice: the microphone hears it too. In the car they come about half a second late.
 
 ### Knobs
 
@@ -244,8 +258,8 @@ itself out, falls, walks or celebrates. Liveliness comes from the pictures: a ch
 - **Sun and night.** `night` changes while driving. High contrast in both; no large white areas at night.
 - **It is filmed.** Every frame that changes is encoded and sent to the car. Keep canvases small, and once idle for 20 seconds settle to at most one small change a second.
 - **Words of any length.** A song title of 90 letters and a note of 300 both happen. Cut or shrink, never overflow.
-- **Sound** (Web Audio) works, but not while `phase` is `listening` or `speaking`: the microphone would hear it. Keep it short, and
-  only when something happens.
+- **Sound** of the page's own (Web Audio) works, but not while `phase` is `listening` or `speaking`: the microphone would hear it. Keep it short, and
+  only when something happens. What goes with a command belongs in `sounds` instead: the car takes a page's sound for music, and drops it while anything is read out.
 - **`appIcon`, `art`, `media`, `nav`** can be missing at any time.
 
 ## Trying it on a computer

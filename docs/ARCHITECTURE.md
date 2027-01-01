@@ -94,6 +94,9 @@ which is what `VoiceFeed` replaces for everyone. Either way the recording is pip
 - About once in sixty times it never starts and never says so: after 3 s another is started, on the same recording.
 - **Only the driver ends it**, with a second press (or a tap on the page's own button): the owner's rule, for commands, answers and notes alike. No silence and no time limit does. The recogniser runs a segmented session
   (`EXTRA_SEGMENTED_SESSION` over `EXTRA_AUDIO_SOURCE`), which gives a piece of text at every pause and is over when the recording is. If it stops by itself all the same, another takes over from the last pause.
+- **What it sounds like** (`voice/Cues.kt`): the theme's own sounds (`sounds` in theme.json) when it listens, when that was all, and when it is done. The owner's Pioneer has two channels, music and voices, and none for
+  short sounds. While the voices' is open it plays no music. So these go with the voices, but for what comes with music that plays: that goes with the music, unless the voices' is still open. That one closes a second after the last sound
+  (`VOICE_SILENCE_MS`). With three, which it was, the music came back 3.5 s after a short command.
 - What is for Gemini is passed on after that press, from the start of the sentence, with the pauses cut to a moment (`Tape`): Gemini takes any second of silence for the end. What the driver says to it *after* that, it ends by itself, and nothing here can change that.
 
 ## Doing it
