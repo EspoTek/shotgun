@@ -51,6 +51,12 @@ interface Car {
      */
     fun openMicrophone(sink: (ByteArray, Int, Int) -> Unit, onStopped: () -> Unit): MicHandle?
 
+    /**
+     * Returns once the phone's voices, directions among them, go to the car. Android gives them to whoever asks first, and Google's Android Auto asks too
+     * when it is switched on for the map: with that before this, the driver would hear neither. Never, in a car that has no channel for them.
+     */
+    suspend fun voicesAreHeard()
+
     /** Sees to it that a phone call goes through the car, which can take some seconds. False when it can't. */
     suspend fun callsThroughCar(): Boolean
 }

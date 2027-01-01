@@ -18,6 +18,7 @@ handed to the app that does it, and asks Claude about anything else. Everything 
 | "Message Mum saying I'm late", "WhatsApp …", "Telegram …" | has Astra write it down, reads it back, and sends it once you say yes |
 | "Navigate to Bunnings" | starts directions in Google Maps on the car screen with the phone locked |
 | "Waze to the airport" | searches in Waze. Say which result you want or tap it, then Waze starts directions |
+| "Open the map", "Show me the map", "Open Waze" | brings up the map with nowhere to go, to see where you are. In the car Google Maps is there from the start of a drive |
 | "Close the map" | ends the route and gives the screen back; until then the map stays |
 | "Take a note ring the plumber" | saves it in Documents/Car notes, and has Astra write it down properly a few seconds later |
 | "Open a thread about the login page" | starts one in T3 Code |

@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import net.prototux.aare.car.Car
 import net.prototux.aare.car.CarFront
@@ -41,8 +43,8 @@ import net.prototux.aare.auto.AutoView
 import net.prototux.aare.privileged.Privileged
 
 /**
- * All of the car's screen: the theme's page, which fills it, or once there are directions stands beside the map, on the left: whoever drives sits on the right. A [SizeButton] on the map
- * has it fill the screen, and makes room for the page again. Main thread only.
+ * All of the car's screen: the theme's page on the left, beside the map: whoever drives sits on the right. A drive begins with a map, and the page fills the screen until that is there, and
+ * when it is closed. A [SizeButton] on the map has it fill the screen, and makes room for the page again. Main thread only.
  */
 class CarScreen(private val app: App) : CarFront, Host {
     private var car: Car? = null
@@ -61,6 +63,9 @@ class CarScreen(private val app: App) : CarFront, Host {
         val beside = width * 2 / 5
         var map: AutoView? = null
         var which: MapApp? = null
+
+        /** The same, and the one on its way, which takes seconds. Null once the driver has closed it. */
+        var wanted: MapApp? = null
         var isMapSeen = false
         var isSelecting = false
 
@@ -114,10 +119,12 @@ class CarScreen(private val app: App) : CarFront, Host {
         now.scope.launch {
             app.live.state.map { it.nav?.title }.distinctUntilChanged().collect { now.map?.appChanged() }
         }
-        // Directions that are running already, from before the link dropped or from the phone, belong here now.
-        val before = left.takeIf { isBack() }
-        left = null
-        (before ?: running())?.let { which -> now.scope.launch { bring(which) } }
+        now.wanted = firstMap(isBack(), left, running())
+        now.scope.launch {
+            car.voicesAreHeard()
+            // The driver may have asked for another meanwhile, or for none.
+            now.wanted?.let { bring(it) }
+        }
         return now.root
     }
 
@@ -131,11 +138,13 @@ class CarScreen(private val app: App) : CarFront, Host {
     /** The map app that shows the way now, as far as it says. */
     private fun running() = app.live.state.value.nav?.let { nav -> MapApp.entries.firstOrNull { it.title == nav.app } }
 
+    /** Nobody asked just now, so nobody is told when it can't be. */
     private suspend fun bring(which: MapApp) {
         try {
             mapFor(which)
         } catch (e: CantDo) {
-            Log.w(TAG, "${which.title} runs, and can't be shown: ${e.message}")
+            Log.w(TAG, "${which.title} can't be shown: ${e.message}")
+            shown?.let { if (it.map == null) it.wanted = null }
         }
     }
 
@@ -145,8 +154,9 @@ class CarScreen(private val app: App) : CarFront, Host {
         car = null
         // Half a sentence isn't acted on, and nobody is there to answer. What was agreed to is still done.
         if (app.actions.startedBy === this && needsDriver(app.live.state.value.voice)) app.conversation.cancel()
+        // Before what brings it is cancelled, and gives up on it.
+        left = gone.wanted
         gone.scope.cancel()
-        left = gone.which
         goneAt = SystemClock.elapsedRealtime()
         gone.map?.close()
         gone.stage.shown(false)
@@ -214,13 +224,15 @@ class CarScreen(private val app: App) : CarFront, Host {
     override fun openMap() {
         val now = shown ?: return
         if (now.map != null) return show(map = true)
-        val which = running() ?: throw CantDo("There is no map open.")
-        now.scope.launch { bring(which) }
+        now.scope.launch { bring(mapToOpen) }
     }
 
     override fun openSettings(): Unit = throw CantDo("Settings are on the phone, not in the car.")
 
     // --- the map
+
+    /** One at a time: the driver can ask for directions, or for the other app, while the first map of the drive is still on its way. */
+    private val selecting = Mutex()
 
     /**
      * Select the app before sending a destination. Android Auto may still have the previous app on screen.
@@ -236,7 +248,13 @@ class CarScreen(private val app: App) : CarFront, Host {
             stopWaze()
             PhoneAccess.connected.value?.leaveRoute(MapApp.GOOGLE_MAPS.packageName)
         }
+        return selecting.withLock { select(now, which) }
+    }
+
+    private suspend fun select(now: Shown, which: MapApp): AutoView {
+        if (shown !== now) throw CantDo("The car disconnected.")
         val map = now.map ?: newMap(now)
+        now.wanted = which
         now.isSelecting = map.selected != which.packageName
         show(map = true)
         try {
@@ -246,12 +264,19 @@ class CarScreen(private val app: App) : CarFront, Host {
             now.stage.map = Nav(which.title, "/_app/${which.packageName}.png", which.title, "Tap for the map")
             return map
         } catch (e: IOException) {
-            if (now.which == null && shown?.map === map) closeMap()
             throw CantDo("I couldn't select ${which.title} in Android Auto.", e)
         } finally {
+            // It failed, or the driver said never mind: a map that isn't any app's is no use.
+            if (now.which == null && shown?.map === map) closeMap()
+            now.wanted = now.which
             now.isSelecting = false
             if (shown === now) arrange(now)
         }
+    }
+
+    /** With nowhere to go. A route that runs goes on. */
+    suspend fun openMap(which: MapApp) {
+        mapFor(which)
     }
 
     suspend fun directions(which: MapApp, place: String, choose: suspend (List<String>) -> String) {
@@ -295,7 +320,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         black.close()
         now.root.removeView(black)
         newMap(now)
-        val which = now.which ?: return
+        val which = now.wanted ?: return
         now.scope.launch {
             try {
                 val map = mapFor(which)
@@ -311,8 +336,11 @@ class CarScreen(private val app: App) : CarFront, Host {
         closeMap()
     }
 
-    /** The one there is, seen or not. */
-    val mapApp get() = shown?.which
+    /** The one there is, seen or not, or on its way. */
+    val mapApp get() = shown?.wanted
+
+    /** Which one "the map" is, when there may be none. */
+    val mapToOpen get() = mapApp ?: running() ?: USUAL
 
     private suspend fun stopWaze() {
         try {
@@ -329,15 +357,15 @@ class CarScreen(private val app: App) : CarFront, Host {
         } catch (e: IOException) {
             throw CantDo("The map is closed, but Waze may still be giving directions.", e)
         } finally {
-            closeMap()
+            closeMap(route = mapApp)
         }
     }
 
-    /** Only when the driver says so: it stays when they have arrived, and when they have left the route. */
-    private fun closeMap() {
+    /** Only when the driver says so: it stays when they have arrived, and when they have left the route. Ends the [route] of that app too. */
+    private fun closeMap(route: MapApp? = shown?.which) {
         val now = shown ?: return
+        now.wanted = null
         val map = now.map ?: return
-        val which = now.which
         now.map = null
         now.which = null
         now.isMapWide = false
@@ -346,7 +374,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         map.visibility = View.INVISIBLE
         // Not now.scope: when the car goes meanwhile, the app has to end all the same.
         app.scope.launch {
-            if (which == MapApp.GOOGLE_MAPS) PhoneAccess.connected.value?.leaveRoute(which.packageName)
+            if (route == MapApp.GOOGLE_MAPS) PhoneAccess.connected.value?.leaveRoute(route.packageName)
             map.close()
             now.root.removeView(map)
         }
@@ -401,6 +429,15 @@ class CarScreen(private val app: App) : CarFront, Host {
         const val DROPPED_MS = 5 * 60_000L
     }
 }
+
+/** What directions are given in too, unless another is asked for. */
+private val USUAL = MapApp.GOOGLE_MAPS
+
+/**
+ * The map to show as the car comes. Directions that are [running] already, on the phone, belong on its screen. Without any, a drive begins with a map all the same, as it does with Android
+ * Auto. When only the link dropped ([isBack]) it is the one that was [left], and one that the driver had closed stays closed.
+ */
+internal fun firstMap(isBack: Boolean, left: MapApp?, running: MapApp?): MapApp? = if (isBack) left ?: running else running ?: USUAL
 
 /**
  * It can't go on without the driver: they are speaking, or have a question to answer.

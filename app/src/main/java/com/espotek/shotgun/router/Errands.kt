@@ -42,6 +42,7 @@ internal class Errands(private val app: App) {
         is Command.Bible -> talk.playBible(command.passage)
         is Command.Message -> talk.message(command)
         is Command.Navigate -> talk.directions(command)
+        is Command.OpenMap -> talk.openMap(command.app)
         Command.CloseMap -> talk.closeMap()
         is Command.Thread -> talk.openThread(command.about)
         is Command.Note -> talk.takeNote(command.text)
@@ -238,6 +239,14 @@ internal class Errands(private val app: App) {
             choice
         }
         return Outcome(to.place)
+    }
+
+    private suspend fun Talk.openMap(said: MapApp?): Outcome {
+        val which = said ?: app.carFront.mapToOpen
+        asked = asked(Kind.NAVIGATE, which.title, Doer(which.title, which.packageName))
+        working("Opening ${which.title}…")
+        openMap(app, which)
+        return Outcome(which.title)
     }
 
     private suspend fun Talk.closeMap(): Outcome {

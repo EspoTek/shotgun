@@ -155,7 +155,7 @@ After a change of theme the car stays on the page, so that it can be seen.
 | `'theme', 'party'` | Change to a theme, by id. |
 | `'media', 'toggle'` | Or `'next'`, `'previous'`. |
 | `'stopAlarm'` | Stop the alarm that is ringing. |
-| `'map'` | To the map that shows the way. A tap on anything that shows `nav` in HTML (`data-show="nav"`, `data-text="nav.…"`), or has a `data-nav`, does this by itself. |
+| `'map'` | To the map, which is opened when there is none. In the car only. A tap on anything that shows `nav` in HTML (`data-show="nav"`, `data-text="nav.…"`), or has a `data-nav`, does this by itself. |
 | `'dismiss'` | Put the new message away. |
 | `'leave'` | The same, for a page's own way out. |
 | `'settings'` | Open the app's settings. On the phone only. |

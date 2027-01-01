@@ -13,7 +13,7 @@ interface Host {
     /** `leave`. */
     fun leave()
 
-    /** `map`. */
+    /** `map`: to the one there is, or a new one. */
     fun openMap()
 
     /** `settings`. */

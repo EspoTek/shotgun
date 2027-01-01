@@ -6,6 +6,7 @@ import com.espotek.shotgun.router.Command.Bible
 import com.espotek.shotgun.router.Command.Gemini
 import com.espotek.shotgun.router.Command.Message
 import com.espotek.shotgun.router.Command.Navigate
+import com.espotek.shotgun.router.Command.OpenMap
 import com.espotek.shotgun.router.Command.Note
 import com.espotek.shotgun.router.Command.Play
 import com.espotek.shotgun.router.Command.StopAlarm
@@ -152,6 +153,39 @@ class CommandTest {
         "take a note that says play rehearsal is Tuesday" to Note("play rehearsal is Tuesday"),
         "note to self return the drill" to Note("return the drill"),
         "make a note" to Note(""),
+    )
+
+    @Test
+    fun openMap() = check(
+        "open the map" to OpenMap(null),
+        "Open the map, please." to OpenMap(null),
+        "show the map" to OpenMap(null),
+        "show me the map" to OpenMap(null),
+        "can you bring up the map" to OpenMap(null),
+        "bring the map up" to OpenMap(null),
+        "bring the map back" to OpenMap(null),
+        "pull up the map" to OpenMap(null),
+        "put the map on" to OpenMap(null),
+        "turn on the map" to OpenMap(null),
+        "turn the map back on" to OpenMap(null),
+        "go back to the map" to OpenMap(null),
+        "back to the map" to OpenMap(null),
+        "go to the map" to OpenMap(null),
+        "open the sat nav" to OpenMap(null),
+        "Map." to OpenMap(null),
+        "the map" to OpenMap(null),
+        "open maps" to OpenMap(GOOGLE_MAPS),
+        "show Google Maps" to OpenMap(GOOGLE_MAPS),
+        "open Waze" to OpenMap(WAZE),
+        "switch to ways" to OpenMap(WAZE),
+        "Waze" to OpenMap(WAZE),
+        // Somewhere to go, or something else altogether.
+        "open Waze and take me to work" to Navigate("work", WAZE),
+        "go to the map shop" to Navigate("the map shop", GOOGLE_MAPS),
+        "navigate with Google Maps" to Navigate("", GOOGLE_MAPS),
+        "show me a map of Tasmania" to Unknown,
+        "put on Maps by the Yeah Yeah Yeahs" to Play("Maps by the Yeah Yeah Yeahs"),
+        "play the map" to Play("the map"),
     )
 
     @Test

@@ -19,6 +19,8 @@ sealed interface Command {
     /** [to] still holds the name and the words together: only the chat list can tell where one ends. See [address]. */
     data class Message(val service: Service?, val to: String) : Command
     data class Navigate(val place: String, val app: MapApp) : Command
+    /** Only the map, with nowhere to go. [app] is null when none was named: the one there is, or else the usual one. */
+    data class OpenMap(val app: MapApp?) : Command
     /** The one on the car's screen, and the route with it. */
     data object CloseMap : Command
     data class Thread(val about: String) : Command
@@ -48,6 +50,8 @@ sealed interface Command {
             gemini(text)?.let { return it }
             question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
+            // Before the themes: one of them answers to "map", and "switch to the map" isn't for that one.
+            openMap(text)?.let { return it }
             val theme = theme(text, themes)
             val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: findPlaylist(text) ?: playlist(text) ?: videos(text) ?: resume(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
@@ -147,6 +151,21 @@ sealed interface Command {
         private val closesMap = Regex("(?:$CLOSE $MAP|(?:turn|switch|shut) $MAP off)(?: now)?(?:,? please)?", RegexOption.IGNORE_CASE)
 
         private fun closeMap(text: String) = CloseMap.takeIf { closesMap.matches(text) }
+
+        private const val THE_MAP = "(?:the |my |that |this )?(map|sat ?nav|${MapApp.SPOKEN})"
+        private const val UP = "(?:(?:back )?(?:up|on)|back)"
+        private const val NOW = "(?: again)?(?: now)?(?:,? please)?"
+        private val opensMap = arrayOf(
+            pattern("(?:(?:open|show|display|view|see|start|launch|bring|pull|get|give)(?: up| back)?(?: me)?|(?:turn|switch) on) $THE_MAP(?: $UP)?$NOW"),
+            pattern("(?:(?:go|switch|return|get|take me)(?: back)?|back) to $THE_MAP$NOW"),
+            pattern("(?:put|turn|switch) $THE_MAP $UP$NOW"),
+            pattern("$THE_MAP$NOW"),
+        )
+
+        /** "Maps" is what Google Maps is called on the phone. "The map" can be either. */
+        private fun openMap(text: String) = rest(text, *opensMap)?.let { called ->
+            OpenMap(if (Regex("map|sat ?nav", RegexOption.IGNORE_CASE).matches(called)) null else MapApp.named(called))
+        }
 
         // "T3" as speech recognition writes it.
         private const val T3 = "(?:t|tea|tee)[ -]?(?:3|three|free)(?: code)?"

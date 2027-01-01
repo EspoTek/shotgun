@@ -21,14 +21,26 @@ fun MapApp.link(place: String) = when (this) {
     MapApp.WAZE -> "https://waze.com/ul?q=${Uri.encode(place)}&navigate=yes"
 }
 
+/** What opens [which] itself, once it is certain that it can be opened from here. */
+private fun opener(app: App, which: MapApp): Intent {
+    val opener = app.packageManager.getLaunchIntentForPackage(which.packageName) ?: throw CantDo("${which.title} isn't installed.")
+    // Android silently drops an app that is opened from the background, unless the owner has allowed it.
+    if (!Settings.canDrawOverlays(app)) throw CantDo("On your phone, open Shotgun's settings and let it open ${which.title}.")
+    return opener
+}
+
+/** Brings up the map with nowhere to go: on the car's screen in the car, and otherwise on the phone. */
+suspend fun openMap(app: App, which: MapApp) {
+    val opener = opener(app, which)
+    if (app.carFront.isThere) app.carFront.openMap(which) else app.startActivity(opener)
+}
+
 /**
  * Starts turn-by-turn directions: on the car's screen in the car, where the phone can stay locked ([com.espotek.shotgun.car.CarScreen]),
  * and otherwise on the phone, which the owner is holding.
  */
 suspend fun navigate(app: App, to: Command.Navigate, choose: suspend (List<String>) -> String) {
-    if (app.packageManager.getLaunchIntentForPackage(to.app.packageName) == null) throw CantDo("${to.app.title} isn't installed.")
-    // Android silently drops an app that is opened from the background, unless the owner has allowed it.
-    if (!Settings.canDrawOverlays(app)) throw CantDo("On your phone, open Shotgun's settings and let it open ${to.app.title}.")
+    opener(app, to.app)
     if (app.carFront.isThere) return app.carFront.directions(to.app, to.place, choose)
     try {
         app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(to.app.link(to.place))).setPackage(to.app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -115,6 +115,7 @@ const SAYINGS = [
   ['bible', 'Bible', ['Play John 3:16', 'Read me Psalm 23']],
   ['message', 'Messages', ['Tell Mum I’m running late', 'Send a WhatsApp to Sam saying on my way'], 'It reads the message back. Only a yes sends it.'],
   ['navigate', 'Directions', ['Navigate to Bunnings', 'Take me home with Waze']],
+  ['map', 'Map', ['Open the map', 'Close the map'], 'In the car, Google Maps comes up by itself when a drive starts.'],
   ['note', 'Notes', ['Take a note: ring the plumber'], 'They are in Documents, in Car notes.'],
   ['thread', 'T3', ['Open a thread about the login page', 'Ask T3 to check the backups']],
   ['alarm', 'Alarms', ['Stop the alarm'], 'Only one that is ringing.'],

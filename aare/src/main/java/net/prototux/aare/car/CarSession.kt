@@ -27,6 +27,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -416,6 +417,9 @@ class CarSession(
     private val ready = HashMap<AudioStreamType, AudioChannel>()
     private val outs = HashMap<AudioStreamType, CarAudioOut>()
     private val restarts = HashMap<AudioStreamType, CaptureRestartLimiter>()
+    private val voices = CompletableDeferred<Unit>()
+
+    override suspend fun voicesAreHeard() = voices.await()
 
     private val focus = CarAudioFocus({ type, priority -> aap.requestAudioFocus(type, priority) }, object : CarAudioFocus.Scheduler {
         override fun at(timeMs: Long, task: Runnable) {
@@ -469,6 +473,7 @@ class CarSession(
             StartSilence.configured(wireless, guidance, aap.headUnitVersion?.first, null, null),
             holdThroughStalls = wireless,
             onFailed = { how -> main.post { if (outs.remove(type, out)) soundEnded(type, "$how, ${source.failure}") } },
+            onStarted = { if (guidance) voices.complete(Unit) },
         )
         outs[type] = out
         out.start()
