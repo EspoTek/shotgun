@@ -58,8 +58,15 @@ data class Manifest(
 
 /** Files of the theme's that the app plays: see voice/Cues.kt. It has silence for each that is null. */
 @Serializable
-data class Sounds(val listening: String? = null, val heard: String? = null, val done: String? = null) {
-    val files get() = listOfNotNull(listening, heard, done)
+data class Sounds(
+    val listening: String? = null,
+    val heard: String? = null,
+    val working: String? = null,
+    val done: String? = null,
+    val message: String? = null,
+    val connected: String? = null,
+) {
+    val files get() = listOfNotNull(listening, heard, working, done, message, connected)
 }
 
 @Serializable
@@ -165,7 +172,7 @@ private class Fields(private val json: JsonObject, private val where: String, pr
     }
 
     private fun checkSounds() {
-        for (key in listOf("listening", "heard", "done")) text(key)?.let { if (!staysInside(it)) wrong += "$where: \"$key\" has to be a file of the theme's, like \"sounds/$key.wav\". It is \"$it\"." }
+        for (key in listOf("listening", "heard", "working", "done", "message", "connected")) text(key)?.let { if (!staysInside(it)) wrong += "$where: \"$key\" has to be a file of the theme's, like \"sounds/$key.wav\". It is \"$it\"." }
     }
 
     private fun checkKnob() {

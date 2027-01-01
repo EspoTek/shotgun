@@ -22,6 +22,7 @@ import com.espotek.shotgun.router.packageName
 import com.espotek.shotgun.router.takeCall
 import com.espotek.shotgun.stage.Host
 import com.espotek.shotgun.stage.Stage
+import com.espotek.shotgun.voice.Cue
 import com.espotek.shotgun.voice.Mic
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -122,6 +123,7 @@ class CarScreen(private val app: App) : CarFront, Host {
         now.wanted = firstMap(isBack(), left, running())
         now.scope.launch {
             car.voicesAreHeard()
+            app.cues.play(Cue.CONNECTED, withMusic = false)
             // The driver may have asked for another meanwhile, or for none.
             now.wanted?.let { bring(it) }
         }

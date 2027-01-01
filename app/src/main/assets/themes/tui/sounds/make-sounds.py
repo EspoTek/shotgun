@@ -1,11 +1,14 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Makes the three sounds of this theme, as an 8-bit console would: uv run make-sounds.py
+"""Makes the sounds of this theme, as an 8-bit console would: uv run make-sounds.py
 
   listening.wav   ba-doom, upwards: talk
   heard.wav       wo-doom, downwards: that was all
+  working.wav     bup-bup, softly: still at it
   done.wav        bling, and Shifty whistles, as tapirs do
+  message.wav     da-da-ding: there is one
+  connected.wav   the console is switched on, and Shifty whistles
 
 Two pulse waves and a triangle, whose pitch and loudness change sixty times a second and no more. They have nothing above
 7 kHz, because a car takes its voices at 16 kHz, and little below 200 Hz, where the road is loud.
@@ -60,7 +63,7 @@ def sound(name, frames, *notes, peak):
 
 
 THIN, FULL = pulse(0.25), pulse(0.5)
-C4, E4, G4, C5, E5, G5, C6, E6, G6, C7 = (440 * 2 ** ((n - 69) / 12) for n in (60, 64, 67, 72, 76, 79, 84, 88, 91, 96))
+C4, E4, G4, C5, E5, A5, C6, D6, E6, G6, C7 = (440 * 2 ** ((n - 69) / 12) for n in (60, 64, 67, 72, 76, 81, 84, 86, 88, 91, 96))
 
 sound("listening", 15, (THIN, 0, 3, G4, G4, 0.7, 0.3), (FULL, 4, 11, C5, C5, 0.6), (triangle, 4, 11, C5, C4, 1.0, 0.8), peak=0.2)
 sound("heard", 18, (THIN, 0, 5, G4, C5, 0.7, 0.2), (FULL, 6, 12, E4, E4, 0.6), (triangle, 6, 12, G4, C4 * 0.75, 1.0, 0.8), peak=0.33)
@@ -69,4 +72,12 @@ sound(
     (THIN, 0, 2, C6, C6, 0.6, 0.2), (THIN, 2, 2, E6, E6, 0.6, 0.2), (THIN, 4, 2, G6, G6, 0.6, 0.2), (THIN, 6, 16, C7, C7, 0.7),
     (triangle, 24, 5, 1_500, 2_550, 0.5, 0.0), (triangle, 29, 6, 2_550, 1_800, 0.5),
     peak=0.4,
+)
+sound("working", 10, (FULL, 0, 3, C5, C5, 0.5), (triangle, 0, 3, C5, G4, 1.0), (FULL, 6, 3, C5, C5, 0.5), (triangle, 6, 3, C5, G4, 1.0), peak=0.16)
+sound("message", 27, (THIN, 0, 3, A5, A5, 0.7, 0.4), (THIN, 5, 3, A5, A5, 0.7, 0.4), (THIN, 10, 17, D6, D6, 0.8), (triangle, 10, 17, D6, D6, 0.6), peak=0.35)
+sound(
+    "connected", 52,
+    (FULL, 0, 5, C4, C4, 0.6, 0.3), (FULL, 5, 5, E4, E4, 0.6, 0.3), (FULL, 10, 5, G4, G4, 0.6, 0.3), (FULL, 15, 22, C5, C5, 0.6), (THIN, 15, 22, E5, E5, 0.4), (triangle, 15, 22, C4, C4, 0.9),
+    (triangle, 40, 5, 1_500, 2_550, 0.5, 0.0), (triangle, 45, 7, 2_550, 1_800, 0.5),
+    peak=0.33,
 )

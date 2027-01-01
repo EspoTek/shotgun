@@ -29,7 +29,7 @@ built-in ones are in `app/src/main/assets/themes/`.
   "background": "#101418",
   "swatch": ["#101418", "#ff8800", "#ffffff"],
   "internet": [],
-  "sounds": { "listening": "sounds/listening.wav", "heard": "sounds/heard.wav", "done": "sounds/done.wav" },
+  "sounds": { "listening": "sounds/listening.wav", "heard": "sounds/heard.wav", "done": "sounds/done.wav", "message": "sounds/message.wav" },
   "knobs": []
 }
 ```
@@ -44,7 +44,7 @@ built-in ones are in `app/src/main/assets/themes/`.
 | `background` | A colour, `#rgb` or `#rrggbb`, shown for the instant before the page has drawn. Needed. |
 | `swatch` | Two to five colours that stand for it in a list. Needed. |
 | `internet` | Hosts the page may load from. Without any, all its files have to be in its own folder. It is no wall: see below. |
-| `sounds` | What a command sounds like, for a driver who doesn't look. See below. |
+| `sounds` | What a command sounds like, and a new message, for a driver who doesn't look. See below. |
 | `knobs` | What the owner can set without touching the code. See below. |
 
 A theme is told what the driver says, their messages, where they go and what plays. The app can't stop one from sending that out:
@@ -58,9 +58,12 @@ The app plays these itself, at the right moment and on the right channel of the 
 |---|---|
 | `listening` | The microphone is open for a fresh command. Not after a question: whoever was asked knows that it is their turn, and a quick "yes" would be lost under it. |
 | `heard` | The driver has said that this was all. At the press of the button, before the last words are understood. |
+| `working` | It is still being done: after four seconds, and every four from then on. Very soft. Not while Gemini has the word. |
 | `done` | What they asked for is done, and nobody says so: a song that begins, directions, another theme. With a song it plays over its start. |
+| `message` | A new message has come up on the car's screen. In the car only, like the message. |
+| `connected` | The car is there and plays what it is sent: as a drive starts, and when a link that dropped is back. |
 
-There is none for what fails, as that is always said. Keep them under half a second or so, and `listening` quieter than a voice: the microphone hears it too. In the car they come about half a second late.
+There is none for what fails, as that is always said. Keep them under half a second or so (`connected` can take one), and `listening` quieter than a voice: the microphone hears it too. In the car they come about half a second late.
 
 ### Knobs
 

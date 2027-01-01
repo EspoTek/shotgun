@@ -9,6 +9,7 @@ import com.espotek.shotgun.phone.Settings
 import com.espotek.shotgun.stage.Actions
 import com.espotek.shotgun.themes.Themes
 import com.espotek.shotgun.voice.Conversation
+import com.espotek.shotgun.voice.Cues
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +27,7 @@ class App : Application(), HasCarFront {
     val live = Live()
     val settings by lazy { Settings(this) }
     val themes by lazy { Themes(this) }
+    internal val cues by lazy { Cues(this) }
     val conversation by lazy { Conversation(this) }
     val actions by lazy { Actions(this) }
     val sources by lazy { Sources(this) }

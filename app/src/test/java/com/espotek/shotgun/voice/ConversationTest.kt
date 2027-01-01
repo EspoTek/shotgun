@@ -82,13 +82,15 @@ class ConversationTest {
     private val shown = ArrayList<Voice>()
     private lateinit var watcher: Job
 
-    private val conversation = Conversation(
+    private val conversation = conversation()
+    private fun conversation(tickMs: Long = 60_000) = Conversation(
         scope, live, themes = { emptyList() },
         listenTo = { _, closed -> refusesMic?.let { throw it }; assertTrue("two microphones at once", opened.none { it.isOpen }); FakeEars(closed).also(opened::add) },
         say = { text -> said += text; var over = false; try { speech.await(); delay(5); over = true } finally { if (!over) cutOff += text }; canSpeak },
         sound = { cue, withMusic -> sounds += cue to withMusic },
         carryOut = { command, talk -> carryOut(command, talk) },
         remember = { done += it },
+        tickMs = tickMs,
     )
 
     @After
@@ -167,6 +169,30 @@ class ConversationTest {
         until(Phase.DONE)
         settle()
         assertEquals(listOf(Cue.DONE to false), sounds)
+    }
+
+    @Test
+    fun whatTakesLongIsHeardToGoOnUntilItIsDone() = test {
+        val answer = CompletableDeferred<Unit>()
+        carryOut = { _, talk -> talk.asked = music; talk.working("Finding jazz…"); delay(150); talk.working("Still finding jazz…"); answer.await(); Outcome("jazz") }
+        conversation(tickMs = 100).say("play jazz", mic)
+        delay(350)
+        answer.complete(Unit)
+        until(Phase.DONE)
+        settle()
+        val (ticks, others) = sounds.toList().partition { it.first == Cue.WORKING }
+        assertTrue("${ticks.size} in 350 ms", ticks.size in 2..3)
+        assertEquals(listOf(Cue.DONE to true), others)
+        delay(250)
+        assertEquals(ticks.size + 1, sounds.size)
+    }
+
+    @Test
+    fun geminiIsNotTalkedOver() = test {
+        carryOut = { _, talk -> talk.asked = music.copy(kind = Kind.GEMINI); talk.passOn(OutputStream.nullOutputStream(), all = true); talk.working("Listening…"); delay(300); Outcome("") }
+        conversation(tickMs = 50).say("ask Gemini", mic)
+        until(Phase.DONE)
+        assertEquals(emptyList<Any>(), sounds)
     }
 
     @Test
@@ -721,11 +747,12 @@ class ConversationTest {
 
     @Test
     fun droppedFromWithinTheVeryFirstStep() = test {
+        val before = scope.coroutineContext[Job]!!.children.toSet()
         carryOut = { _, talk -> talk.asked = music; conversation.cancel(); talk.working("Finding…"); awaitCancellation() }
         conversation.say("play jazz", mic)
         settle()
         assertLetGo()
-        assertEquals("still running", 0, scope.coroutineContext[Job]!!.children.count { it !== watcher })
+        assertEquals("still running", 0, scope.coroutineContext[Job]!!.children.count { it !in before })
     }
 
     @Test

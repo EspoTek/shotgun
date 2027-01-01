@@ -11,7 +11,7 @@ import com.espotek.shotgun.themes.Theme
 import kotlinx.coroutines.launch
 import net.prototux.aare.car.VOICE_SILENCE_MS
 
-/** What the driver can hear of a command, without a look at the screen. */
+/** What the driver can hear without a look at the screen: how far a command is, and what comes by itself. */
 internal enum class Cue(val of: (Sounds) -> String?) {
     /** The microphone is open for a fresh command: talk. */
     LISTENING(Sounds::listening),
@@ -19,8 +19,17 @@ internal enum class Cue(val of: (Sounds) -> String?) {
     /** That was all, and it is being done. */
     HEARD(Sounds::heard),
 
+    /** It takes a while: nothing is stuck. */
+    WORKING(Sounds::working),
+
     /** It is done, and nobody says so. */
     DONE(Sounds::done),
+
+    /** A new message is on the car's screen. */
+    MESSAGE(Sounds::message),
+
+    /** The car is there, or back, and hears and is heard. */
+    CONNECTED(Sounds::connected),
 }
 
 /**
@@ -53,7 +62,8 @@ internal class Cues(private val app: App) {
     fun play(cue: Cue, withMusic: Boolean) {
         if (audio.mode != AudioManager.MODE_NORMAL) return
         val now = SystemClock.elapsedRealtime()
-        val isMusicOn = withMusic || app.live.state.value.media?.playing == true
+        // As the car comes only its channel for voices is sure to be there.
+        val isMusicOn = cue != Cue.CONNECTED && (withMusic || app.live.state.value.media?.playing == true)
         if (isMusicOn && now >= voiceUntil) return asMusic.play(cue)
         asVoice.play(cue)
         voiceUntil = now + VOICE_SILENCE_MS

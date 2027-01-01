@@ -8,7 +8,14 @@
   "background": "#000000",
   "swatch": ["#000000", "#28fe14", "#ffa800", "#d77757", "#b1b9f9"],
   "internet": [],
-  "sounds": { "listening": "sounds/listening.wav", "heard": "sounds/heard.wav", "done": "sounds/done.wav" },
+  "sounds": {
+    "listening": "sounds/listening.wav",
+    "heard": "sounds/heard.wav",
+    "working": "sounds/working.wav",
+    "done": "sounds/done.wav",
+    "message": "sounds/message.wav",
+    "connected": "sounds/connected.wav"
+  },
   "knobs": [
     { "id": "phosphor", "type": "choice", "label": "Phosphor", "default": "homebrew", "options": [
       { "value": "homebrew", "label": "Homebrew green" },

@@ -7,6 +7,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat.MessagingStyle
 import com.espotek.shotgun.App
 import com.espotek.shotgun.router.PhoneAccess
+import com.espotek.shotgun.voice.Cue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -78,6 +79,7 @@ class Messages(private val app: App) {
         waiting.remove(key)
         shown = key
         app.live.change { it.copy(message = message) }
+        app.cues.play(Cue.MESSAGE, withMusic = false)
         fun isOver(state: State) = state.message != message || !isFree(state)
         if (withTimeoutOrNull(SHOWN_AT_LEAST_MS) { app.live.state.first(::isOver) } == null && waiting.isEmpty()) {
             withTimeoutOrNull(SHOWN_MS - SHOWN_AT_LEAST_MS) { app.live.state.first(::isOver) }

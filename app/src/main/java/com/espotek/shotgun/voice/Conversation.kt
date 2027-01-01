@@ -23,7 +23,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
@@ -47,6 +50,8 @@ class Conversation internal constructor(
     private val sound: (Cue, withMusic: Boolean) -> Unit,
     private val carryOut: suspend (Command, Talk) -> Outcome,
     private val remember: (Did) -> Unit,
+    /** How often it lets the driver hear that it is still at it. */
+    private val tickMs: Long = TICK_MS,
 ) {
     constructor(app: App) : this(app, Speaker(app))
 
@@ -59,7 +64,7 @@ class Conversation internal constructor(
             Dictation.open(app, mic, closed) { app.live.level.tryEmit(it) }
         },
         say = { speaker.say(it) },
-        sound = Cues(app)::play,
+        sound = app.cues::play,
         carryOut = Errands(app)::carryOut,
         remember = Recent(app, app.scope, app.live)::add,
     )
@@ -67,6 +72,18 @@ class Conversation internal constructor(
     /** The one under way, which alone may show anything. */
     private var exchange: Exchange? = null
     private var job: Job? = null
+
+    init {
+        scope.launch {
+            live.state.map { it.voice.phase == Phase.WORKING }.distinctUntilChanged().collectLatest { isWorking ->
+                while (isWorking) {
+                    delay(tickMs)
+                    // Gemini can be heard itself, and would hear this.
+                    if (exchange?.geminiHears != true) sound(Cue.WORKING, false)
+                }
+            }
+        }
+    }
 
     /** Listens to [mic] for a fresh command, dropping whatever was under way. */
     fun listen(mic: Mic) = begin(Exchange(mic), Voice(Phase.LISTENING)) { run(null) }
@@ -137,7 +154,8 @@ class Conversation internal constructor(
         private var isHeard = false
 
         /** What the driver says is for Gemini to hear from now on. */
-        private var geminiHears = false
+        var geminiHears = false
+            private set
 
         /** The question or the outcome, while it is read out and needn't be heard to its end; or something else that a press ends. */
         private var reading: Job? = null
@@ -370,6 +388,9 @@ class Conversation internal constructor(
 
         /** A call rings, and Gemini has just been talking. */
         private val HEARD_ANYWAY = setOf(Kind.CALL, Kind.GEMINI)
+
+        /** Most things are done sooner, and then there is none. NewPipe can need half a minute. */
+        private const val TICK_MS = 4_000L
 
         /** How long the driver is kept waiting for what gets done without them. */
         private const val PATIENCE_MS = 3_000L
