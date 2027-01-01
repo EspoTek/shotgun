@@ -27,8 +27,10 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlin.math.abs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -69,7 +71,12 @@ class AutoView(
     private var next: Intent? = null
     private var toldAt = 0L
     private var thereAt = 0L
-    private var isTouched = false
+
+    /** When the driver last touched it. */
+    private var touchedAt = 0L
+
+    /** Waits for the button that sets off, to press it. */
+    private var settingOff: Job? = null
     private var looksBlack = 0
 
     var selected: String? = null
@@ -83,11 +90,10 @@ class AutoView(
         if (selected == app) return
         selected = null
         next = null
-        Launcher(this, dpi, strip, ::send).select(app)
+        Launcher(this, dpi, ::send).select(app)
         if (isClosed) throw IOException("Android Auto has closed.")
         selected = app
         thereAt = SystemClock.elapsedRealtime()
-        isTouched = false
     }
 
     private suspend fun <T> ask(action: (IAuto) -> T) = withContext(Dispatchers.IO) {
@@ -171,6 +177,13 @@ class AutoView(
         val copied = CompletableDeferred<Int>()
         PixelCopy.request(screen, into, copied::complete, main)
         return copied.await() == PixelCopy.SUCCESS
+    }
+
+    /** Puts what is seen of the last picture in [pixels], one for each of this view's, by way of [all], which has room for all of it. False when there is none. */
+    internal suspend fun look(all: Bitmap, pixels: IntArray, width: Int, height: Int): Boolean {
+        if (!copy(all)) return false
+        all.getPixels(pixels, 0, width, (all.width - width) / 2, (all.height - height - strip) / 2, width, height)
+        return true
     }
 
     private suspend fun pixels(width: Int, height: Int): IntArray? {
@@ -258,7 +271,7 @@ class AutoView(
      * before is lost at times, up to a second and a half before. Told twice it shows the same place.
      */
     fun appChanged() {
-        if (!isClosed && isThere && !isTouched && SystemClock.elapsedRealtime() - thereAt < COMES_UP_MS) tell()
+        if (!isClosed && isThere && touchedAt < thereAt && SystemClock.elapsedRealtime() - thereAt < COMES_UP_MS) tell()
     }
 
     /** Waze sends no navigation status when idle. Wait for a picture beyond the small startup logo. */
@@ -273,7 +286,38 @@ class AutoView(
 
     private fun tell() {
         toldAt = SystemClock.elapsedRealtime()
-        next?.let(context.applicationContext::startActivity)
+        val next = next ?: return
+        context.applicationContext.startActivity(next)
+        settingOff?.cancel()
+        settingOff = scope.launch { setOff() }
+    }
+
+    /**
+     * Google Maps shows the place first, with a button, and waits. Whoever said where to go has decided that already (the owner, 2027-01-01), so it is pressed for them, as soon as it holds still.
+     * Not once they touch the map themselves: then they are looking at something there. Where it isn't found Google Maps sets off by itself all the same, only later.
+     */
+    private suspend fun setOff() {
+        val all = Bitmap.createBitmap(HeadUnit.WIDTH, HeadUnit.HEIGHT, Bitmap.Config.ARGB_8888)
+        var before: Pair<Int, Int>? = null
+        while (next != null && touchedAt < toldAt && SystemClock.elapsedRealtime() - toldAt < SETS_OFF_MS) {
+            delay(START_LOOK_MS)
+            val (width, height) = width to height
+            val pixels = IntArray(width * height)
+            val start = if (look(all, pixels, width, height)) withContext(Dispatchers.Default) { locateStart(pixels, width, dpi) } else null
+            val isStill = start != null && before?.let { (x, y) -> abs(start.first - x) + abs(start.second - y) < STILL } == true
+            if (!isStill || next == null || touchedAt >= toldAt) {
+                before = start
+                continue
+            }
+            val (x, y) = start!!
+            Log.i(TAG, "Sets off, ${SystemClock.elapsedRealtime() - toldAt} ms after it was told where to")
+            send {
+                touch(PointerAction.ACTION_DOWN, x, y)
+                touch(PointerAction.ACTION_UP, x, y)
+            }
+            before = null
+            delay(PRESSED_MS)
+        }
     }
 
     /** With another size the map forgets where it was to go, unless it is on its way. Later than this the driver has turned the place down. */
@@ -315,7 +359,7 @@ class AutoView(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        isTouched = true
+        touchedAt = SystemClock.elapsedRealtime()
         val action = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> PointerAction.ACTION_DOWN
             MotionEvent.ACTION_MOVE -> PointerAction.ACTION_MOVED
@@ -343,5 +387,12 @@ class AutoView(
 
         /** It shows the place for 14 seconds and then sets off by itself. */
         const val SETS_OFF_MS = 20_000L
+        const val START_LOOK_MS = 150L
+
+        /** In pixels, both ways together. The card it is on slides in. */
+        const val STILL = 4
+
+        /** It says that it is on its way within this, or it didn't take the touch. */
+        const val PRESSED_MS = 1_500L
     }
 }

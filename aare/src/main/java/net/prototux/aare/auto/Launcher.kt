@@ -19,7 +19,6 @@ import kotlin.math.abs
 internal class Launcher(
     private val view: AutoView,
     dpi: Int,
-    private val strip: Int,
     private val send: (HeadUnit.() -> Unit) -> Unit,
 ) {
     private val size = 80 * dpi / 160
@@ -31,8 +30,7 @@ internal class Launcher(
     /** The launcher is a grid on #121212. Don't scroll over a map or tap while the window resizes. */
     private suspend fun onLauncher(): Boolean {
         if (view.width != width || view.height != height) throw IOException("The map changed size.")
-        if (!view.copy(frame)) throw IOException("The map is gone.")
-        frame.getPixels(pixels, 0, width, (frame.width - width) / 2, (frame.height - height - strip) / 2, width, height)
+        if (!view.look(frame, pixels, width, height)) throw IOException("The map is gone.")
         val samples = pixels.indices step 37
         return samples.count { val c = pixels[it]; maxOf(red(c), green(c), blue(c)) < 24 } > samples.count() / 2
     }
