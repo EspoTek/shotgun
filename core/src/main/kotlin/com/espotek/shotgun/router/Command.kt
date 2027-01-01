@@ -2,8 +2,10 @@ package com.espotek.shotgun.router
 
 /** One thing the voice button can do. Text that is empty was not said, and is asked for. */
 sealed interface Command {
-    /** Music, or the sound of a video, searched for in NewPipe. */
+    /** Music, or the sound of a video, searched for in NewPipe, from its start. */
     data class Play(val what: String) : Command
+    /** The same, from where it was left. When [what] is empty: whatever played last. */
+    data class Resume(val what: String) : Command
     /** The playlist called [name], or one to be chosen: all of it, or with [pick] one thing out of it. */
     data class Playlist(val name: String, val pick: Boolean) : Command
     /** One to be chosen among all the playlists there are about [of], and then all of it. */
@@ -47,7 +49,7 @@ sealed interface Command {
             question(text)?.let { return it }
             if (asksForHelp.matches(text)) return Help
             val theme = theme(text, themes)
-            val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: findPlaylist(text) ?: playlist(text) ?: videos(text) ?: play(text)
+            val other = stopAlarm(text) ?: closeMap(text) ?: thread(text) ?: note(text) ?: call(text) ?: message(text) ?: navigate(text) ?: findPlaylist(text) ?: playlist(text) ?: videos(text) ?: resume(text) ?: play(text)
             // One there isn't may be no theme at all: "make a note book the car in for a look".
             val isDoubtful = theme is SetTheme && theme.among.isEmpty() && theme.called.isNotEmpty()
             val understood = if (isDoubtful) other ?: theme else theme ?: other
@@ -249,6 +251,18 @@ sealed interface Command {
         )
 
         private fun videos(text: String): Command? = rest(text, *channels)?.let { Videos(it, isChannel = true) } ?: rest(text, *searches)?.let { Videos(it, isChannel = false) }
+
+        // With the accents that speech recognition gives to a CV.
+        private val resumes = pattern("(?:r[eé]sum[eé]|(?:continue|carry on|keep)(?= (?:playing|listening to)(?: |$)))(?: playing| listening to)?( .*)?")
+        private val whatPlayed = pattern("(?:it|this|that|(?:(?:the|my|this|that) )?(?:music|song|track|video|audio|playback|playlist|play list))?")
+        private val whereLeft = Regex(" (?:from )?where (?:i|we) left(?: it)?(?: off)?$", RegexOption.IGNORE_CASE)
+        /** Neither is NewPipe's to resume: a route, and one playlist out of all of them, which it doesn't know its place in. */
+        private val notResumed = pattern("$MAP|.+ $LIST")
+
+        private fun resume(text: String): Command? {
+            val what = resumes.matchEntire(text)?.groupValues?.last()?.replace(onNewPipe, "")?.replace(whereLeft, "")?.trim() ?: return null
+            return if (whatPlayed.matches(what)) Resume("") else Resume(what).takeUnless { notResumed.matches(what) || BibleReference.parseOrNull(what) != null }
+        }
 
         private val plays = arrayOf(pattern("(?:play|put on|listen to)(?: me)?( .*)?"))
         private val reads = arrayOf(pattern("(?:play|put on|listen to|read|open)(?: me)?( .*)?"))

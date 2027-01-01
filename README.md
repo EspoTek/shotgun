@@ -8,7 +8,8 @@ handed to the app that does it, and asks Claude about anything else. Everything 
 
 | Say | It |
 |---|---|
-| "Play Sultans of Swing" | plays it in NewPipe |
+| "Play Sultans of Swing" | plays it in NewPipe, from the start |
+| "Resume Sultans of Swing", "Resume" | goes on with it from where it was left; without a name, with whatever played last |
 | "Show my playlists", "Play my road trip playlist" | your playlists in NewPipe: say which one, or touch it |
 | "Search playlists for Christmas carols", "Find a Dire Straits playlist" | whole playlists on YouTube: say which one, or touch it, and it plays from the first song to the last |
 | "Play channel t3.gg", "Play search horsies" | the channel's newest videos, or what a search finds: say which one, or touch it |

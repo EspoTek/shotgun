@@ -109,7 +109,7 @@ export const accounts = state => {
 // --- what can be said
 
 const SAYINGS = [
-  ['music', 'Music', ['Play Sultans of Swing', 'Put on some jazz']],
+  ['music', 'Music', ['Play Sultans of Swing', 'Put on some jazz', 'Resume Sultans of Swing', 'Resume'], 'Play starts at the beginning. Resume goes on from where it was left.'],
   ['music', 'Playlists', ['Show my playlists', 'Play my road trip playlist'], 'Your playlists in NewPipe. Say which one, or touch it.'],
   ['call', 'Calls', ['Call Mum', 'Ring Dave at work'], 'It says who it is about to call. Press the voice button to stop it.'],
   ['bible', 'Bible', ['Play John 3:16', 'Read me Psalm 23']],

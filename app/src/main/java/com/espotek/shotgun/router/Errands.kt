@@ -34,6 +34,7 @@ internal class Errands(private val app: App) {
 
     suspend fun carryOut(command: Command, talk: Talk): Outcome = when (command) {
         is Command.Play -> talk.play(command.what)
+        is Command.Resume -> talk.resume(command.what)
         is Command.Playlist -> talk.playlist(command)
         is Command.FindPlaylist -> talk.findPlaylist(command.of)
         is Command.Videos -> talk.videos(command)
@@ -61,6 +62,22 @@ internal class Errands(private val app: App) {
         val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
         try {
             return Outcome(remote.play(what))
+        } finally {
+            remote.close()
+        }
+    }
+
+    private suspend fun Talk.resume(what: String): Outcome {
+        asked = asked(Kind.MUSIC, "Resume", newPipe, what)
+        if (what.isEmpty()) {
+            working("Resuming…")
+            app.sources.resumeOrNull()?.let { return Outcome(it) }
+        } else {
+            working("Finding $what…")
+        }
+        val remote = MediaRemote.connect(app, MediaApp.NEWPIPE)
+        try {
+            return Outcome(remote.resume(what))
         } finally {
             remote.close()
         }

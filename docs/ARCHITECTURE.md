@@ -97,6 +97,7 @@ which is what `VoiceFeed` replaces for everyone. Either way the recording is pip
 Each of these was made to work on the owner's phone.
 
 - **Music**: NewPipe Debug through a `MediaBrowser` connection and `playFromSearch`. Needs notification access. NewPipe takes up to 30 s when YouTube is difficult.
+  It starts a thing over, unless it is asked with `resume_playback`: then it goes on from where its history says it was left. That is in the owner's own build of it (branch `play-from-start`), as an ordinary one always goes on.
 - **Lists of videos** (`router/Videos.kt`): a search of NewPipe's own, as a car may ask it, which finds channels too; what is newest on one comes from YouTube's feed for it.
 - **Playlists**: NewPipe gives a car its playlists as a tree (`playlists` at the root), and what is in them; playing one thing goes on with the rest of its list. Everybody else's (`router/Playlists.kt`) are found with
   NewPipe's own library, because NewPipe's search for a car has no way to ask for lists alone. NewPipe plays one by its address. When YouTube changes and nothing is found any more, take a newer version of the library.

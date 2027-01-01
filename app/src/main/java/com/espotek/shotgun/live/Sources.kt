@@ -40,8 +40,10 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import net.prototux.aare.cert.CarCertificate
 import rikka.shizuku.Shizuku
 
@@ -50,6 +52,9 @@ private val mapApps = mapOf("com.google.android.apps.maps" to "Google Maps", "co
 
 /** How long a page may count on by itself while something loads, or plays faster or slower than normal: it can't know. */
 private const val RESYNC_MS = 2_000L
+
+/** NewPipe tries a refused video six times, two seconds apart, before it gives up. */
+private const val RESUME_MS = 30_000L
 
 /** Notifications can change many times a second (a download), and reading them all is slow. */
 private const val NOTICES_MS = 250L
@@ -113,6 +118,14 @@ class Sources(private val app: App) {
             "previous" -> if (can(PlaybackState.ACTION_SKIP_TO_PREVIOUS)) controls.skipToPrevious() else throw CantDo("There is nothing to go back to.")
             else -> throw CantDo("Media can be told toggle, next or previous, but not \"$what\".")
         }
+    }
+
+    /** Goes on with what [State.media] shows, and returns its title once it plays. Null when nothing is shown. */
+    suspend fun resumeOrNull(): String? {
+        if (shown == null) return null
+        media("play")
+        val playing = withTimeoutOrNull(RESUME_MS) { app.live.state.mapNotNull { it.media }.first { it.playing } }
+        return playing?.title ?: throw CantDo("It didn't start to play.")
     }
 
     // --- what plays

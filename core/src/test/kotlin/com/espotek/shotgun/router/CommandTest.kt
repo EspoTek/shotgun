@@ -13,6 +13,7 @@ import com.espotek.shotgun.router.Command.Call
 import com.espotek.shotgun.router.Command.Help
 import com.espotek.shotgun.router.Command.FindPlaylist
 import com.espotek.shotgun.router.Command.Playlist
+import com.espotek.shotgun.router.Command.Resume
 import com.espotek.shotgun.router.Command.Unknown
 import com.espotek.shotgun.router.Command.Videos
 import com.espotek.shotgun.router.MapApp.GOOGLE_MAPS
@@ -51,6 +52,34 @@ class CommandTest {
         "Play me something." to Play(""),
         "play something on NewPipe" to Play(""),
         "play something by the Beatles" to Play("something by the Beatles"),
+    )
+
+    @Test
+    fun resume() = check(
+        "resume Dire Straits" to Resume("Dire Straits"),
+        "Resume Sultans of Swing by Dire Straits on NewPipe." to Resume("Sultans of Swing by Dire Straits"),
+        "please resume playing Hamilton" to Resume("Hamilton"),
+        "résumé Hamilton" to Resume("Hamilton"),
+        "resume Hamilton from where I left off" to Resume("Hamilton"),
+        "keep playing Hamilton" to Resume("Hamilton"),
+        "carry on listening to the news" to Resume("the news"),
+        // Whatever it was.
+        "resume" to Resume(""),
+        "Resumé." to Resume(""),
+        "resume playing" to Resume(""),
+        "resume the music" to Resume(""),
+        "resume my playlist" to Resume(""),
+        "resume this song" to Resume(""),
+        "resume where I left off" to Resume(""),
+        "resume on NewPipe" to Resume(""),
+        "continue playing" to Resume(""),
+        // For Claude to make sense of: NewPipe would play some video about it.
+        "resume navigation" to Unknown,
+        "resume my road trip playlist" to Unknown,
+        "resume John 3:16" to Unknown,
+        "continue to the airport" to Unknown,
+        "keep left" to Unknown,
+        "play Resume by Nobody" to Play("Resume by Nobody"),
     )
 
     @Test

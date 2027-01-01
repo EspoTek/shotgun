@@ -8,6 +8,7 @@ import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaControllerCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.os.bundleOf
 import com.espotek.shotgun.CantDo
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -53,15 +54,24 @@ class MediaRemote private constructor(private val app: MediaApp, private val bro
      * Plays the first thing the app finds for [search], and returns its title once it is playing.
      * [wanted] tells by the app's own id when it is that and no longer the thing before it.
      */
-    suspend fun play(search: String, wanted: (id: String?) -> Boolean = { true }): String {
+    suspend fun play(search: String, wanted: (id: String?) -> Boolean = { true }): String = start(search, Bundle.EMPTY, wanted)
+
+    /** The same, from where it was left, in NewPipe. With nothing to search for, that is what it played last. */
+    suspend fun resume(search: String): String {
+        // When this is what plays already, NewPipe just lets it, and nothing would tell that it has found it.
+        if (player.value.state?.state in underway) controller.transportControls.pause()
+        return start(search, FROM_WHERE_IT_WAS_LEFT) { true }
+    }
+
+    private suspend fun start(search: String, extras: Bundle, wanted: (id: String?) -> Boolean): String {
         val before = player.value.metadata?.title
-        request { playFromSearch(search, Bundle.EMPTY) }
+        request { playFromSearch(search, extras) }
         val isPlaying = { it: Player -> wanted(it.metadata?.id) && it.state?.state == PlaybackStateCompat.STATE_PLAYING }
         var answer = answer(search, isPlaying)
         // NewPipe can trip over a video that was left paused, while it puts that away, and comes back with it as if it hadn't
         // been asked (seen on a Pixel 5, 2026-12-27). The second time that video is in nobody's way.
         if (answer.hasFailed && before != null && answer.metadata?.title == before) {
-            request { playFromSearch(search, Bundle.EMPTY) }
+            request { playFromSearch(search, extras) }
             answer = answer(search, isPlaying)
         }
         return answer.orFail(search).metadata?.title ?: search
@@ -185,6 +195,9 @@ class MediaRemote private constructor(private val app: MediaApp, private val bro
 
         /** NewPipe's own id for the list of all of them, its own and those kept from YouTube. */
         const val PLAYLISTS = "playlists"
+
+        /** Has NewPipe, our own build of it, play a thing from where it was left. Without this it starts it over. */
+        private val FROM_WHERE_IT_WAS_LEFT = bundleOf("resume_playback" to true)
 
         /** NewPipe tries a refused video six times, two seconds apart, before it gives up. */
         private const val ANSWER_MS = 30_000L
